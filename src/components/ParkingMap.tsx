@@ -12,6 +12,9 @@ interface ParkingMapProps {
   getDriverName: (spotId: string) => string | undefined;
   /** School / C-only lot: single green vacancy count, no hour-based legend or orange spots. */
   simpleLegend?: boolean;
+  /** Taller map cells (Bank lot) — more room for plate + contact when occupied. */
+  tallSpots?: boolean;
+  className?: string;
 }
 
 const ParkingMap: React.FC<ParkingMapProps> = ({
@@ -20,6 +23,8 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
   selectedSpotId,
   getDriverName,
   simpleLegend = false,
+  tallSpots = false,
+  className = '',
 }) => {
   const getSpotColor = useCallback(
     (spot: ParkingSpotType) => {
@@ -58,9 +63,11 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
   }, [spots]);
 
   return (
-    <div className="relative flex h-full w-full flex-col">
-      <div className="relative min-h-0 flex-1 overflow-visible bg-primary">
-        <div className={`absolute inset-0 overflow-visible ${simpleLegend ? 'px-[1px]' : ''}`}>
+    <div className={`relative flex h-full min-h-0 w-full flex-col ${className}`}>
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-transparent">
+        <div
+          className={`absolute inset-0 overflow-hidden ${simpleLegend ? 'px-[1px]' : ''}`}
+        >
           {sortedSpots.map((spot) => {
             const driverName = getDriverName(spot.id);
             const colorClasses = getSpotColor(spot);
@@ -70,8 +77,9 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
               <div
                 key={spot.id}
                 className={`absolute box-border cursor-pointer transition-all duration-300 ease-in-out ${colorClasses} 
-                       border-2 rounded-xs flex flex-col items-center justify-center font-semibold text-white
-                       hover:scale-105 overflow-hidden`}
+                       border-2 rounded-xs flex flex-col items-center font-semibold text-white
+                       ${isOccupied ? 'justify-center gap-0.5 px-0.5 py-1' : 'justify-center'}
+                       ${tallSpots && isOccupied ? 'hover:scale-[1.02]' : 'hover:scale-105'} overflow-hidden`}
                 style={{
                   left: `${spot.position.x}%`,
                   top: `${spot.position.y}%`,
@@ -82,11 +90,19 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
                 onClick={() => onSpotClick(spot)}
               >
                 {isOccupied ? (
-                  <div className="flex flex-col items-center leading-none">
-                    <div className="text-[0.6rem] opacity-75">{spot.label}</div>
+                  <div className="flex min-h-0 w-full flex-col items-center justify-center leading-snug">
+                    <div
+                      className={`shrink-0 opacity-90 ${tallSpots ? 'text-[0.65rem]' : 'text-[0.6rem]'}`}
+                    >
+                      {spot.label}
+                    </div>
                     {driverName && (
                       <div
-                        className="w-full hyphens-auto break-words px-0.5 text-center text-xs"
+                        className={`w-full hyphens-auto break-words text-center ${
+                          tallSpots
+                            ? 'line-clamp-3 text-[0.7rem] sm:text-xs'
+                            : 'text-xs'
+                        }`}
                         style={{ wordBreak: 'break-word' }}
                       >
                         {driverName}
@@ -94,7 +110,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div>{spot.label}</div>
+                  <div className={tallSpots ? 'text-sm' : undefined}>{spot.label}</div>
                 )}
               </div>
             );
@@ -102,8 +118,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
         </div>
       </div>
 
-      {/* Legend — counts match map spots (filtered view when search is active) */}
-      <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 px-3 py-2">
+      <div className="mt-2 flex shrink-0 flex-wrap justify-center gap-x-4 gap-y-2 px-1 py-2">
         {simpleLegend ? (
           <div className="flex max-w-[min(100%,20rem)] items-center gap-1.5">
             <div

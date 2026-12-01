@@ -6,11 +6,7 @@ import VehicleForm from '../components/VehicleForm';
 import SearchBar from '../components/SearchBar';
 import VehicleList from '../components/VehicleList';
 import { ParkingLotTabs } from '../components/ParkingLotTabs';
-import {
-  PageHeader,
-  pageBodyScrollClassName,
-  pageBodyScrollInnerClassName,
-} from '../components/PageHeader/PageHeader';
+import { PageHeader } from '../components/PageHeader/PageHeader';
 
 function Dashboard() {
   const {
@@ -165,22 +161,22 @@ function Dashboard() {
       {/* Below nav: sidebar is full height; PageHeader lives only in the left column */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden items-stretch">
         {/* Left column — title + map stack (does not span the sidebar) */}
-        <div className="flex-1 flex flex-col min-h-0 min-w-0 lg:overflow-hidden">
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <PageHeader
             title="Parking map"
             subtitle="Tap a spot to assign or edit a vehicle."
           />
 
-          <div className={pageBodyScrollClassName}>
-            <div className={`${pageBodyScrollInnerClassName} pt-0`}>
+          <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8">
           <ParkingLotTabs
             lots={parkingLots}
             value={activeMapLot?.id ?? ''}
             onChange={handleMapLotChange}
-            className="mb-4"
+            className="mb-4 shrink-0"
           />
 
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -212,16 +208,19 @@ function Dashboard() {
           </div>
 
           
-          <div className="relative min-h-[min(55vh,24rem)] flex-1 rounded-sm border border-weak bg-primary overflow-x-hidden overflow-y-visible sm:min-h-[280px]">
-            <div className="absolute inset-0">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm border border-weak bg-primary p-4">
               <ParkingMap
+                className="h-full min-h-0"
                 spots={spots}
                 onSpotClick={handleSpotClick}
                 selectedSpotId={selectedSpot?.id}
                 getDriverName={getDriverName}
                 simpleLegend={activeMapLot?.name === 'Overflow Parking'}
+                tallSpots={
+                  activeMapLot?.name === 'Cumberland Parking' ||
+                  activeMapLot?.name === 'Overflow Parking'
+                }
               />
-            </div>
           </div>
             </div>
           </div>
