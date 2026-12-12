@@ -167,14 +167,30 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   }, []);
 
   useEffect(() => {
-    if (isMobile) return;
-    const id = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
+    let cancelled = false;
+    const focusPlate = () => {
+      if (!cancelled) {
         licensePlateInputRef.current?.focus();
-      });
+      }
+    };
+
+    if (isMobile) {
+      // After navigation ghost-tap window; avoids focusing the wrong control.
+      const timer = window.setTimeout(focusPlate, 720);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+      };
+    }
+
+    const id = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(focusPlate);
     });
-    return () => window.cancelAnimationFrame(id);
-  }, [isMobile]);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(id);
+    };
+  }, [isMobile, spot.id]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

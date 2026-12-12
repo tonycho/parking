@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, List, RotateCcw, X } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useParking } from '../hooks/useParking';
@@ -15,6 +15,10 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import SearchBar from '../components/SearchBar';
 import { OverlayPortal } from '../components/OverlayPortal';
 import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import {
+  useHorizontalSwipe,
+  type HorizontalSwipeDirection,
+} from '../hooks/useHorizontalSwipe';
 
 function Dashboard() {
   const { t } = useI18n();
@@ -141,6 +145,25 @@ function Dashboard() {
     setHighlightSpotId(undefined);
   };
 
+  const canSwipeLots = isMapMobile && parkingLots.length > 1;
+
+  const swipeToAdjacentLot = useCallback(
+    (direction: HorizontalSwipeDirection) => {
+      if (parkingLots.length < 2) {
+        return;
+      }
+      const currentId = mapLotId ?? parkingLots[0].id;
+      const index = parkingLots.findIndex((lot) => lot.id === currentId);
+      const delta = direction === 'left' ? 1 : -1;
+      const next =
+        parkingLots[(index + delta + parkingLots.length) % parkingLots.length];
+      handleMapLotChange(next.id);
+    },
+    [mapLotId, parkingLots],
+  );
+
+  const lotTabSwipeHandlers = useHorizontalSwipe(swipeToAdjacentLot, canSwipeLots);
+
   const getDriverName = (spotId: string) => {
     const vehicle = getVehicleBySpotId(spotId);
     return vehicle?.contact;
@@ -159,12 +182,16 @@ function Dashboard() {
 
           <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
             <div className="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8">
-              <ParkingLotTabs
-                lots={parkingLots}
-                value={activeMapLot?.id ?? ''}
-                onChange={handleMapLotChange}
-                className="mb-4 shrink-0"
-              />
+              <div
+                className="mb-4 shrink-0 touch-pan-y"
+                {...(canSwipeLots ? lotTabSwipeHandlers : {})}
+              >
+                <ParkingLotTabs
+                  lots={parkingLots}
+                  value={activeMapLot?.id ?? ''}
+                  onChange={handleMapLotChange}
+                />
+              </div>
 
               {isMapMobile ? (
                 <MapVehicleSearch
@@ -211,6 +238,7 @@ function Dashboard() {
 
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm border border-weak bg-primary p-3 sm:p-4">
                 <ParkingMap
+                  key={activeMapLot?.id}
                   className="h-full min-h-0"
                   spots={spots}
                   onSpotClick={handleSpotClick}
@@ -223,6 +251,7 @@ function Dashboard() {
                     activeMapLot?.name === 'Overflow Parking'
                   }
                   panZoomEnabled={isMapMobile}
+                  onSwipeBetweenLots={canSwipeLots ? swipeToAdjacentLot : undefined}
                 />
               </div>
             </div>
@@ -247,8 +276,10 @@ function Dashboard() {
       <BottomSheet
         open={vehicleListOpen}
         onClose={() => setVehicleListOpen(false)}
-        maxHeightClass="max-h-[min(60dvh,28rem)]"
+        size="full"
         title={t('dashboard.vehicleList')}
+        swipeToDismiss
+        showCloseButton
       >
         <div className="border-b border-weak px-4 py-3">
           <SearchBar value={searchQuery} onChange={setSearchQuery} />

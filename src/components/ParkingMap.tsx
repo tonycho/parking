@@ -7,6 +7,7 @@ import {
 import { useI18n } from '../i18n/I18nProvider';
 import { useElementSize } from '../hooks/useElementSize';
 import { useMapPanZoom } from '../hooks/useMapPanZoom';
+import type { HorizontalSwipeDirection } from '../hooks/useHorizontalSwipe';
 import { ParkingSpot as ParkingSpotType } from '../types';
 
 const MIN_TOUCH_PX = 44;
@@ -21,6 +22,8 @@ interface ParkingMapProps {
   tallSpots?: boolean;
   /** Enable pan/pinch on narrow viewports (pass from parent). */
   panZoomEnabled?: boolean;
+  /** At default zoom: horizontal swipe switches lots (mobile). */
+  onSwipeBetweenLots?: (direction: HorizontalSwipeDirection) => void;
   className?: string;
 }
 
@@ -74,6 +77,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
   simpleLegend = false,
   tallSpots = false,
   panZoomEnabled = false,
+  onSwipeBetweenLots,
   className = '',
 }) => {
   const { t } = useI18n();
@@ -81,7 +85,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
   const viewportRef = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(viewportRef);
   const { transform, reset, zoomIn, zoomOut, handlers, consumeDragFlag } =
-    useMapPanZoom(panZoomEnabled);
+    useMapPanZoom(panZoomEnabled, onSwipeBetweenLots);
 
   const getSpotColor = useCallback(
     (spot: ParkingSpotType) => {
