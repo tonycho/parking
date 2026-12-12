@@ -69,9 +69,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
   return (
     <div className={`relative flex h-full min-h-0 w-full flex-col ${className}`}>
       <div className="relative min-h-0 flex-1 overflow-hidden bg-transparent">
-        <div
-          className={`absolute inset-0 overflow-hidden ${simpleLegend ? 'px-[1px]' : ''}`}
-        >
+        <div className="absolute inset-0 overflow-hidden">
           {sortedSpots.map((spot) => {
             const driverName = getDriverName(spot.id);
             const colorClasses = getSpotColor(spot);
@@ -124,7 +122,11 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
                 ) : (
                   <div
                     className={
-                      compactLabels ? 'text-[10px] sm:text-xs' : tallSpots ? 'text-sm' : undefined
+                      compactLabels
+                        ? 'text-xs sm:text-sm'
+                        : tallSpots
+                          ? 'text-sm'
+                          : undefined
                     }
                   >
                     {spot.label}
