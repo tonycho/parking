@@ -35,6 +35,7 @@ import {
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
 import { useI18n } from '../i18n/I18nProvider';
+import { translateColorName } from '../i18n/translateColor';
 
 type VehicleSortKey = 'licensePlate' | 'vehicle' | 'contact' | 'phone' | 'spot' | 'violations';
 
@@ -147,7 +148,7 @@ function Vehicles() {
       setReminderStatus({ 
         licensePlate: vehicle.licensePlate, 
         type: 'error', 
-        message: 'Valid phone number required' 
+        message: t('vehiclesPage.reminderPhoneRequired') 
       });
       return;
     }
@@ -171,7 +172,7 @@ function Vehicles() {
       setReminderStatus({ 
         licensePlate: vehicle.licensePlate, 
         type: 'success', 
-        message: 'Reminder sent!' 
+        message: t('vehiclesPage.reminderSent') 
       });
       
       // Clear success message after 3 seconds
@@ -184,7 +185,7 @@ function Vehicles() {
       setReminderStatus({ 
         licensePlate: vehicle.licensePlate, 
         type: 'error', 
-        message: error instanceof Error ? error.message : 'Failed to send' 
+        message: error instanceof Error ? error.message : t('vehiclesPage.reminderFailed') 
       });
     } finally {
       setSendingReminder(null);
@@ -312,7 +313,7 @@ function Vehicles() {
                       setSort((prev) => ({ ...prev, key: e.target.value as VehicleSortKey }))
                     }
                     className={mobileSortSelectClassName}
-                    aria-label="Sort vehicles by"
+                    aria-label={t('sort.vehiclesBy')}
                   >
                     <option value="licensePlate">{t('vehiclesPage.sortLicensePlate')}</option>
                     <option value="vehicle">{t('vehiclesPage.sortVehicle')}</option>
@@ -330,9 +331,9 @@ function Vehicles() {
                       }))
                     }
                     className={mobileSortDirectionClassName}
-                    aria-label={sort.direction === 'asc' ? 'Sort ascending' : 'Sort descending'}
+                    aria-label={sort.direction === 'asc' ? t('common.sortAsc') : t('common.sortDesc')}
                   >
-                    {sort.direction === 'asc' ? 'A → Z' : 'Z → A'}
+                    {sort.direction === 'asc' ? t('sort.az') : t('sort.za')}
                   </button>
                 </div>
 
@@ -372,7 +373,7 @@ function Vehicles() {
                               backgroundColor: colorHex,
                               border: vehicle.color === 'White' ? '1px solid #e5e7eb' : 'none',
                             }}
-                            title={vehicle.color}
+                            title={translateColorName(t, vehicle.color)}
                           />
                         </p>
                         <p className="text-sm text-secondary">
@@ -380,8 +381,8 @@ function Vehicles() {
                           {vehicle.notifyOnArrival && (
                             <BellRing
                               className="ml-2 inline h-4 w-4 text-accent"
-                              aria-label="Welcome team alert on"
-                              title={vehicle.arrivalNote || 'Welcome team is notified when this vehicle parks'}
+                              aria-label={t('a11y.welcomeTeamAlert')}
+                              title={vehicle.arrivalNote || t('vehiclesPage.welcomeTeamNotifyTitle')}
                             />
                           )}
                         </p>
@@ -411,15 +412,17 @@ function Vehicles() {
                             }`}
                           >
                             <ParkingSquare className="mr-1 h-4 w-4" aria-hidden />
-                            {parkedSpot ? `Spot ${parkedSpot.label}` : 'Park vehicle'}
+                            {parkedSpot
+                              ? t('common.spotLabel', { label: parkedSpot.label })
+                              : t('vehiclesPage.parkVehicle')}
                           </button>
                           {parkedSpot && (
                             <button
                               type="button"
                               onClick={() => handleRemoveFromSpot(parkedSpot.id)}
                               className="inline-flex items-center rounded-xs p-1.5 text-secondary hover:text-primary"
-                              title="Remove from spot"
-                              aria-label="Remove from spot"
+                              title={t('vehiclesPage.removeFromSpot')}
+                              aria-label={t('a11y.removeFromSpot')}
                             >
                               <X className="h-4 w-4" />
                             </button>
@@ -438,7 +441,9 @@ function Vehicles() {
                               ) : (
                                 <MessageSquare className="mr-1 h-4 w-4" />
                               )}
-                              {sendingReminder === vehicle.licensePlate ? 'Sending…' : 'Remind'}
+                              {sendingReminder === vehicle.licensePlate
+                                ? t('vehicleForm.sending')
+                                : t('vehiclesPage.remind')}
                             </button>
                           )}
                           {reminderStatus?.licensePlate === vehicle.licensePlate && (
@@ -456,7 +461,7 @@ function Vehicles() {
                             className="inline-flex items-center rounded-md bg-red-100 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-200"
                           >
                             <Trash2 className="mr-1 h-4 w-4" />
-                            Delete
+                            {t('common.delete')}
                           </button>
                         </div>
                       </div>
@@ -469,42 +474,42 @@ function Vehicles() {
                     <thead className="sticky top-0 z-10 border-b border-weak bg-primary">
                       <tr>
                         <SortableTableHeader
-                          label="License Plate"
+                          label={t('table.licensePlate')}
                           sortKey="licensePlate"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Vehicle"
+                          label={t('table.vehicle')}
                           sortKey="vehicle"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Contact"
+                          label={t('table.contact')}
                           sortKey="contact"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Phone"
+                          label={t('table.phone')}
                           sortKey="phone"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Current Spot"
+                          label={t('table.currentSpot')}
                           sortKey="spot"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Violations"
+                          label={t('table.violations')}
                           sortKey="violations"
                           activeKey={sort.key}
                           direction={sort.direction}
@@ -514,7 +519,7 @@ function Vehicles() {
                           scope="col"
                           className="bg-primary px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-secondary"
                         >
-                          Actions
+                          {t('common.actions')}
                         </th>
                       </tr>
                     </thead>
@@ -550,7 +555,7 @@ function Vehicles() {
                                     backgroundColor: colorHex,
                                     border: vehicle.color === 'White' ? '1px solid #e5e7eb' : 'none',
                                   }}
-                                  title={vehicle.color}
+                                  title={translateColorName(t, vehicle.color)}
                                 />
                               </div>
                             </td>
@@ -561,12 +566,12 @@ function Vehicles() {
                                   <span
                                     title={
                                       vehicle.arrivalNote ||
-                                      'Welcome team is notified when this vehicle parks'
+                                      t('vehiclesPage.welcomeTeamNotifyTitle')
                                     }
                                   >
                                     <BellRing
                                       className="ml-2 h-4 w-4 text-accent"
-                                      aria-label="Welcome team alert on"
+                                      aria-label={t('a11y.welcomeTeamAlert')}
                                     />
                                   </span>
                                 )}
@@ -602,14 +607,17 @@ function Vehicles() {
                                   }`}
                                 >
                                   <ParkingSquare className="mr-1 h-4 w-4" />
-                                  {parkedSpot ? `Spot ${parkedSpot.label}` : 'Park Vehicle'}
+                                  {parkedSpot
+                                    ? t('common.spotLabel', { label: parkedSpot.label })
+                                    : t('vehiclesPage.parkVehicle')}
                                 </button>
                                 {parkedSpot && (
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveFromSpot(parkedSpot.id)}
                                     className="inline-flex items-center text-gray-500 transition-colors hover:text-gray-700"
-                                    title="Remove from spot"
+                                    title={t('vehiclesPage.removeFromSpot')}
+                                    aria-label={t('a11y.removeFromSpot')}
                                   >
                                     <X className="h-4 w-4" />
                                   </button>
@@ -638,14 +646,16 @@ function Vehicles() {
                                       onClick={() => handleSendReminder(vehicle)}
                                       disabled={sendingReminder === vehicle.licensePlate}
                                       className="inline-flex items-center rounded-md bg-green-100 px-3 py-1.5 text-sm font-medium text-green-600 transition-colors hover:bg-green-200 disabled:cursor-not-allowed disabled:opacity-50"
-                                      title="Send move reminder SMS"
+                                      title={t('vehiclesPage.sendMoveReminder')}
                                     >
                                       {sendingReminder === vehicle.licensePlate ? (
                                         <Loader2 className="mr-1 h-4 w-4 animate-spin" />
                                       ) : (
                                         <MessageSquare className="mr-1 h-4 w-4" />
                                       )}
-                                      {sendingReminder === vehicle.licensePlate ? 'Sending...' : 'Remind'}
+                                      {sendingReminder === vehicle.licensePlate
+                                        ? t('vehicleForm.sending')
+                                        : t('vehiclesPage.remind')}
                                     </button>
                                     {reminderStatus?.licensePlate === vehicle.licensePlate && (
                                       <span
@@ -666,7 +676,7 @@ function Vehicles() {
                                   className="inline-flex items-center rounded-md bg-red-100 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-200"
                                 >
                                   <Trash2 className="mr-1 h-4 w-4" />
-                                  Delete
+                                  {t('common.delete')}
                                 </button>
                               </div>
                             </td>
@@ -761,7 +771,7 @@ function Vehicles() {
                   <div className="mt-3 text-center sm:mt-0 sm:text-left w-full">
                     <div className="flex justify-between items-center mb-4">
                       <h3 className="text-lg leading-6 font-medium text-primary">
-                        Select parking spot
+                        {t('vehiclesPage.selectSpotTitle')}
                       </h3>
                       <button
                         type="button"
@@ -774,8 +784,11 @@ function Vehicles() {
                     
                     <div className="mt-2">
                       <div className="text-sm text-secondary mb-4">
-                        Vehicle: {selectedVehicle.make} {selectedVehicle.model} (
-                        {formatLicensePlate(selectedVehicle.licensePlate)})
+                        {t('vehiclesPage.selectSpotVehicle', {
+                          make: selectedVehicle.make,
+                          model: selectedVehicle.model,
+                          plate: formatLicensePlate(selectedVehicle.licensePlate),
+                        })}
                       </div>
                       
                       <div className="grid grid-cols-3 gap-4">
@@ -803,7 +816,7 @@ function Vehicles() {
                               <div>{spot.label}</div>
                               {isOccupied && !isCurrentVehicleSpot && (
                                 <div className="text-xs mt-1 text-red-600 font-medium">
-                                  {occupyingVehicle?.contact || 'Occupied'}
+                                  {occupyingVehicle?.contact || t('common.occupied')}
                                 </div>
                               )}
                             </button>
@@ -835,12 +848,10 @@ function Vehicles() {
                   </div>
                   <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
                     <h3 className="text-lg leading-6 font-medium text-primary">
-                      Delete vehicle
+                      {t('vehiclesPage.deleteVehicleTitle')}
                     </h3>
                     <div className="mt-2">
-                      <p className="text-sm text-secondary">
-                        Are you sure you want to delete this vehicle? This action cannot be undone.
-                      </p>
+                      <p className="text-sm text-secondary">{t('vehiclesPage.deleteVehicleBody')}</p>
                     </div>
                   </div>
                 </div>
@@ -851,14 +862,14 @@ function Vehicles() {
                   onClick={() => handleDelete(showDeleteConfirm)}
                   className="w-full inline-flex justify-center rounded-sm border border-transparent px-4 py-2 bg-danger text-base font-medium text-inverse hover:bg-danger-hover focus:outline-none focus:ring-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm"
                 >
-                  Delete
+                  {t('common.delete')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowDeleteConfirm(null)}
                   className="mt-3 w-full inline-flex justify-center rounded-sm border border-weak px-4 py-2 bg-primary text-base font-medium text-primary hover:bg-tertiary focus:outline-none focus:ring-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               </div>
             </div>

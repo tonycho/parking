@@ -1,76 +1,108 @@
-import React from 'react';
-import { Languages } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Check, ChevronDown, Languages } from 'lucide-react';
 
 import { useI18n } from '../i18n/I18nProvider';
 import type { AppLocale } from '../i18n/translate';
 
-type LanguageSwitcherProps = {
-  variant?: 'sidebar' | 'row';
+const locales: AppLocale[] = ['en', 'zh-CN', 'zh-TW'];
+
+type LanguageLabelKey =
+  | 'language.english'
+  | 'language.simplifiedChinese'
+  | 'language.traditionalChinese';
+
+const labelKeys: Record<AppLocale, LanguageLabelKey> = {
+  en: 'language.english',
+  'zh-CN': 'language.simplifiedChinese',
+  'zh-TW': 'language.traditionalChinese',
 };
 
-const options: { value: AppLocale; labelKey: 'language.shortEn' | 'language.shortZh' }[] = [
-  { value: 'en', labelKey: 'language.shortEn' },
-  { value: 'zh-TW', labelKey: 'language.shortZh' },
-];
+type LanguageShortKey = 'language.shortEn' | 'language.shortZhHans' | 'language.shortZhHant';
 
-export function LanguageSwitcher({ variant = 'sidebar' }: LanguageSwitcherProps) {
+const shortLabels: Record<AppLocale, LanguageShortKey> = {
+  en: 'language.shortEn',
+  'zh-CN': 'language.shortZhHans',
+  'zh-TW': 'language.shortZhHant',
+};
+
+export function LanguageSwitcher() {
   const { locale, setLocale, t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
 
-  if (variant === 'row') {
-    return (
-      <div className="flex flex-col items-stretch gap-1">
-        <span className="text-xs text-secondary">{t('language.label')}</span>
-        <div
-          className="inline-flex rounded-xs border border-weak bg-primary p-0.5"
-          role="group"
-          aria-label={t('language.label')}
-        >
-          {options.map((opt) => {
-            const active = locale === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setLocale(opt.value)}
-                className={`min-w-[2.5rem] rounded-xs px-2 py-1 text-xs font-medium transition-colors ${
-                  active ? 'bg-accent text-inverse' : 'text-secondary hover:text-primary hover:bg-hover'
-                }`}
-                aria-pressed={active}
-              >
-                {t(opt.labelKey)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const pick = (next: AppLocale) => {
+    setLocale(next);
+    setOpen(false);
+  };
 
   return (
-    <div className="flex w-full flex-col items-center gap-1">
-      <div
-        className="flex w-full items-center justify-center gap-0.5 rounded-xs border border-weak bg-primary p-0.5"
-        role="group"
-        aria-label={t('language.label')}
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        className="inline-flex h-8 items-center gap-1.5 rounded-xs border border-weak bg-primary px-2.5 text-sm font-medium text-primary transition-colors hover:bg-hover focus:outline-none focus-visible:border-accent"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((value) => !value)}
       >
-        <Languages className="mx-0.5 h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden />
-        {options.map((opt) => {
-          const active = locale === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setLocale(opt.value)}
-              className={`flex-1 rounded-xs px-1 py-0.5 text-[10px] font-medium leading-tight transition-colors ${
-                active ? 'bg-accent text-inverse' : 'text-secondary hover:text-primary hover:bg-hover'
-              }`}
-              aria-pressed={active}
-            >
-              {t(opt.labelKey)}
-            </button>
-          );
-        })}
-      </div>
+        <Languages className="h-4 w-4 shrink-0 text-secondary" aria-hidden />
+        <span className="tabular-nums">{t(shortLabels[locale])}</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+          aria-hidden
+        />
+      </button>
+
+      {open ? (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={t('language.label')}
+          className="absolute right-0 z-50 mt-1 min-w-[11rem] overflow-hidden rounded-xs border border-weak bg-primary py-1 shadow-lg"
+        >
+          {locales.map((code) => {
+            const selected = code === locale;
+            return (
+              <li key={code} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors ${
+                    selected ? 'bg-accent-weak text-primary' : 'text-primary hover:bg-hover'
+                  }`}
+                  onClick={() => pick(code)}
+                >
+                  <Check
+                    className={`h-4 w-4 shrink-0 ${selected ? 'text-accent opacity-100' : 'opacity-0'}`}
+                    aria-hidden
+                  />
+                  <span>{t(labelKeys[code])}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </div>
   );
 }

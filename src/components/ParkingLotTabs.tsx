@@ -21,7 +21,7 @@ export function ParkingLotTabs({ lots, value, onChange, className = '' }: Parkin
     <div
       className={`flex w-full gap-2 max-sm:[&>button]:min-h-11 max-sm:[&>button]:flex-1 sm:flex-wrap ${className}`}
       role="tablist"
-      aria-label="Parking lot"
+      aria-label={t('a11y.parkingLotTabs')}
     >
       {lots.map((lot) => {
         const selected = lot.id === value;

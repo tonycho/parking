@@ -18,6 +18,7 @@ import {
 } from '../components/SortableTableHeader';
 import { Violation } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
+import { translateColorName } from '../i18n/translateColor';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
 
 type ViolationSortKey = 'licensePlate' | 'vehicle' | 'count' | 'latest' | 'contact';
@@ -93,7 +94,7 @@ function Violations() {
   };
 
   const handleDeleteViolation = async (id: string) => {
-    if (window.confirm('Are you sure you want to delete this violation record?')) {
+    if (window.confirm(t('violationsPage.deleteConfirm'))) {
       await deleteViolation(id);
     }
   };
@@ -227,7 +228,7 @@ function Violations() {
                       setSort((prev) => ({ ...prev, key: e.target.value as ViolationSortKey }))
                     }
                     className={mobileSortSelectClassName}
-                    aria-label="Sort violations by"
+                    aria-label={t('sort.violationsBy')}
                   >
                     <option value="latest">{t('violationsPage.sortLatest')}</option>
                     <option value="licensePlate">{t('violationsPage.sortLicensePlate')}</option>
@@ -244,9 +245,9 @@ function Violations() {
                       }))
                     }
                     className={mobileSortDirectionClassName}
-                    aria-label={sort.direction === 'asc' ? 'Sort ascending' : 'Sort descending'}
+                    aria-label={sort.direction === 'asc' ? t('common.sortAsc') : t('common.sortDesc')}
                   >
-                    {sort.direction === 'asc' ? 'A → Z' : 'Z → A'}
+                    {sort.direction === 'asc' ? t('sort.az') : t('sort.za')}
                   </button>
                 </div>
 
@@ -276,12 +277,14 @@ function Violations() {
                             <Car className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
                             {group.make} {group.model}
                             {group.color && (
-                              <span className="ml-1 text-secondary">({group.color})</span>
+                              <span className="ml-1 text-secondary">
+                                ({translateColorName(t, group.color)})
+                              </span>
                             )}
                           </p>
                         )}
                         <p className="text-sm text-secondary">
-                          Latest: {formatDateTime(group.latestViolation)}
+                          {t('violationsPage.latestLabel', { time: formatDateTime(group.latestViolation) })}
                         </p>
                         {group.contact && (
                           <p className="text-sm text-secondary">{group.contact}</p>
@@ -292,7 +295,7 @@ function Violations() {
                             onClick={() => handleViewHistory(group.licensePlate)}
                             className="inline-flex items-center rounded-xs border border-weak px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-hover"
                           >
-                            View history
+                            {t('violationsPage.viewHistory')}
                           </button>
                         </div>
                       </div>
@@ -305,35 +308,35 @@ function Violations() {
                     <thead className="sticky top-0 z-10 border-b border-weak bg-primary">
                       <tr>
                         <SortableTableHeader
-                          label="License Plate"
+                          label={t('table.licensePlate')}
                           sortKey="licensePlate"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Vehicle"
+                          label={t('table.vehicle')}
                           sortKey="vehicle"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Violations"
+                          label={t('table.violations')}
                           sortKey="count"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Latest"
+                          label={t('table.latest')}
                           sortKey="latest"
                           activeKey={sort.key}
                           direction={sort.direction}
                           onSort={handleSort}
                         />
                         <SortableTableHeader
-                          label="Contact"
+                          label={t('table.contact')}
                           sortKey="contact"
                           activeKey={sort.key}
                           direction={sort.direction}
@@ -343,7 +346,7 @@ function Violations() {
                           scope="col"
                           className="bg-primary px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-secondary"
                         >
-                          Actions
+                          {t('common.actions')}
                         </th>
                       </tr>
                     </thead>
@@ -373,7 +376,9 @@ function Violations() {
                                 {group.make || group.model ? (
                                   <>
                                     {group.make} {group.model}
-                                    {group.color && <span className="ml-1">({group.color})</span>}
+                                    {group.color && (
+                                      <span className="ml-1">({translateColorName(t, group.color)})</span>
+                                    )}
                                   </>
                                 ) : (
                                   '-'
@@ -392,7 +397,7 @@ function Violations() {
                               {formatDateTime(group.latestViolation)}
                             </td>
                             <td className="whitespace-nowrap px-4 py-4 text-sm text-secondary lg:px-6">
-                              {group.contact || '-'}
+                              {group.contact || t('common.none')}
                             </td>
                             <td className="whitespace-nowrap px-4 py-4 text-right text-sm lg:px-6">
                               <button
@@ -400,7 +405,7 @@ function Violations() {
                                 onClick={() => handleViewHistory(group.licensePlate)}
                                 className="inline-flex items-center rounded-xs border border-weak px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-hover"
                               >
-                                View history
+                                {t('violationsPage.viewHistory')}
                               </button>
                             </td>
                           </tr>
@@ -449,10 +454,10 @@ function Violations() {
                   <div>
                     <h3 className="flex items-center text-lg font-semibold">
                       <AlertTriangle className="mr-2" size={20} />
-                      Violation History
+                      {t('violationsPage.historyTitle')}
                     </h3>
                     <p className="mt-0.5 text-sm opacity-90">
-                      License Plate: {formatLicensePlate(historyLicensePlate)}
+                      {t('violationsPage.historyPlate', { plate: formatLicensePlate(historyLicensePlate) })}
                     </p>
                   </div>
                   <button
@@ -468,7 +473,7 @@ function Violations() {
               <div className="p-4">
                 <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
                   <p className="text-sm font-medium text-red-800 dark:text-red-300">
-                    Total Violations: {historyViolations.length}
+                    {t('violationsPage.totalViolations', { count: historyViolations.length })}
                   </p>
                 </div>
 
@@ -477,7 +482,7 @@ function Violations() {
                     <div key={violation.id} className="rounded-md border border-border-weak bg-tertiary p-3">
                       <div className="mb-2 flex items-start justify-between">
                         <span className="text-sm font-medium text-primary">
-                          Violation #{historyViolations.length - index}
+                          {t('violationsPage.violationNum', { num: historyViolations.length - index })}
                         </span>
                         <span className="text-xs text-secondary">
                           {formatDateTime(violation.violationTime)}
@@ -486,8 +491,13 @@ function Violations() {
 
                       {(violation.make || violation.model) && (
                         <p className="text-sm text-secondary">
-                          Vehicle: {violation.make} {violation.model}
-                          {violation.color && <span> ({violation.color})</span>}
+                          {t('violationsPage.vehicleLabel', {
+                            make: violation.make ?? '',
+                            model: violation.model ?? '',
+                          })}
+                          {violation.color && (
+                            <span> ({translateColorName(t, violation.color)})</span>
+                          )}
                         </p>
                       )}
 
@@ -505,7 +515,7 @@ function Violations() {
 
                       {violation.notes && (
                         <p className="mt-2 rounded border border-border-weak bg-primary p-2 text-sm text-secondary">
-                          Notes: {violation.notes}
+                          {t('violationsPage.notesLabel', { notes: violation.notes })}
                         </p>
                       )}
 
@@ -514,7 +524,9 @@ function Violations() {
                           type="button"
                           onClick={() => void handleDeleteViolation(violation.id)}
                           className="inline-flex items-center rounded-xs p-1.5 text-red-600 hover:bg-danger-weak dark:text-red-400"
-                          aria-label={`Delete violation ${historyViolations.length - index}`}
+                          aria-label={t('a11y.deleteViolation', {
+                            num: historyViolations.length - index,
+                          })}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -529,7 +541,7 @@ function Violations() {
                     onClick={() => setShowHistoryModal(false)}
                     className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                   >
-                    Close
+                    {t('common.close')}
                   </button>
                 </div>
               </div>

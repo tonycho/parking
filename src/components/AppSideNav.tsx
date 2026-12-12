@@ -5,7 +5,6 @@ import { NavLink } from 'react-router-dom';
 import { navigationConfig } from '../config/navigation';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../hooks/useTheme';
-import { LanguageSwitcher } from './LanguageSwitcher';
 
 export type AppSideNavProps = {
   onLogout: () => void | Promise<void>;
@@ -52,7 +51,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
     <>
       <nav
         className="hidden sm:flex h-full w-16 shrink-0 flex-col items-center border-r border-weak bg-primary z-20"
-        aria-label="Primary"
+        aria-label={t('a11y.primaryNav')}
       >
         <ul className="mt-3 flex w-full flex-1 flex-col gap-1 px-1">
           {navigationConfig.map((item) => {
@@ -82,12 +81,11 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
           })}
         </ul>
         <div className="mb-3 mt-auto flex w-full shrink-0 flex-col items-center gap-2 px-1">
-          <LanguageSwitcher variant="sidebar" />
           <button
             type="button"
             className="flex w-full flex-col items-center py-1 text-secondary hover:text-primary"
             onClick={toggleTheme}
-            aria-label="Toggle theme mode"
+            aria-label={t('a11y.toggleTheme')}
           >
             <span className="flex h-8 w-8 items-center justify-center">
               {currentTheme === 'dark' ? (
@@ -104,7 +102,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
             type="button"
             className="flex w-full flex-col items-center py-1 text-secondary hover:text-primary"
             onClick={() => void onLogout()}
-            aria-label="Log out"
+            aria-label={t('a11y.logout')}
           >
             <span className="flex h-8 w-8 items-center justify-center">
               <LogOut className="h-5 w-5" strokeWidth={2} aria-hidden />
@@ -121,7 +119,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
         className={`fixed left-0 top-0 flex h-[2.25rem] items-center px-1 text-secondary transition-colors hover:text-primary sm:hidden ${
           isMenuOpen ? 'z-20' : 'z-50'
         }`}
-        aria-label="Open navigation menu"
+        aria-label={t('a11y.openMenu')}
         aria-expanded={isMenuOpen}
         aria-controls="app-mobile-nav"
       >
@@ -145,7 +143,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
           className={`absolute left-0 top-0 flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto border-r border-weak bg-primary transition-transform duration-300 ease-out ${
             isMenuOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
-          aria-label="Primary mobile"
+          aria-label={t('a11y.mobileNav')}
           aria-hidden={!isMenuOpen}
         >
           <div className="p-4">
@@ -156,7 +154,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
                 type="button"
                 onClick={closeMenu}
                 className="p-2 text-secondary transition-colors hover:text-primary"
-                aria-label="Close navigation menu"
+                aria-label={t('a11y.closeMenu')}
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -190,14 +188,11 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
             </ul>
 
             <div className="mt-8 border-t border-weak pt-4">
-              <div className="px-4 pb-3">
-                <LanguageSwitcher variant="row" />
-              </div>
               <button
                 type="button"
                 className="flex w-full items-center gap-3 px-4 py-3 text-base text-secondary transition-colors hover:text-primary"
                 onClick={toggleTheme}
-                aria-label="Toggle theme mode"
+                aria-label={t('a11y.toggleTheme')}
               >
                 {currentTheme === 'dark' ? (
                   <Sun className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
@@ -213,7 +208,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
                   closeMenu();
                   void onLogout();
                 }}
-                aria-label="Log out"
+                aria-label={t('a11y.logout')}
               >
                 <LogOut className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
                 <span>{t('nav.logout')}</span>

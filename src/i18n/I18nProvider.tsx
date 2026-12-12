@@ -26,7 +26,13 @@ type I18nContextValue = {
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 function applyDocumentLocale(locale: AppLocale): void {
-  document.documentElement.lang = locale === 'zh-TW' ? 'zh-Hant' : 'en';
+  if (locale === 'zh-TW') {
+    document.documentElement.lang = 'zh-Hant';
+  } else if (locale === 'zh-CN') {
+    document.documentElement.lang = 'zh-Hans';
+  } else {
+    document.documentElement.lang = 'en';
+  }
 }
 
 function readStoredLocale(): AppLocale | null {

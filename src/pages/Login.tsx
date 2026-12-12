@@ -77,13 +77,14 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen h-full bg-secondary flex flex-col items-center justify-center px-4 py-8">
+    <div className="relative flex min-h-screen h-full flex-col bg-secondary">
+      <header className="absolute right-0 top-0 z-10 flex items-center px-4 py-3 md:px-8">
+        <LanguageSwitcher />
+      </header>
+      <div className="flex flex-1 flex-col items-center justify-center px-4 py-8">
       <div className="c3-card w-full max-w-sm">
         <div className="flex flex-col items-center mb-6">
           <Lock className="h-10 w-10 text-accent" aria-hidden />
-        </div>
-        <div className="mb-4 flex justify-end">
-          <LanguageSwitcher variant="row" />
         </div>
         <h2 className="text-center text-xl font-semibold text-primary mb-6">{t('login.title')}</h2>
 
@@ -136,6 +137,7 @@ const Login = () => {
         </form>
 
         <p className="mt-6 text-center text-sm text-secondary">{t('login.noAccount')}</p>
+      </div>
       </div>
     </div>
   );
