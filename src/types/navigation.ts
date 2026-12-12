@@ -5,8 +5,8 @@ export interface NavigationItem {
   path: string;
   icon: LucideIcon;
   iconActive?: LucideIcon;
-  label: string;
-  tooltip: string;
+  labelKey: string;
+  tooltipKey: string;
   badge?: number;
   disabled?: boolean;
 }

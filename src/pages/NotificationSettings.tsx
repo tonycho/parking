@@ -20,6 +20,7 @@ import {
   pageBodyScrollClassName,
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
+import { useI18n } from '../i18n/I18nProvider';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -52,6 +53,7 @@ function toSendTime(hhmm: string): string {
 type RingCentralUiStatus = 'loading' | 'not_configured' | 'checking' | 'verified' | 'invalid';
 
 function NotificationSettings() {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settingId, setSettingId] = useState<string | null>(null);
@@ -334,8 +336,8 @@ function NotificationSettings() {
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
       <PageHeader
-        title="Notification settings"
-        subtitle="RingCentral SMS, schedules, and job logs for church reminders."
+        title={t('notificationsPage.title')}
+        subtitle={t('notificationsPage.subtitle')}
       />
 
       <main className={pageBodyScrollClassName}>
@@ -357,7 +359,7 @@ function NotificationSettings() {
             <ShieldCheck className="w-5 h-5 text-accent shrink-0" aria-hidden />
             RingCentral
           </h2>
-          <p className="text-xs text-secondary mb-4">Connection status and quick validation for outbound SMS.</p>
+          <p className="text-xs text-secondary mb-4">{t('notificationsPage.connectionDescription')}</p>
 
           <div
             className={`rounded-lg border p-4 mb-4 ${
@@ -442,7 +444,7 @@ function NotificationSettings() {
           </div>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="w-full min-w-0 sm:w-auto">
-              <label className="block text-xs font-medium text-gray-500 mb-1">Test phone (10 digits)</label>
+              <label className="block text-xs font-medium text-gray-500 mb-1">{t('notificationsPage.testPhone')}</label>
               <input
                 className="w-full min-h-11 max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm sm:w-44"
                 value={testPhone}
@@ -474,7 +476,7 @@ function NotificationSettings() {
             <Bell className="w-5 h-5 text-accent shrink-0" aria-hidden />
             Scheduled SMS
           </h2>
-          <p className="text-xs text-secondary mb-4">When and how reminders are sent for prefixed spots.</p>
+          <p className="text-xs text-secondary mb-4">{t('notificationsPage.scheduleDescription')}</p>
 
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -483,11 +485,11 @@ function NotificationSettings() {
               onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
               className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
             />
-            <span className="text-sm font-medium text-gray-800">Enable scheduled job</span>
+            <span className="text-sm font-medium text-gray-800">{t('notificationsPage.enableJob')}</span>
           </label>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Spot prefix</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t('notificationsPage.spotPrefix')}</label>
             <input
               className="w-full max-w-xs border border-gray-300 rounded-md px-3 py-2 text-sm"
               value={form.spot_prefix}
@@ -497,13 +499,13 @@ function NotificationSettings() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Message template</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t('notificationsPage.messageTemplate')}</label>
             <textarea
               className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm min-h-[100px]"
               value={form.message_template}
               onChange={(e) => setForm((f) => ({ ...f, message_template: e.target.value }))}
             />
-            <p className="text-xs text-gray-500 mt-1">Placeholders: {'{{contact}}'}, {'{{license_plate}}'}, {'{{spot}}'}</p>
+            <p className="text-xs text-gray-500 mt-1">{t('notificationsPage.templatePlaceholders')}</p>
           </div>
 
           <div>
@@ -547,7 +549,7 @@ function NotificationSettings() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Recurrence</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('notificationsPage.recurrence')}</label>
               <select
                 className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
                 value={form.recurrence_type}
@@ -555,16 +557,16 @@ function NotificationSettings() {
                   setForm((f) => ({ ...f, recurrence_type: e.target.value as RecurrenceType }))
                 }
               >
-                <option value="weekly">Weekly (selected days + time)</option>
-                <option value="daily">Daily (time only)</option>
-                <option value="cron">Custom cron (UTC, 6-field: sec min hour dom mon dow)</option>
+                <option value="weekly">{t('notificationsPage.weekly')}</option>
+                <option value="daily">{t('notificationsPage.daily')}</option>
+                <option value="cron">{t('notificationsPage.cron')}</option>
               </select>
             </div>
           </div>
 
           {form.recurrence_type === 'cron' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Cron expression (UTC)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('notificationsPage.cronExpression')}</label>
               <input
                 className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono"
                 value={form.cron_expression || ''}
@@ -593,7 +595,9 @@ function NotificationSettings() {
               Preview recipient count
             </button>
             {preview !== null && (
-              <span className="text-sm text-gray-600 self-center">Current preview: {preview.count}</span>
+              <span className="text-sm text-gray-600 self-center">
+                {t('notificationsPage.currentPreview', { count: preview.count })}
+              </span>
             )}
             <button
               type="button"
@@ -617,10 +621,10 @@ function NotificationSettings() {
         </section>
 
         <section className="c3-card">
-          <h2 className="text-sm font-semibold text-primary mb-1">Recent job logs</h2>
-          <p className="text-xs text-secondary mb-4">Latest runs from the notification worker.</p>
+          <h2 className="text-sm font-semibold text-primary mb-1">{t('notificationsPage.logsTitle')}</h2>
+          <p className="text-xs text-secondary mb-4">{t('notificationsPage.logsDescription')}</p>
           {logs.length === 0 ? (
-            <div className="py-8 text-center text-sm text-secondary">No logs yet.</div>
+            <div className="py-8 text-center text-sm text-secondary">{t('notificationsPage.noLogs')}</div>
           ) : (
             <>
               <div className="divide-y divide-border-weak text-sm md:hidden">
@@ -654,11 +658,11 @@ function NotificationSettings() {
                 <table className="min-w-full divide-y divide-border-weak">
                   <thead>
                     <tr>
-                      <th className="py-2 pr-4 text-left font-medium text-gray-500">Time</th>
-                      <th className="py-2 pr-4 text-left font-medium text-gray-500">Phone</th>
-                      <th className="py-2 pr-4 text-left font-medium text-gray-500">Spot</th>
-                      <th className="py-2 pr-4 text-left font-medium text-gray-500">Status</th>
-                      <th className="py-2 text-left font-medium text-gray-500">Error</th>
+                      <th className="py-2 pr-4 text-left font-medium text-gray-500">{t('notificationsPage.colTime')}</th>
+                      <th className="py-2 pr-4 text-left font-medium text-gray-500">{t('notificationsPage.colPhone')}</th>
+                      <th className="py-2 pr-4 text-left font-medium text-gray-500">{t('notificationsPage.colSpot')}</th>
+                      <th className="py-2 pr-4 text-left font-medium text-gray-500">{t('notificationsPage.colStatus')}</th>
+                      <th className="py-2 text-left font-medium text-gray-500">{t('notificationsPage.colError')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-weak">

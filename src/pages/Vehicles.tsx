@@ -34,10 +34,12 @@ import {
   pageBodyScrollClassName,
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
+import { useI18n } from '../i18n/I18nProvider';
 
 type VehicleSortKey = 'licensePlate' | 'vehicle' | 'contact' | 'phone' | 'spot' | 'violations';
 
 function Vehicles() {
+  const { t } = useI18n();
   const { knownVehicles, parkingLot, updateVehicle, removeVehicle, deleteVehicle, vehicles } = useParking();
   const { violations } = useViolations(parkingLot?.id || null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -271,8 +273,8 @@ function Vehicles() {
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
       <PageHeader
-        title="Vehicles"
-        subtitle="Manage the vehicle directory, parking assignments, and SMS reminders."
+        title={t('vehiclesPage.title')}
+        subtitle={t('vehiclesPage.subtitle')}
         rightContent={
             <button
               type="button"
@@ -280,7 +282,7 @@ function Vehicles() {
               className="inline-flex items-center rounded-sm border border-weak bg-accent px-4 py-2 text-sm font-medium text-inverse hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <Plus className="w-4 h-4 mr-2" />
-              Add vehicle
+              {t('vehiclesPage.addVehicle')}
             </button>
         }
       />
@@ -291,19 +293,19 @@ function Vehicles() {
           <SearchBar 
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search by contact, license plate, make, model..."
+            placeholder={t('vehiclesPage.searchPlaceholder')}
           />
         </div>
 
         <div className="overflow-hidden rounded-sm border border-weak bg-primary">
             {filteredVehicles.length === 0 ? (
               <div className="flex items-center justify-center py-16 text-sm text-secondary">
-                No vehicles found
+                {t('vehiclesPage.noVehiclesFound')}
               </div>
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-2 border-b border-weak px-4 py-3 md:hidden">
-                  <span className="text-xs font-medium uppercase tracking-wider text-secondary">Sort by</span>
+                  <span className="text-xs font-medium uppercase tracking-wider text-secondary">{t('common.sortBy')}</span>
                   <select
                     value={sort.key}
                     onChange={(e) =>
@@ -312,12 +314,12 @@ function Vehicles() {
                     className={mobileSortSelectClassName}
                     aria-label="Sort vehicles by"
                   >
-                    <option value="licensePlate">License plate</option>
-                    <option value="vehicle">Vehicle</option>
-                    <option value="contact">Contact</option>
-                    <option value="phone">Phone</option>
-                    <option value="spot">Current spot</option>
-                    <option value="violations">Violations</option>
+                    <option value="licensePlate">{t('vehiclesPage.sortLicensePlate')}</option>
+                    <option value="vehicle">{t('vehiclesPage.sortVehicle')}</option>
+                    <option value="contact">{t('vehiclesPage.sortContact')}</option>
+                    <option value="phone">{t('vehiclesPage.sortPhone')}</option>
+                    <option value="spot">{t('vehiclesPage.sortSpot')}</option>
+                    <option value="violations">{t('vehiclesPage.sortViolations')}</option>
                   </select>
                   <button
                     type="button"

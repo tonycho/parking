@@ -15,6 +15,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { apiFetchJson } from '../lib/apiFetch';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
+import { useI18n } from '../i18n/I18nProvider';
 import { AppUser } from '../types';
 
 type ArrivalAlertLog = {
@@ -92,6 +93,7 @@ function UserNameDisplay({
 }
 
 function Users() {
+  const { t } = useI18n();
   const [users, setUsers] = useState<AppUser[]>([]);
   const [logs, setLogs] = useState<ArrivalAlertLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -225,15 +227,16 @@ function Users() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <PageHeader
-        title="Users"
-        subtitle="Manage who can sign in and who is on the welcome team. Welcome team members get a text when a flagged vehicle parks."
-      />
+      <PageHeader title={t('usersPage.title')} subtitle={t('usersPage.subtitle')} />
 
       <div className={pageBodyScrollClassName}>
         <div className={pageBodyScrollInnerClassName}>
         <div className="mb-4 shrink-0 sm:mb-6">
-          <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Search by name, email, phone..." />
+          <SearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder={t('usersPage.searchPlaceholder')}
+          />
         </div>
 
         {loadError && (
@@ -248,11 +251,11 @@ function Users() {
               ))}
             </div>
           ) : sortedUsers.length === 0 ? (
-            <div className="flex items-center justify-center py-16 text-sm text-secondary">No users found.</div>
+            <div className="flex items-center justify-center py-16 text-sm text-secondary">{t('usersPage.empty')}</div>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2 border-b border-weak px-4 py-3 md:hidden">
-                <span className="text-xs font-medium uppercase tracking-wider text-secondary">Sort by</span>
+                <span className="text-xs font-medium uppercase tracking-wider text-secondary">{t('common.sortBy')}</span>
                 <select
                   value={sort.key}
                   onChange={(e) =>
@@ -261,10 +264,10 @@ function Users() {
                   className={mobileSortSelectClassName}
                   aria-label="Sort users by"
                 >
-                  <option value="name">Name</option>
-                  <option value="email">Email</option>
-                  <option value="phone">Phone</option>
-                  <option value="welcomeTeam">Welcome team</option>
+                  <option value="name">{t('usersPage.sortName')}</option>
+                  <option value="email">{t('usersPage.sortEmail')}</option>
+                  <option value="phone">{t('usersPage.sortPhone')}</option>
+                  <option value="welcomeTeam">{t('usersPage.sortWelcomeTeam')}</option>
                 </select>
                 <button
                   type="button"
@@ -306,7 +309,7 @@ function Users() {
                           <Pencil size={16} />
                         </button>
                       </div>
-                      <p className="text-xs font-medium uppercase tracking-wider text-secondary">Welcome team</p>
+                      <p className="text-xs font-medium uppercase tracking-wider text-secondary">{t('usersPage.welcomeTeam')}</p>
                       <select
                         value={user.isWelcomeTeam ? 'yes' : 'no'}
                         disabled={isBusy}
@@ -314,11 +317,11 @@ function Users() {
                         className={`${selectClass} w-full max-w-xs`}
                         aria-label={`Welcome team for ${user.email}`}
                       >
-                        <option value="no">No</option>
-                        <option value="yes">Yes</option>
+                        <option value="no">{t('common.no')}</option>
+                        <option value="yes">{t('common.yes')}</option>
                       </select>
                       {user.isWelcomeTeam && !user.phoneNumber && (
-                        <p className="text-xs text-warning">Add a phone number to receive texts</p>
+                        <p className="text-xs text-warning">{t('usersPage.phoneForTexts')}</p>
                       )}
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         {status && (
@@ -415,11 +418,11 @@ function Users() {
                               className={selectClass}
                               aria-label={`Welcome team for ${user.email}`}
                             >
-                              <option value="no">No</option>
-                              <option value="yes">Yes</option>
+                              <option value="no">{t('common.no')}</option>
+                              <option value="yes">{t('common.yes')}</option>
                             </select>
                             {user.isWelcomeTeam && !user.phoneNumber && (
-                              <p className="mt-1 text-xs text-warning">Add a phone number to receive texts</p>
+                              <p className="mt-1 text-xs text-warning">{t('usersPage.phoneForTexts')}</p>
                             )}
                           </td>
                           <td className="whitespace-nowrap px-4 py-4 text-right text-sm lg:px-6">
@@ -531,6 +534,7 @@ type EditUserModalProps = {
 };
 
 function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
+  const { t } = useI18n();
   const [name, setName] = useState(user.name ?? '');
   const [phone, setPhone] = useState(user.phoneNumber ?? '');
   const [isWelcomeTeam, setIsWelcomeTeam] = useState(user.isWelcomeTeam);
@@ -577,14 +581,14 @@ function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
         >
           <div className="flex items-center justify-between border-b border-weak px-4 py-4">
             <div>
-              <h3 className="text-xl font-semibold text-primary">Edit user</h3>
+              <h3 className="text-xl font-semibold text-primary">{t('usersPage.editUser')}</h3>
               <p className="text-xs text-secondary mt-0.5">{user.email}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-xs text-secondary hover:bg-hover hover:text-primary transition-colors"
-              aria-label="Close"
+              aria-label={t('common.close')}
             >
               <X size={16} />
             </button>
@@ -592,7 +596,7 @@ function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
 
           <div className="space-y-4 p-4">
             <div>
-              <label className="block text-sm font-medium text-primary mb-1">Name</label>
+              <label className="block text-sm font-medium text-primary mb-1">{t('common.name')}</label>
               <input
                 type="text"
                 value={name}
@@ -603,7 +607,7 @@ function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-primary mb-1">Mobile phone</label>
+              <label className="block text-sm font-medium text-primary mb-1">{t('usersPage.mobilePhone')}</label>
               <input
                 type="tel"
                 value={phone}
@@ -611,21 +615,19 @@ function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
                 className={inputClass}
                 placeholder="10-digit phone number"
               />
-              {phoneInvalid && <p className="mt-1 text-xs text-danger">Phone number must be 10 digits</p>}
+              {phoneInvalid && <p className="mt-1 text-xs text-danger">{t('usersPage.phoneInvalid')}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-primary mb-1">Welcome team</label>
+              <label className="block text-sm font-medium text-primary mb-1">{t('usersPage.welcomeTeam')}</label>
               <select
                 value={isWelcomeTeam ? 'yes' : 'no'}
                 onChange={(e) => setIsWelcomeTeam(e.target.value === 'yes')}
                 className={selectClass}
               >
-                <option value="no">No</option>
-                <option value="yes">Yes</option>
+                <option value="no">{t('common.no')}</option>
+                <option value="yes">{t('common.yes')}</option>
               </select>
-              <p className="mt-1 text-xs text-secondary">
-                Yes: receives a text when a vehicle marked "Notify welcome team" parks.
-              </p>
+              <p className="mt-1 text-xs text-secondary">{t('vehicleForm.notifyWelcomeTeamHint')}</p>
             </div>
             {error && <p className="text-sm text-danger">{error}</p>}
           </div>
@@ -636,7 +638,7 @@ function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
               onClick={onClose}
               className="px-4 py-2 text-sm font-medium text-primary border border-weak rounded-xs hover:bg-hover transition-colors"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -644,7 +646,7 @@ function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
               className="inline-flex items-center px-4 py-2 text-sm font-medium text-inverse bg-accent rounded-xs hover:opacity-80 transition-opacity disabled:opacity-50"
             >
               {saving && <Loader2 className="mr-2 animate-spin" size={16} />}
-              Save
+              {t('common.save')}
             </button>
           </div>
         </form>

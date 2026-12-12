@@ -29,9 +29,16 @@ Twilio is not used.
 Apply new migrations (includes `notification_settings`, `notification_job_logs`, `ringcentral_token`):
 
 ```bash
-npx supabase db push
-# or apply the SQL file in the Supabase SQL editor
+# Linked project parking (jckjvkhlramjrfhwskep) — not local Docker
+npm run db:push
+
+# Same, non-interactive (CI / agents)
+npx supabase db push --remote --yes
 ```
+
+Plain `npx supabase db push` without `--remote` targets a local stack on `127.0.0.1:54322` and needs `supabase start` + Docker.
+
+You can also apply a single SQL file in the Supabase SQL editor.
 
 ## Local development (no Vercel account required)
 

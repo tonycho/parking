@@ -1,4 +1,6 @@
 import React from 'react';
+import { useI18n } from '../i18n/I18nProvider';
+import { getParkingLotDisplayLabel } from '../i18n/lotLabel';
 import type { ParkingLot } from '../types';
 
 type ParkingLotTabsProps = {
@@ -9,6 +11,8 @@ type ParkingLotTabsProps = {
 };
 
 export function ParkingLotTabs({ lots, value, onChange, className = '' }: ParkingLotTabsProps) {
+  const { t } = useI18n();
+
   if (lots.length <= 1) {
     return null;
   }
@@ -21,7 +25,7 @@ export function ParkingLotTabs({ lots, value, onChange, className = '' }: Parkin
     >
       {lots.map((lot) => {
         const selected = lot.id === value;
-        const label = lot.tabLabel?.trim() || lot.name;
+        const label = getParkingLotDisplayLabel(lot, t);
         return (
           <button
             key={lot.id}

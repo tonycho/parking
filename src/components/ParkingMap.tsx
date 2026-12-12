@@ -3,6 +3,7 @@ import {
   parkingSpotMapGreenClass,
   parkingSpotMapOrangeClass,
 } from '../constants/parkingSpotPalette';
+import { useI18n } from '../i18n/I18nProvider';
 import { ParkingSpot as ParkingSpotType } from '../types';
 
 interface ParkingMapProps {
@@ -26,6 +27,9 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
   tallSpots = false,
   className = '',
 }) => {
+  const { t } = useI18n();
+  const compactLabels = simpleLegend;
+
   const getSpotColor = useCallback(
     (spot: ParkingSpotType) => {
       if (spot.id === selectedSpotId) return 'bg-blue-500 border-blue-600';
@@ -92,16 +96,24 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
                 {isOccupied ? (
                   <div className="flex min-h-0 w-full flex-col items-center justify-center leading-snug">
                     <div
-                      className={`shrink-0 opacity-90 ${tallSpots ? 'text-[0.65rem]' : 'text-[0.6rem]'}`}
+                      className={`shrink-0 opacity-90 ${
+                        compactLabels
+                          ? 'text-[9px] sm:text-[10px]'
+                          : tallSpots
+                            ? 'text-[0.65rem]'
+                            : 'text-[0.6rem]'
+                      }`}
                     >
                       {spot.label}
                     </div>
                     {driverName && (
                       <div
                         className={`w-full hyphens-auto break-words text-center ${
-                          tallSpots
-                            ? 'line-clamp-3 text-[0.7rem] sm:text-xs'
-                            : 'text-xs'
+                          compactLabels
+                            ? 'line-clamp-2 text-[9px] sm:text-[10px]'
+                            : tallSpots
+                              ? 'line-clamp-3 text-[0.7rem] sm:text-xs'
+                              : 'text-xs'
                         }`}
                         style={{ wordBreak: 'break-word' }}
                       >
@@ -110,7 +122,13 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className={tallSpots ? 'text-sm' : undefined}>{spot.label}</div>
+                  <div
+                    className={
+                      compactLabels ? 'text-[10px] sm:text-xs' : tallSpots ? 'text-sm' : undefined
+                    }
+                  >
+                    {spot.label}
+                  </div>
                 )}
               </div>
             );
@@ -135,7 +153,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
                 className={`h-3.5 w-3.5 shrink-0 rounded-xs border-2 ${parkingSpotMapGreenClass}`}
               />
               <span className="text-left text-xs leading-snug tabular-nums text-secondary">
-                {legendCounts.secondHourVacant}/{legendCounts.secondHourTotal} (Stay for second hour)
+                {legendCounts.secondHourVacant}/{legendCounts.secondHourTotal} ({t('map.secondHour')})
               </span>
             </div>
             <div className="flex max-w-[min(100%,20rem)] items-center gap-1.5">
@@ -143,13 +161,13 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
                 className={`h-3.5 w-3.5 shrink-0 rounded-xs border-2 ${parkingSpotMapOrangeClass}`}
               />
               <span className="text-left text-xs leading-snug tabular-nums text-secondary">
-                {legendCounts.firstHourVacant}/{legendCounts.firstHourTotal} (First hour only)
+                {legendCounts.firstHourVacant}/{legendCounts.firstHourTotal} ({t('map.firstHour')})
               </span>
             </div>
             <div className="flex max-w-[min(100%,20rem)] items-center gap-1.5">
               <div className="h-3.5 w-3.5 shrink-0 rounded-xs border-2 border-red-600 bg-red-500" />
               <span className="text-left text-xs leading-snug tabular-nums text-secondary">
-                {legendCounts.occupied}/{legendCounts.total} (Occupied)
+                {legendCounts.occupied}/{legendCounts.total} ({t('map.occupied')})
               </span>
             </div>
           </>

@@ -4,6 +4,7 @@ import { ParkingSpot, Vehicle } from '../types';
 import { CarFront, User, Phone, Tag, Palette, MessageSquare, Loader2, AlertTriangle, BellRing } from 'lucide-react';
 import { useViolations } from '../hooks/useViolations';
 import { useParking } from '../hooks/useParking';
+import { useI18n } from '../i18n/I18nProvider';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
 
 const carManufacturers = [
@@ -73,6 +74,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   onRemove,
   knownVehicles,
 }) => {
+  const { t } = useI18n();
   const { parkingLot } = useParking();
   const { getViolationCount } = useViolations(parkingLot?.id || null);
   
@@ -223,7 +225,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       const digitsOnly = value.replace(/\D/g, '');
       
       if (digitsOnly.length > 10) {
-        setPhoneError('Phone number cannot exceed 10 digits');
+        setPhoneError(t('vehicleForm.phoneMaxDigits'));
         return;
       }
 
@@ -231,7 +233,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       setFormData(prev => ({ ...prev, [name]: digitsOnly }));
       
       if (digitsOnly.length < 10 && digitsOnly.length > 0) {
-        setPhoneError('Phone number must be 10 digits');
+        setPhoneError(t('vehicleForm.phoneTenDigits'));
       }
       
       return;
@@ -319,7 +321,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
     e.preventDefault();
     
     if (formData.phoneNumber && formData.phoneNumber.length !== 10) {
-      setPhoneError('Phone number must be 10 digits');
+      setPhoneError(t('vehicleForm.phoneTenDigits'));
       return;
     }
 
@@ -347,7 +349,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
   const handleSendReminder = async () => {
     if (!formData.phoneNumber || formData.phoneNumber.length !== 10) {
-      setReminderStatus({ type: 'error', message: 'Valid phone number required' });
+      setReminderStatus({ type: 'error', message: t('vehicleForm.reminderPhoneRequired') });
       return;
     }
 
@@ -365,11 +367,11 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
         },
       });
 
-      setReminderStatus({ type: 'success', message: 'Reminder sent successfully!' });
+      setReminderStatus({ type: 'success', message: t('vehicleForm.reminderSuccess') });
     } catch (error) {
       setReminderStatus({ 
         type: 'error', 
-        message: error instanceof Error ? error.message : 'Failed to send reminder' 
+        message: error instanceof Error ? error.message : t('vehicleForm.reminderFailed'),
       });
     } finally {
       setIsSendingReminder(false);
@@ -381,9 +383,9 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       <div className="bg-accent border-b border-weak px-4 py-4 text-inverse">
         <h3 className="text-lg font-semibold flex items-center">
           <CarFront className="mr-2 shrink-0" size={20} aria-hidden />
-          {spot.status === 'occupied' ? 'Edit vehicle' : 'Register vehicle'}
+          {spot.status === 'occupied' ? t('vehicleForm.editTitle') : t('vehicleForm.registerTitle')}
         </h3>
-        <p className="text-sm opacity-90 mt-0.5">Spot {spot.label}</p>
+        <p className="text-sm opacity-90 mt-0.5">{t('vehicleForm.spot', { label: spot.label })}</p>
       </div>
       
       <form ref={formRef} onSubmit={handleSubmit} className="p-4">
@@ -393,11 +395,13 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400 mr-2 mt-0.5 shrink-0" />
               <div>
                 <p className="text-sm font-medium text-red-800 dark:text-red-300">
-                  Warning: This vehicle has {violationCount} previous loading zone {violationCount === 1 ? 'violation' : 'violations'}
+                  {t('vehicleForm.violationWarning', {
+                    count: violationCount,
+                    violationWord:
+                      violationCount === 1 ? t('vehicleForm.violation') : t('vehicleForm.violations'),
+                  })}
                 </p>
-                <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                  Check violation history before parking assignment.
-                </p>
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1">{t('vehicleForm.violationHint')}</p>
               </div>
             </div>
           </div>
@@ -407,7 +411,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
           <div className="relative" ref={licensePlateRef}>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               <Tag className="mr-2 inline" size={16} />
-              License Plate
+              {t('vehicleForm.licensePlate')}
             </label>
             <input
               ref={licensePlateInputRef}
@@ -416,7 +420,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               value={formData.licensePlate}
               onChange={handleChange}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Enter license plate"
+              placeholder={t('vehicleForm.licensePlatePlaceholder')}
               required
             />
             {suggestions.length > 0 && (
@@ -442,7 +446,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
           <div className="relative" ref={contactRef}>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               <User className="mr-2 inline" size={16} />
-              Contact
+              {t('vehicleForm.contact')}
             </label>
             <input
               type="text"
@@ -450,7 +454,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               value={formData.contact}
               onChange={handleChange}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Enter contact name"
+              placeholder={t('vehicleForm.contactPlaceholder')}
             />
             {contactSuggestions.length > 0 && (
               <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-48 overflow-y-auto">
@@ -476,7 +480,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               <Phone className="mr-2 inline" size={16} />
-              Phone Number
+              {t('vehicleForm.phoneNumber')}
             </label>
             <input
               type="tel"
@@ -486,7 +490,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               className={`w-full px-3 py-2 border rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 ${
                 phoneError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
               }`}
-              placeholder="Enter 10-digit phone number"
+              placeholder={t('vehicleForm.phonePlaceholder')}
             />
             {phoneError && (
               <p className="mt-1 text-sm text-red-600">{phoneError}</p>
@@ -504,11 +508,9 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               <span>
                 <span className="flex items-center text-sm font-medium text-primary">
                   <BellRing className="mr-1.5 shrink-0 text-accent" size={14} aria-hidden />
-                  Notify welcome team when this vehicle parks
+                  {t('vehicleForm.notifyWelcomeTeam')}
                 </span>
-                <span className="mt-0.5 block text-xs text-secondary">
-                  Everyone on the welcome team gets a text each time this plate is parked (once per day).
-                </span>
+                <span className="mt-0.5 block text-xs text-secondary">{t('vehicleForm.notifyWelcomeTeamHint')}</span>
               </span>
             </label>
             {formData.notifyOnArrival && (
@@ -517,7 +519,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                 value={formData.arrivalNote ?? ''}
                 onChange={(e) => setFormData((prev) => ({ ...prev, arrivalNote: e.target.value }))}
                 className="mt-2 w-full rounded-xs border border-weak bg-primary px-3 py-2 text-sm text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
-                placeholder="Note for the welcome team (optional), e.g. new couple from Rainbow Village"
+                placeholder={t('vehicleForm.arrivalNotePlaceholder')}
                 maxLength={200}
               />
             )}
@@ -525,12 +527,12 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
           
           <div className="grid grid-cols-2 gap-4">
             <div className="relative" ref={makeRef}>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Make</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('vehicleForm.make')}</label>
               <div
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                 onClick={handleMakeClick}
               >
-                {formData.make || 'Select manufacturer'}
+                {formData.make || t('vehicleForm.selectManufacturer')}
               </div>
               {showMakeSuggestions && (
                 <div className="absolute bottom-full left-0 right-0 mb-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50">
@@ -541,7 +543,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                       value={makeSearch}
                       onChange={(e) => setMakeSearch(e.target.value)}
                       className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                      placeholder="Search manufacturer..."
+                      placeholder={t('vehicleForm.searchManufacturer')}
                       autoFocus
                     />
                   </div>
@@ -565,7 +567,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             </div>
 
             <div className="relative" ref={modelRef}>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Model</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('vehicleForm.model')}</label>
               <div
                 className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md ${formData.make ? 'cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-500'}`}
                 onClick={handleModelClick}
@@ -581,7 +583,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                       value={modelSearch}
                       onChange={(e) => setModelSearch(e.target.value)}
                       className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                      placeholder="Search model..."
+                      placeholder={t('vehicleForm.searchModel')}
                       autoFocus
                     />
                   </div>
@@ -607,7 +609,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             <div className="relative col-span-2" ref={colorRef}>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 <Palette className="mr-2 inline" size={16} />
-                Color
+                {t('vehicleForm.color')}
               </label>
               <div
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
@@ -624,7 +626,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                       value={colorSearch}
                       onChange={(e) => setColorSearch(e.target.value)}
                       className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                      placeholder="Search color..."
+                      placeholder={t('vehicleForm.searchColor')}
                       autoFocus
                     />
                   </div>
@@ -675,7 +677,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             onClick={onCancel}
             className="w-full shrink-0 px-4 py-2 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors sm:w-auto"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
 
           <div className="flex min-w-0 w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end sm:gap-2">
@@ -693,7 +695,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                   <MessageSquare className="mr-2 h-4 w-4 shrink-0" />
                 )}
                 <span className="truncate sm:whitespace-normal">
-                  {isSendingReminder ? 'Sending...' : 'Send Reminder'}
+                  {isSendingReminder ? t('vehicleForm.sending') : t('vehicleForm.sendReminder')}
                 </span>
               </button>
             )}
@@ -704,7 +706,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                 onClick={handleRemove}
                 className="w-full px-4 py-2 text-white bg-red-500 rounded-md hover:bg-red-600 transition-colors sm:w-auto"
               >
-                Remove
+                {t('common.remove')}
               </button>
             )}
 
@@ -717,7 +719,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                   : 'bg-gray-300 text-gray-500 cursor-not-allowed'
               }`}
             >
-              {existingVehicle ? 'Update' : 'Register'}
+              {existingVehicle ? t('common.update') : t('common.register')}
             </button>
           </div>
         </div>

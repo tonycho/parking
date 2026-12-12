@@ -7,15 +7,17 @@ import Violations from './pages/Violations';
 import NotificationSettings from './pages/NotificationSettings';
 import Users from './pages/Users';
 import { AuthenticatedLayout } from './layouts/AuthenticatedLayout';
+import { useI18n } from './i18n/I18nProvider';
 import { useParking } from './hooks/useParking';
 
 function App() {
   const { isAuthenticated, isLoading } = useParking();
+  const { t } = useI18n();
 
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-secondary">
-        <div className="animate-pulse text-secondary">Loading...</div>
+        <div className="animate-pulse text-secondary">{t('app.loading')}</div>
       </div>
     );
   }

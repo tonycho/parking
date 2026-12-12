@@ -7,8 +7,11 @@ import SearchBar from '../components/SearchBar';
 import VehicleList from '../components/VehicleList';
 import { ParkingLotTabs } from '../components/ParkingLotTabs';
 import { PageHeader } from '../components/PageHeader/PageHeader';
+import { useI18n } from '../i18n/I18nProvider';
+import { getParkingLotDisplayLabel } from '../i18n/lotLabel';
 
 function Dashboard() {
+  const { t } = useI18n();
   const {
     parkingLots,
     selectedSpot,
@@ -41,6 +44,10 @@ function Dashboard() {
     () => parkingLots.find((lot) => lot.id === mapLotId) ?? parkingLots[0],
     [mapLotId, parkingLots],
   );
+
+  const activeMapLotLabel = activeMapLot
+    ? getParkingLotDisplayLabel(activeMapLot, t)
+    : t('dashboard.parkingLot');
 
   const mapReferenceImage =
     activeMapLot?.name === 'Overflow Parking' ? '/c-lot.jpg' : '/image.jpg';
@@ -131,7 +138,7 @@ function Dashboard() {
         >
           <div className="flex-1 h-0 pt-5 pb-4 overflow-y-auto">
             <div className="px-2">
-              <p className="text-sm font-semibold text-primary px-2">Vehicles</p>
+              <p className="text-sm font-semibold text-primary px-2">{t('dashboard.vehicles')}</p>
             </div>
             <div className="mt-5 px-2 space-y-4">
               <SearchBar 
@@ -163,8 +170,8 @@ function Dashboard() {
         {/* Left column — title + map stack (does not span the sidebar) */}
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <PageHeader
-            title="Parking map"
-            subtitle="Tap a spot to assign or edit a vehicle."
+            title={t('dashboard.title')}
+            subtitle={t('dashboard.subtitle')}
           />
 
           <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
@@ -182,8 +189,8 @@ function Dashboard() {
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 className="lg:hidden inline-flex items-center rounded-sm border border-weak bg-primary p-2 text-secondary hover:text-primary hover:bg-tertiary"
-                title="Vehicle list"
-                aria-label="Open vehicle list"
+                title={t('dashboard.vehicleList')}
+                aria-label={t('dashboard.openVehicleList')}
               >
                 <Menu className="h-5 w-5" aria-hidden />
               </button>
@@ -191,7 +198,7 @@ function Dashboard() {
                 type="button"
                 onClick={() => setShowMapImage(true)}
                 className="inline-flex items-center rounded-sm border border-weak bg-primary p-2 text-secondary hover:text-primary hover:bg-tertiary"
-                title="View map image"
+                title={t('dashboard.viewMapImage')}
               >
                 <Image className="h-5 w-5" />
               </button>
@@ -203,7 +210,7 @@ function Dashboard() {
               className="inline-flex shrink-0 items-center rounded-sm border border-danger bg-danger-weak px-2 py-2 text-xs font-medium text-danger hover:bg-danger hover:text-inverse sm:px-3 sm:text-sm"
             >
               <RotateCcw className="mr-1.5 h-4 w-4 shrink-0 sm:mr-2" />
-              Reset all
+              {t('dashboard.resetAll')}
             </button>
           </div>
 
@@ -268,13 +275,13 @@ function Dashboard() {
                   className="bg-primary rounded-sm border border-weak p-1 text-secondary hover:text-primary focus:outline-none"
                   onClick={() => setShowMapImage(false)}
                 >
-                  <span className="sr-only">Close</span>
+                  <span className="sr-only">{t('common.close')}</span>
                   <X className="h-6 w-6" aria-hidden="true" />
                 </button>
               </div>
               <img 
                 src={mapReferenceImage}
-                alt={`${activeMapLot?.tabLabel ?? activeMapLot?.name ?? 'Parking'} map`}
+                alt={t('dashboard.mapAlt', { lot: activeMapLotLabel })}
                 className="w-full h-auto"
               />
             </div>
@@ -324,12 +331,10 @@ function Dashboard() {
                   </div>
                   <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
                     <h3 className="text-lg leading-6 font-medium text-primary">
-                      Reset {activeMapLot?.tabLabel ?? activeMapLot?.name ?? 'parking lot'}
+                      {t('dashboard.resetTitle', { lot: activeMapLotLabel })}
                     </h3>
                     <div className="mt-2">
-                      <p className="text-sm text-secondary">
-                        Are you sure you want to reset all spots in this lot? This will remove current vehicles here but keep vehicle history for autocomplete.
-                      </p>
+                      <p className="text-sm text-secondary">{t('dashboard.resetBody')}</p>
                     </div>
                   </div>
                 </div>
@@ -340,14 +345,14 @@ function Dashboard() {
                   onClick={handleReset}
                   className="w-full inline-flex justify-center rounded-sm border border-transparent px-4 py-2 bg-danger text-base font-medium text-inverse hover:bg-danger-hover focus:outline-none focus:ring-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm"
                 >
-                  Reset
+                  {t('common.reset')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowResetConfirm(false)}
                   className="mt-3 w-full inline-flex justify-center rounded-sm border border-weak px-4 py-2 bg-primary text-base font-medium text-primary hover:bg-tertiary focus:outline-none focus:ring-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               </div>
             </div>

@@ -17,6 +17,7 @@ import {
   mobileSortSelectClassName,
 } from '../components/SortableTableHeader';
 import { Violation } from '../types';
+import { useI18n } from '../i18n/I18nProvider';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
 
 type ViolationSortKey = 'licensePlate' | 'vehicle' | 'count' | 'latest' | 'contact';
@@ -32,17 +33,6 @@ type GroupedViolation = {
   latestViolation: string;
 };
 
-function formatDateTime(dateString: string) {
-  return new Date(dateString).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  });
-}
-
 function getViolationSeverityClass(count: number) {
   if (count === 0) return 'text-green-600 bg-green-100 dark:text-green-400 dark:bg-green-900/30';
   if (count <= 2) return 'text-yellow-600 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-900/30';
@@ -50,6 +40,17 @@ function getViolationSeverityClass(count: number) {
 }
 
 function Violations() {
+  const { t, dateLocale } = useI18n();
+
+  const formatDateTime = (dateString: string) =>
+    new Date(dateString).toLocaleString(dateLocale, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
   const { knownVehicles, parkingLot } = useParking();
   const { violations, loading, recordViolation, deleteViolation } = useViolations(parkingLot?.id || null);
 
@@ -180,8 +181,8 @@ function Violations() {
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
       <PageHeader
-        title="Violations"
-        subtitle="Loading zone violation tracking and repeat offender management."
+        title={t('violationsPage.title')}
+        subtitle={t('violationsPage.subtitle')}
         rightContent={
           <button
             type="button"
@@ -189,7 +190,7 @@ function Violations() {
             className="inline-flex items-center rounded-sm border border-weak bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
           >
             <Plus className="mr-2 h-4 w-4" />
-            Record Violation
+            {t('violationsPage.recordViolation')}
           </button>
         }
       />
@@ -200,7 +201,7 @@ function Violations() {
             <SearchBar
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Search plate, contact, vehicle..."
+              placeholder={t('violationsPage.searchPlaceholder')}
             />
           </div>
 
@@ -214,12 +215,12 @@ function Violations() {
             ) : sortedGroups.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-secondary">
                 <AlertTriangle className="mb-4 h-12 w-12 opacity-50" aria-hidden />
-                <p className="text-sm">No violations found.</p>
+                <p className="text-sm">{t('violationsPage.empty')}</p>
               </div>
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-2 border-b border-weak px-4 py-3 md:hidden">
-                  <span className="text-xs font-medium uppercase tracking-wider text-secondary">Sort by</span>
+                  <span className="text-xs font-medium uppercase tracking-wider text-secondary">{t('common.sortBy')}</span>
                   <select
                     value={sort.key}
                     onChange={(e) =>
@@ -228,11 +229,11 @@ function Violations() {
                     className={mobileSortSelectClassName}
                     aria-label="Sort violations by"
                   >
-                    <option value="latest">Latest violation</option>
-                    <option value="licensePlate">License plate</option>
-                    <option value="vehicle">Vehicle</option>
-                    <option value="count">Violation count</option>
-                    <option value="contact">Contact</option>
+                    <option value="latest">{t('violationsPage.sortLatest')}</option>
+                    <option value="licensePlate">{t('violationsPage.sortLicensePlate')}</option>
+                    <option value="vehicle">{t('violationsPage.sortVehicle')}</option>
+                    <option value="count">{t('violationsPage.sortCount')}</option>
+                    <option value="contact">{t('violationsPage.sortContact')}</option>
                   </select>
                   <button
                     type="button"
@@ -491,11 +492,15 @@ function Violations() {
                       )}
 
                       {violation.contact && (
-                        <p className="text-sm text-secondary">Contact: {violation.contact}</p>
+                        <p className="text-sm text-secondary">
+                          {t('violationsPage.contactLabel', { value: violation.contact })}
+                        </p>
                       )}
 
                       {violation.phoneNumber && (
-                        <p className="text-sm text-secondary">Phone: {violation.phoneNumber}</p>
+                        <p className="text-sm text-secondary">
+                          {t('violationsPage.phoneLabel', { value: violation.phoneNumber })}
+                        </p>
                       )}
 
                       {violation.notes && (

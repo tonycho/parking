@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { Lock, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useI18n } from '../i18n/I18nProvider';
+import { isAppLocale, LOCALE_STORAGE_KEY } from '../i18n/translate';
 import { supabase } from '../lib/supabase';
 
 const Login = () => {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -55,10 +59,18 @@ const Login = () => {
         if (createError) throw createError;
       }
 
+      const storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (isAppLocale(storedLocale)) {
+        await supabase
+          .from('users')
+          .update({ preferred_language: storedLocale })
+          .eq('id', authData.user!.id);
+      }
+
       // Force a page reload to ensure all states are updated
       window.location.href = '/';
     } catch (error: any) {
-      setError(error.message || 'Invalid login credentials');
+      setError(error.message || t('login.invalidCredentials'));
     } finally {
       setLoading(false);
     }
@@ -70,14 +82,17 @@ const Login = () => {
         <div className="flex flex-col items-center mb-6">
           <Lock className="h-10 w-10 text-accent" aria-hidden />
         </div>
-        <h2 className="text-center text-xl font-semibold text-primary mb-6">ParkSmart Login</h2>
+        <div className="mb-4 flex justify-end">
+          <LanguageSwitcher variant="row" />
+        </div>
+        <h2 className="text-center text-xl font-semibold text-primary mb-6">{t('login.title')}</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-primary mb-1">
               <span className="flex items-center">
                 <User className="w-4 h-4 mr-2 text-secondary" />
-                Email
+                {t('common.email')}
               </span>
             </label>
             <input
@@ -85,7 +100,7 @@ const Login = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full min-h-11 border border-weak rounded-sm px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter email"
+              placeholder={t('login.emailPlaceholder')}
               required
             />
           </div>
@@ -94,7 +109,7 @@ const Login = () => {
             <label className="block text-sm font-medium text-primary mb-1">
               <span className="flex items-center">
                 <Lock className="w-4 h-4 mr-2 text-secondary" />
-                Password
+                {t('login.password')}
               </span>
             </label>
             <input
@@ -102,7 +117,7 @@ const Login = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full min-h-11 border border-weak rounded-sm px-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter password"
+              placeholder={t('login.passwordPlaceholder')}
               required
             />
           </div>
@@ -116,11 +131,11 @@ const Login = () => {
               loading ? 'opacity-50 cursor-not-allowed' : ''
             }`}
           >
-            {loading ? 'Logging in...' : 'Login'}
+            {loading ? t('login.submitting') : t('login.submit')}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-secondary">Don&apos;t have an account? Contact your administrator.</p>
+        <p className="mt-6 text-center text-sm text-secondary">{t('login.noAccount')}</p>
       </div>
     </div>
   );

@@ -3,6 +3,8 @@ import { Vehicle, ParkingSpot } from '../types';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
 import { CarFront, User, Phone, Tag, Clock } from 'lucide-react';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 interface VehicleListProps {
   vehicles: Vehicle[];
   onVehicleClick: (spotId: string) => void;
@@ -10,10 +12,11 @@ interface VehicleListProps {
 }
 
 const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spots }) => {
-  // Format date for display
+  const { t, dateLocale } = useI18n();
+
   const formatTime = (timeString: string) => {
     const date = new Date(timeString);
-    return date.toLocaleString();
+    return date.toLocaleString(dateLocale);
   };
 
   // Get spot by spot ID
@@ -66,7 +69,7 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
 
   if (vehicles.length === 0) {
     return (
-      <p className="py-6 text-center text-sm text-secondary">No vehicles found.</p>
+      <p className="py-6 text-center text-sm text-secondary">{t('vehicleList.empty')}</p>
     );
   }
 

@@ -3,13 +3,16 @@ import { LogOut, Moon, Sun } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 import { navigationConfig } from '../config/navigation';
+import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../hooks/useTheme';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 export type AppSideNavProps = {
   onLogout: () => void | Promise<void>;
 };
 
 export function AppSideNav({ onLogout }: AppSideNavProps) {
+  const { t } = useI18n();
   const { currentTheme, toggleTheme } = useTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const openMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -59,7 +62,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
                 <NavLink
                   to={item.path}
                   end={item.path === '/'}
-                  title={item.tooltip}
+                  title={t(item.tooltipKey)}
                   className={({ isActive }) =>
                     `flex w-full flex-col items-center justify-center gap-0.5 px-1 py-2 text-center transition-colors ${navItemClasses(isActive)}`
                   }
@@ -67,7 +70,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
                   <span className="flex h-6 w-6 items-center justify-center">
                     <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
                   </span>
-                  <span className="max-w-full truncate px-0.5 text-[10px] leading-tight">{item.label}</span>
+                  <span className="max-w-full truncate px-0.5 text-[10px] leading-tight">{t(item.labelKey)}</span>
                   {item.badge != null ? (
                     <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-danger text-[10px] text-white">
                       {item.badge}
@@ -79,6 +82,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
           })}
         </ul>
         <div className="mb-3 mt-auto flex w-full shrink-0 flex-col items-center gap-2 px-1">
+          <LanguageSwitcher variant="sidebar" />
           <button
             type="button"
             className="flex w-full flex-col items-center py-1 text-secondary hover:text-primary"
@@ -92,7 +96,9 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
                 <Moon className="h-5 w-5" strokeWidth={2} aria-hidden />
               )}
             </span>
-            <span className="text-[10px] leading-tight">{currentTheme === 'dark' ? 'Light' : 'Dark'}</span>
+            <span className="text-[10px] leading-tight">
+              {currentTheme === 'dark' ? t('nav.light') : t('nav.dark')}
+            </span>
           </button>
           <button
             type="button"
@@ -103,7 +109,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
             <span className="flex h-8 w-8 items-center justify-center">
               <LogOut className="h-5 w-5" strokeWidth={2} aria-hidden />
             </span>
-            <span className="text-[10px] leading-tight">Logout</span>
+            <span className="text-[10px] leading-tight">{t('nav.logout')}</span>
           </button>
         </div>
       </nav>
@@ -144,7 +150,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
         >
           <div className="p-4">
             <div className="mb-6 flex items-center justify-between">
-              <span className="text-base font-semibold text-primary">Menu</span>
+              <span className="text-base font-semibold text-primary">{t('nav.menu')}</span>
               <button
                 ref={closeMenuButtonRef}
                 type="button"
@@ -176,7 +182,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
                       }
                     >
                       <Icon className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
-                      <span>{item.label}</span>
+                      <span>{t(item.labelKey)}</span>
                     </NavLink>
                   </li>
                 );
@@ -184,6 +190,9 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
             </ul>
 
             <div className="mt-8 border-t border-weak pt-4">
+              <div className="px-4 pb-3">
+                <LanguageSwitcher variant="row" />
+              </div>
               <button
                 type="button"
                 className="flex w-full items-center gap-3 px-4 py-3 text-base text-secondary transition-colors hover:text-primary"
@@ -195,7 +204,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
                 ) : (
                   <Moon className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
                 )}
-                <span>{currentTheme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+                <span>{currentTheme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}</span>
               </button>
               <button
                 type="button"
@@ -207,7 +216,7 @@ export function AppSideNav({ onLogout }: AppSideNavProps) {
                 aria-label="Log out"
               >
                 <LogOut className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
-                <span>Logout</span>
+                <span>{t('nav.logout')}</span>
               </button>
             </div>
           </div>
