@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Car, Plus, Tag, Trash2, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useParking } from '../hooks/useParking';
 import { useViolations } from '../hooks/useViolations';
 import {
@@ -7,19 +8,26 @@ import {
   pageBodyScrollClassName,
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
-import SearchBar from '../components/SearchBar';
 import ViolationRecordForm from '../components/ViolationRecordForm';
+import { OverlayPortal } from '../components/OverlayPortal';
+import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
+import { MobileSortSheet } from '../components/mobile/MobileSortSheet';
 import {
   SortableTableHeader,
   SortDirection,
   compareStrings,
-  mobileSortDirectionClassName,
-  mobileSortSelectClassName,
 } from '../components/SortableTableHeader';
 import { Violation } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
 import { translateColorName } from '../i18n/translateColor';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
+import {
+  formatAbsoluteDateTime,
+  formatCardDateTime,
+} from '../lib/formatCardDateTime';
 
 type ViolationSortKey = 'licensePlate' | 'vehicle' | 'count' | 'latest' | 'contact';
 
@@ -42,16 +50,16 @@ function getViolationSeverityClass(count: number) {
 
 function Violations() {
   const { t, dateLocale } = useI18n();
+  const navigate = useNavigate();
+  const isPhoneUi = useMediaQuery('(max-width: 1023px)');
 
   const formatDateTime = (dateString: string) =>
-    new Date(dateString).toLocaleString(dateLocale, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    });
+    formatAbsoluteDateTime(dateString, dateLocale);
+
+  const formatListTime = (dateString: string) =>
+    isPhoneUi
+      ? formatCardDateTime(dateString, dateLocale)
+      : formatDateTime(dateString);
   const { knownVehicles, parkingLot } = useParking();
   const { violations, loading, recordViolation, deleteViolation } = useViolations(parkingLot?.id || null);
 
@@ -63,6 +71,7 @@ function Violations() {
     key: 'latest',
     direction: 'desc',
   });
+  const [sortSheetOpen, setSortSheetOpen] = useState(false);
 
   const handleSort = (key: ViolationSortKey) => {
     setSort((prev) =>
@@ -100,8 +109,35 @@ function Violations() {
   };
 
   const handleViewHistory = (licensePlate: string) => {
+    if (isPhoneUi) {
+      navigate(`/violations/history/${encodeURIComponent(licensePlate)}`);
+      return;
+    }
     setHistoryLicensePlate(licensePlate);
     setShowHistoryModal(true);
+  };
+
+  const violationSortOptions = useMemo(
+    () =>
+      [
+        { key: 'latest' as const, label: t('violationsPage.sortLatest') },
+        { key: 'licensePlate' as const, label: t('violationsPage.sortLicensePlate') },
+        { key: 'vehicle' as const, label: t('violationsPage.sortVehicle') },
+        { key: 'count' as const, label: t('violationsPage.sortCount') },
+        { key: 'contact' as const, label: t('violationsPage.sortContact') },
+      ] satisfies { key: ViolationSortKey; label: string }[],
+    [t],
+  );
+
+  const violationSortLabel =
+    violationSortOptions.find((o) => o.key === sort.key)?.label ?? t('common.sortBy');
+
+  const openRecordViolation = () => {
+    if (isPhoneUi) {
+      navigate('/violations/new');
+      return;
+    }
+    setShowRecordModal(true);
   };
 
   const sortedGroups = useMemo(() => {
@@ -181,13 +217,28 @@ function Violations() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
+      <MobileLargeTitle
+        title={t('violationsPage.title')}
+        subtitle={t('violationsPage.subtitle')}
+        trailing={
+          <button
+            type="button"
+            onClick={openRecordViolation}
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-red-600 text-white shadow-sm active:bg-red-700"
+            aria-label={t('violationsPage.recordViolation')}
+          >
+            <Plus className="h-6 w-6" aria-hidden />
+          </button>
+        }
+      />
       <PageHeader
+        className="hidden lg:block"
         title={t('violationsPage.title')}
         subtitle={t('violationsPage.subtitle')}
         rightContent={
           <button
             type="button"
-            onClick={() => setShowRecordModal(true)}
+            onClick={openRecordViolation}
             className="inline-flex items-center rounded-sm border border-weak bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
           >
             <Plus className="mr-2 h-4 w-4" />
@@ -198,15 +249,15 @@ function Violations() {
 
       <div className={pageBodyScrollClassName}>
         <div className={pageBodyScrollInnerClassName}>
-          <div className="mb-4 shrink-0 sm:mb-6">
-            <SearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder={t('violationsPage.searchPlaceholder')}
-            />
-          </div>
+          <MobileListToolbar
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder={t('violationsPage.searchPlaceholder')}
+            sortLabel={violationSortLabel}
+            onSortPress={() => setSortSheetOpen(true)}
+          />
 
-          <div className="overflow-hidden rounded-sm border border-weak bg-primary">
+          <div className="overflow-hidden rounded-sm border border-weak bg-primary md:border md:bg-primary max-md:border-0 max-md:bg-transparent">
             {loading ? (
               <div className="space-y-2 p-4">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -220,90 +271,54 @@ function Violations() {
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-2 border-b border-weak px-4 py-3 md:hidden">
-                  <span className="text-xs font-medium uppercase tracking-wider text-secondary">{t('common.sortBy')}</span>
-                  <select
-                    value={sort.key}
-                    onChange={(e) =>
-                      setSort((prev) => ({ ...prev, key: e.target.value as ViolationSortKey }))
-                    }
-                    className={mobileSortSelectClassName}
-                    aria-label={t('sort.violationsBy')}
-                  >
-                    <option value="latest">{t('violationsPage.sortLatest')}</option>
-                    <option value="licensePlate">{t('violationsPage.sortLicensePlate')}</option>
-                    <option value="vehicle">{t('violationsPage.sortVehicle')}</option>
-                    <option value="count">{t('violationsPage.sortCount')}</option>
-                    <option value="contact">{t('violationsPage.sortContact')}</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSort((prev) => ({
-                        ...prev,
-                        direction: prev.direction === 'asc' ? 'desc' : 'asc',
-                      }))
-                    }
-                    className={mobileSortDirectionClassName}
-                    aria-label={sort.direction === 'asc' ? t('common.sortAsc') : t('common.sortDesc')}
-                  >
-                    {sort.direction === 'asc' ? t('sort.az') : t('sort.za')}
-                  </button>
-                </div>
-
-                <div className="divide-y divide-border-weak md:hidden">
-                  {sortedGroups.map((group) => {
-                    const totalCount = group.violations.length;
-                    return (
-                      <div key={group.licensePlate} className="space-y-3 p-4">
-                        <div className="flex items-start justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleViewHistory(group.licensePlate)}
-                            className="inline-flex min-w-0 items-center gap-1.5 text-left text-sm font-medium text-blue-600 hover:text-blue-800"
-                          >
-                            <Tag className="h-4 w-4 shrink-0 text-secondary" aria-hidden />
-                            {formatLicensePlate(group.licensePlate)}
-                          </button>
-                          <span
-                            className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium ${getViolationSeverityClass(totalCount)}`}
-                          >
-                            <AlertTriangle className="mr-1 h-3 w-3" aria-hidden />
-                            {totalCount}
-                          </span>
-                        </div>
-                        {(group.make || group.model) && (
-                          <p className="inline-flex items-center text-sm text-secondary">
-                            <Car className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
-                            {group.make} {group.model}
-                            {group.color && (
-                              <span className="ml-1 text-secondary">
-                                ({translateColorName(t, group.color)})
+                <div className="lg:hidden">
+                  <MobileListSection>
+                    {sortedGroups.map((group) => {
+                      const totalCount = group.violations.length;
+                      const vehicleLine =
+                        group.make || group.model
+                          ? `${group.make ?? ''} ${group.model ?? ''}${
+                              group.color
+                                ? ` (${translateColorName(t, group.color)})`
+                                : ''
+                            }`.trim()
+                          : undefined;
+                      return (
+                        <MobileListRow
+                          key={group.licensePlate}
+                          primary={formatLicensePlate(group.licensePlate)}
+                          secondary={
+                            <>
+                              {vehicleLine ? <span className="block">{vehicleLine}</span> : null}
+                              <span
+                                className="block"
+                                title={formatDateTime(group.latestViolation)}
+                              >
+                                {t('violationsPage.latestLabel', {
+                                  time: formatListTime(group.latestViolation),
+                                })}
                               </span>
-                            )}
-                          </p>
-                        )}
-                        <p className="text-sm text-secondary">
-                          {t('violationsPage.latestLabel', { time: formatDateTime(group.latestViolation) })}
-                        </p>
-                        {group.contact && (
-                          <p className="text-sm text-secondary">{group.contact}</p>
-                        )}
-                        <div className="pt-1">
-                          <button
-                            type="button"
-                            onClick={() => handleViewHistory(group.licensePlate)}
-                            className="inline-flex items-center rounded-xs border border-weak px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-hover"
-                          >
-                            {t('violationsPage.viewHistory')}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                              {group.contact ? (
+                                <span className="block">{group.contact}</span>
+                              ) : null}
+                            </>
+                          }
+                          meta={
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${getViolationSeverityClass(totalCount)}`}
+                            >
+                              <AlertTriangle className="mr-1 h-3 w-3" aria-hidden />
+                              {totalCount}
+                            </span>
+                          }
+                          onClick={() => handleViewHistory(group.licensePlate)}
+                        />
+                      );
+                    })}
+                  </MobileListSection>
                 </div>
 
-                <div className="hidden overflow-x-auto md:block">
+                <div className="hidden overflow-x-auto lg:block">
                   <table className="min-w-full divide-y divide-border-weak">
                     <thead className="sticky top-0 z-10 border-b border-weak bg-primary">
                       <tr>
@@ -421,6 +436,7 @@ function Violations() {
       </div>
 
       {showRecordModal && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:block sm:p-0 sm:px-4">
             <div className="fixed inset-0 transition-opacity">
@@ -429,7 +445,7 @@ function Violations() {
 
             <span className="hidden sm:inline-block sm:h-screen sm:align-middle">&#8203;</span>
 
-            <div className="inline-block w-[calc(100vw-1rem)] max-w-none transform overflow-visible rounded-sm border border-weak bg-primary text-left align-bottom transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
+            <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none transform overflow-visible rounded-sm border border-weak bg-primary text-left align-bottom transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
               <ViolationRecordForm
                 onSubmit={handleRecordViolation}
                 onCancel={() => setShowRecordModal(false)}
@@ -439,16 +455,18 @@ function Violations() {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {showHistoryModal && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:px-4">
             <div className="fixed inset-0 transition-opacity">
               <div className="absolute inset-0 bg-black/40" onClick={() => setShowHistoryModal(false)} />
             </div>
 
-            <div className="inline-block w-[calc(100vw-1rem)] max-w-none transform overflow-hidden rounded-sm border border-weak bg-primary text-left align-bottom transition-all sm:my-8 sm:w-full sm:max-w-2xl sm:align-middle">
+            <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none transform overflow-hidden rounded-sm border border-weak bg-primary text-left align-bottom transition-all sm:my-8 sm:w-full sm:max-w-2xl sm:align-middle">
               <div className="border-b border-weak bg-accent px-4 py-4 text-inverse">
                 <div className="flex items-center justify-between">
                   <div>
@@ -548,7 +566,18 @@ function Violations() {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
+
+      <MobileSortSheet
+        open={sortSheetOpen}
+        onClose={() => setSortSheetOpen(false)}
+        title={t('sort.violationsBy')}
+        options={violationSortOptions}
+        sortKey={sort.key}
+        direction={sort.direction}
+        onChange={(key, direction) => setSort({ key, direction })}
+      />
     </div>
   );
 }

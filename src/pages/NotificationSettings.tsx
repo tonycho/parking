@@ -20,9 +20,12 @@ import {
   pageBodyScrollClassName,
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
+import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import { MobileInlineAccordion } from '../components/mobile/MobileInlineAccordion';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n/I18nProvider';
 
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 const defaultRow = (): Omit<NotificationSettingsRow, 'id' | 'created_at' | 'updated_at' | 'last_fired_at' | 'last_fired_key'> => ({
   enabled: false,
@@ -54,6 +57,8 @@ type RingCentralUiStatus = 'loading' | 'not_configured' | 'checking' | 'verified
 
 function NotificationSettings() {
   const { t } = useI18n();
+  const isPhoneUi = useMediaQuery('(max-width: 1023px)');
+  const dayLabels = useMemo(() => WEEKDAY_KEYS.map((key) => t(`weekdays.${key}`)), [t]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settingId, setSettingId] = useState<string | null>(null);
@@ -152,12 +157,12 @@ function NotificationSettings() {
                   setRcUiDetail(null);
                 } else {
                   setRcUiStatus('invalid');
-                  setRcUiDetail(v.error || 'RingCentral rejected the token request.');
+                  setRcUiDetail(v.error || t('notificationsPage.rcRejected'));
                 }
               } catch (e) {
                 setRcUiStatus('invalid');
                 setRcUiDetail(
-                  e instanceof Error ? e.message : 'Could not reach RingCentral validation.'
+                  e instanceof Error ? e.message : t('notificationsPage.rcReachFailed')
                 );
               }
             })();
@@ -166,17 +171,20 @@ function NotificationSettings() {
           setConnected(false);
           setUsingJwtEnv(false);
           setRcUiStatus('not_configured');
-          setRcUiDetail('Could not load connection status from the API.');
+          setRcUiDetail(t('notificationsPage.loadStatusFailed'));
         }
       };
 
       await Promise.all([loadLogs(r.id), loadRingCentralStatus()]);
     } catch (e) {
-      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Failed to load settings' });
+      setBanner({
+        type: 'error',
+        text: e instanceof Error ? e.message : t('notificationsPage.loadSettingsFailed'),
+      });
     } finally {
       setLoading(false);
     }
-  }, [fetchRingCentralValidation, loadLogs]);
+  }, [fetchRingCentralValidation, loadLogs, t]);
 
   useEffect(() => {
     void load();
@@ -201,10 +209,10 @@ function NotificationSettings() {
       };
       const { error } = await supabase.from('notification_settings').update(payload).eq('id', settingId);
       if (error) throw error;
-      setBanner({ type: 'success', text: 'Settings saved.' });
+      setBanner({ type: 'success', text: t('notificationsPage.settingsSaved') });
       await loadLogs(settingId);
     } catch (e) {
-      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Save failed' });
+      setBanner({ type: 'error', text: e instanceof Error ? e.message : t('notificationsPage.saveSettingsFailed') });
     } finally {
       setSaving(false);
     }
@@ -220,15 +228,15 @@ function NotificationSettings() {
       if (j.ok) {
         setRcUiStatus('verified');
         setRcUiDetail(null);
-        setBanner({ type: 'success', text: 'RingCentral credentials OK.' });
+        setBanner({ type: 'success', text: t('notificationsPage.rcCredentialsOk') });
       } else {
         setRcUiStatus('invalid');
-        setRcUiDetail(j.error || 'Validation failed');
-        setBanner({ type: 'error', text: j.error || 'Validation failed' });
+        setRcUiDetail(j.error || t('notificationsPage.validationFailed'));
+        setBanner({ type: 'error', text: j.error || t('notificationsPage.validationFailed') });
       }
     } catch (e) {
       setRcUiStatus('invalid');
-      const msg = e instanceof Error ? e.message : 'Validate failed';
+      const msg = e instanceof Error ? e.message : t('notificationsPage.validateFailed');
       setRcUiDetail(msg);
       setBanner({ type: 'error', text: msg });
     } finally {
@@ -238,7 +246,7 @@ function NotificationSettings() {
 
   const testSms = async () => {
     if (!testPhone.trim()) {
-      setBanner({ type: 'error', text: 'Enter a test phone number (10 digits).' });
+      setBanner({ type: 'error', text: t('notificationsPage.testPhoneRequired') });
       return;
     }
     setBusy('test');
@@ -257,14 +265,14 @@ function NotificationSettings() {
       setRcUiStatus('verified');
       setRcUiDetail(null);
       const status = j.messageStatus || 'unknown';
-      const idPart = j.id ? `, message id ${j.id}` : '';
-      const toPart = j.toE164 ? `, to ${j.toE164}` : '';
+      const idPart = j.id ? t('notificationsPage.messageIdPart', { id: j.id }) : '';
+      const toPart = j.toE164 ? t('notificationsPage.toPart', { e164: j.toE164 }) : '';
       setBanner({
         type: 'success',
-        text: `RingCentral accepted the SMS (status: ${status}${idPart}${toPart}). That only means it is queued with RingCentral; your phone may still filter or delay it. In RingCentral Admin open Message Store and search this message id to see Delivered, DeliveryFailed, or carrier errors.`,
+        text: t('notificationsPage.testSmsAccepted', { status, idPart, toPart }),
       });
     } catch (e) {
-      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Test SMS failed' });
+      setBanner({ type: 'error', text: e instanceof Error ? e.message : t('notificationsPage.testSmsFailed') });
     } finally {
       setBusy(null);
     }
@@ -281,9 +289,9 @@ function NotificationSettings() {
         },
       });
       setPreview({ count: j.count });
-      setBanner({ type: 'success', text: `Preview: ${j.count} recipient(s).` });
+      setBanner({ type: 'success', text: t('notificationsPage.previewRecipientsBanner', { count: j.count }) });
     } catch (e) {
-      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Preview failed' });
+      setBanner({ type: 'error', text: e instanceof Error ? e.message : t('notificationsPage.previewFailed') });
     } finally {
       setBusy(null);
     }
@@ -304,11 +312,13 @@ function NotificationSettings() {
       });
       setBanner({
         type: 'success',
-        text: dryRun ? `Dry run complete. See logs below.` : `Sent. ${JSON.stringify(j.results)}`,
+        text: dryRun
+          ? t('notificationsPage.dryRunComplete')
+          : t('notificationsPage.sentResults', { results: JSON.stringify(j.results) }),
       });
       await loadLogs(settingId);
     } catch (e) {
-      setBanner({ type: 'error', text: e instanceof Error ? e.message : 'Run failed' });
+      setBanner({ type: 'error', text: e instanceof Error ? e.message : t('notificationsPage.runFailed') });
     } finally {
       setBusy(null);
     }
@@ -324,6 +334,10 @@ function NotificationSettings() {
   };
 
   const timeValue = useMemo(() => timeInputValue(form.send_time), [form.send_time]);
+  const visibleLogs = useMemo(
+    () => (isPhoneUi ? logs.slice(0, 10) : logs),
+    [isPhoneUi, logs],
+  );
 
   if (loading) {
     return (
@@ -335,7 +349,12 @@ function NotificationSettings() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
+      <MobileLargeTitle
+        title={t('notificationsPage.title')}
+        subtitle={t('notificationsPage.subtitle')}
+      />
       <PageHeader
+        className="hidden lg:block"
         title={t('notificationsPage.title')}
         subtitle={t('notificationsPage.subtitle')}
       />
@@ -354,12 +373,14 @@ function NotificationSettings() {
           </div>
         )}
 
-        <section className="c3-card">
-          <h2 className="text-sm font-semibold text-primary flex items-center gap-2 mb-1">
-            <ShieldCheck className="w-5 h-5 text-accent shrink-0" aria-hidden />
-            RingCentral
-          </h2>
-          <p className="text-xs text-secondary mb-4">{t('notificationsPage.connectionDescription')}</p>
+        <MobileInlineAccordion
+          title={t('notificationsPage.connectionTitle')}
+          description={t('notificationsPage.connectionDescription')}
+          defaultOpen
+        >
+          <div className="mb-4 flex items-center gap-2 lg:hidden">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+          </div>
 
           <div
             className={`rounded-lg border p-4 mb-4 ${
@@ -388,21 +409,18 @@ function NotificationSettings() {
               )}
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-gray-900 text-sm">
-                  {rcUiStatus === 'verified' && 'Configured and working'}
-                  {rcUiStatus === 'invalid' && 'Not working'}
-                  {rcUiStatus === 'not_configured' && 'Not configured'}
-                  {rcUiStatus === 'checking' && 'Checking…'}
-                  {rcUiStatus === 'loading' && 'Loading…'}
+                  {rcUiStatus === 'verified' && t('notificationsPage.rcVerifiedTitle')}
+                  {rcUiStatus === 'invalid' && t('notificationsPage.rcInvalidTitle')}
+                  {rcUiStatus === 'not_configured' && t('notificationsPage.rcNotConfiguredTitle')}
+                  {rcUiStatus === 'checking' && t('notificationsPage.rcCheckingTitle')}
+                  {rcUiStatus === 'loading' && t('notificationsPage.rcLoadingTitle')}
                 </p>
                 <p className="text-sm text-gray-600 mt-1">
-                  {rcUiStatus === 'verified' &&
-                    'The API can obtain a RingCentral access token and call the account API.'}
-                  {rcUiStatus === 'invalid' &&
-                    'Credentials are present on the server but RingCentral did not accept them, or the check failed.'}
-                  {rcUiStatus === 'not_configured' &&
-                    'The API does not see JWT env or stored tokens. Add RINGCENTRAL_JWT (and client id/secret) to the server environment and restart the API.'}
-                  {rcUiStatus === 'checking' && 'Verifying token exchange with RingCentral…'}
-                  {rcUiStatus === 'loading' && 'Loading connection status…'}
+                  {rcUiStatus === 'verified' && t('notificationsPage.rcVerifiedDetail')}
+                  {rcUiStatus === 'invalid' && t('notificationsPage.rcInvalidDetail')}
+                  {rcUiStatus === 'not_configured' && t('notificationsPage.rcNotConfiguredDetail')}
+                  {rcUiStatus === 'checking' && t('notificationsPage.rcCheckingDetail')}
+                  {rcUiStatus === 'loading' && t('notificationsPage.rcLoadingDetail')}
                 </p>
                 {rcUiDetail && rcUiStatus === 'invalid' && (
                   <p className="text-xs text-red-800 mt-2 font-mono break-words">{rcUiDetail}</p>
@@ -415,19 +433,20 @@ function NotificationSettings() {
           </div>
 
           <p className="text-xs text-gray-500 mb-4">
-            Credentials:{' '}
+            {t('notificationsPage.credentialsLabel')}{' '}
             {connected ? (
               <span className="text-gray-700">
                 {usingJwtEnv ? (
                   <>
-                    <code className="bg-gray-100 px-1 rounded">RINGCENTRAL_JWT</code> is set on the server
+                    <code className="bg-gray-100 px-1 rounded">RINGCENTRAL_JWT</code>{' '}
+                    {t('notificationsPage.jwtOnServer')}
                   </>
                 ) : (
-                  <>stored refresh token in the database (no JWT in env)</>
+                  t('notificationsPage.storedRefreshToken')
                 )}
               </span>
             ) : (
-              <span className="text-amber-800 font-medium">none detected on the server</span>
+              <span className="text-amber-800 font-medium">{t('notificationsPage.noneDetected')}</span>
             )}
           </p>
 
@@ -439,7 +458,7 @@ function NotificationSettings() {
               className="inline-flex items-center px-4 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
               {busy === 'validate' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Validate connection
+              {t('notificationsPage.validateConnection')}
             </button>
           </div>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
@@ -449,7 +468,7 @@ function NotificationSettings() {
                 className="w-full min-h-11 max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm sm:w-44"
                 value={testPhone}
                 onChange={(e) => setTestPhone(e.target.value)}
-                placeholder="5551234567"
+                placeholder={t('notificationsPage.testPhonePlaceholder')}
               />
             </div>
             <button
@@ -459,24 +478,23 @@ function NotificationSettings() {
               className="inline-flex items-center px-4 py-2 rounded-md bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
             >
               {busy === 'test' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-              Send test SMS
+              {t('notificationsPage.sendTestSms')}
             </button>
           </div>
           <p className="text-xs text-gray-500 mt-3 max-w-xl leading-relaxed">
-            A <strong>200</strong> from RingCentral means the message was accepted, not that your phone received it. If
-            nothing arrives: wait a few minutes, check spam/blocked senders, use a mobile line (not landline / VoIP that
-            blocks SMS), and in RingCentral <strong>Admin Portal → Message Store</strong> open the outbound message to
-            see <strong>SendingFailed</strong>, <strong>DeliveryFailed</strong>, or carrier errors (10DLC / A2P
-            registration is often required for US local numbers).
+            {t('notificationsPage.smsDeliveryHint')}
           </p>
-        </section>
+        </MobileInlineAccordion>
 
-        <section className="c3-card space-y-4">
-          <h2 className="text-sm font-semibold text-primary flex items-center gap-2 mb-1">
-            <Bell className="w-5 h-5 text-accent shrink-0" aria-hidden />
-            Scheduled SMS
-          </h2>
-          <p className="text-xs text-secondary mb-4">{t('notificationsPage.scheduleDescription')}</p>
+        <MobileInlineAccordion
+          title={t('notificationsPage.scheduledSms')}
+          description={t('notificationsPage.scheduleDescription')}
+          defaultOpen
+        >
+          <div className="space-y-4">
+          <div className="mb-2 flex items-center gap-2 lg:hidden">
+            <Bell className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+          </div>
 
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -511,7 +529,7 @@ function NotificationSettings() {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
               <Clock className="w-4 h-4" />
-              Send time (Pacific)
+              {t('notificationsPage.sendTimePacific')}
             </label>
             <input
               type="time"
@@ -520,19 +538,19 @@ function NotificationSettings() {
               onChange={(e) => setForm((f) => ({ ...f, send_time: toSendTime(e.target.value) }))}
             />
             <p className="text-xs text-gray-500 mt-1">
-              Times are interpreted in <strong>US Pacific</strong> ({CHURCH_NOTIFICATION_TIMEZONE}) for this church.
+              {t('notificationsPage.sendTimePacificHint', { tz: CHURCH_NOTIFICATION_TIMEZONE })}
             </p>
           </div>
 
           <div>
             <span className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-1">
               <Calendar className="w-4 h-4" />
-              Days of week (weekly)
+              {t('notificationsPage.daysOfWeekWeekly')}
             </span>
             <div className="flex flex-wrap gap-2">
-              {DAY_LABELS.map((label, i) => (
+              {dayLabels.map((label, i) => (
                 <button
-                  key={label}
+                  key={WEEKDAY_KEYS[i]}
                   type="button"
                   onClick={() => toggleDay(i)}
                   className={`px-3 py-1.5 rounded-md text-sm font-medium border ${
@@ -571,7 +589,7 @@ function NotificationSettings() {
                 className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono"
                 value={form.cron_expression || ''}
                 onChange={(e) => setForm((f) => ({ ...f, cron_expression: e.target.value || null }))}
-                placeholder="0 45 15 * * 0"
+                placeholder={t('notificationsPage.cronPlaceholder')}
               />
             </div>
           )}
@@ -584,7 +602,7 @@ function NotificationSettings() {
               className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Save settings
+              {t('notificationsPage.saveSettings')}
             </button>
             <button
               type="button"
@@ -592,7 +610,7 @@ function NotificationSettings() {
               disabled={busy !== null}
               className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
             >
-              Preview recipient count
+              {t('notificationsPage.previewRecipients')}
             </button>
             {preview !== null && (
               <span className="text-sm text-gray-600 self-center">
@@ -606,7 +624,7 @@ function NotificationSettings() {
               className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 sm:w-auto"
             >
               {busy === 'dry' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Dry run
+              {t('notificationsPage.dryRun')}
             </button>
             <button
               type="button"
@@ -615,20 +633,19 @@ function NotificationSettings() {
               className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 sm:w-auto"
             >
               {busy === 'run' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-              Run now
+              {t('notificationsPage.runNow')}
             </button>
           </div>
-        </section>
+          </div>
+        </MobileInlineAccordion>
 
-        <section className="c3-card">
-          <h2 className="text-sm font-semibold text-primary mb-1">{t('notificationsPage.logsTitle')}</h2>
-          <p className="text-xs text-secondary mb-4">{t('notificationsPage.logsDescription')}</p>
+        <MobileInlineAccordion title={t('notificationsPage.logsTitle')} description={t('notificationsPage.logsDescription')}>
           {logs.length === 0 ? (
             <div className="py-8 text-center text-sm text-secondary">{t('notificationsPage.noLogs')}</div>
           ) : (
             <>
-              <div className="divide-y divide-border-weak text-sm md:hidden">
-                {logs.map((log) => (
+              <div className="divide-y divide-border-weak text-sm lg:hidden">
+                {visibleLogs.map((log) => (
                   <div key={log.id} className="space-y-1 px-1 py-3">
                     <p className="text-primary">{new Date(log.created_at).toLocaleString()}</p>
                     <p className="text-secondary">
@@ -654,7 +671,12 @@ function NotificationSettings() {
                   </div>
                 ))}
               </div>
-              <div className="hidden overflow-x-auto text-sm md:block">
+              {isPhoneUi && logs.length > visibleLogs.length ? (
+                <p className="mt-2 text-center text-xs text-secondary lg:hidden">
+                  {t('notificationsPage.logsShowingRecent', { count: visibleLogs.length })}
+                </p>
+              ) : null}
+              <div className="hidden overflow-x-auto text-sm lg:block">
                 <table className="min-w-full divide-y divide-border-weak">
                   <thead>
                     <tr>
@@ -682,7 +704,7 @@ function NotificationSettings() {
               </div>
             </>
           )}
-        </section>
+        </MobileInlineAccordion>
         </div>
       </main>
     </div>

@@ -4,6 +4,7 @@ import { formatLicensePlate } from '../lib/formatLicensePlate';
 import { CarFront, User, Phone, Tag, Clock } from 'lucide-react';
 
 import { useI18n } from '../i18n/I18nProvider';
+import { translateColorName } from '../i18n/translateColor';
 
 interface VehicleListProps {
   vehicles: Vehicle[];
@@ -98,14 +99,14 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
                         backgroundColor: colorHex,
                         border: vehicle.color === 'White' ? '1px solid #e5e7eb' : 'none'
                       }}
-                      title={vehicle.color}
+                      title={translateColorName(t, vehicle.color)}
                     />
                   </div>
                   <p className="text-sm text-gray-500">{formatLicensePlate(vehicle.licensePlate)}</p>
                 </div>
               </div>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                Spot {spot?.label}
+                {t('common.spotLabel', { label: spot?.label ?? '' })}
               </span>
             </div>
             

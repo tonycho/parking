@@ -5,7 +5,16 @@ import { CarFront, User, Phone, Tag, Palette, MessageSquare, Loader2, AlertTrian
 import { useViolations } from '../hooks/useViolations';
 import { useParking } from '../hooks/useParking';
 import { useI18n } from '../i18n/I18nProvider';
+import { translateColorName } from '../i18n/translateColor';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
+import { useSuppressGhostClick } from '../hooks/useSuppressGhostClick';
+import { MobileStickyFooter } from './mobile/MobileStickyFooter';
+import {
+  mobileFieldClassName,
+  mobileFormPaddingClassName,
+  mobilePlateInputProps,
+  mobileTelInputProps,
+} from './mobile/mobileFormStyles';
 
 const carManufacturers = [
   'Acura', 'Audi', 'BMW', 'Chevrolet', 'Chrysler', 'Dodge', 'Ford', 'Honda', 'Hyundai',
@@ -57,6 +66,8 @@ const carColors = [
   { name: 'Other', hex: 'gradient' }
 ];
 
+const mobileFieldClass = mobileFieldClassName;
+
 interface VehicleFormProps {
   spot: ParkingSpot;
   existingVehicle?: Vehicle;
@@ -64,6 +75,11 @@ interface VehicleFormProps {
   onCancel: () => void;
   onRemove?: (spotId: string) => void;
   knownVehicles: Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>[];
+  variant?: 'default' | 'mobile';
+  formId?: string;
+  showChrome?: boolean;
+  /** Full-screen mobile tasks: primary actions in {@link MobileStickyFooter}, not end of scroll. */
+  pinActionsToFooter?: boolean;
 }
 
 const VehicleForm: React.FC<VehicleFormProps> = ({
@@ -73,6 +89,10 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   onCancel,
   onRemove,
   knownVehicles,
+  variant = 'default',
+  formId = 'vehicle-form',
+  showChrome = true,
+  pinActionsToFooter = false,
 }) => {
   const { t } = useI18n();
   const { parkingLot } = useParking();
@@ -106,6 +126,12 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   const [violationCount, setViolationCount] = useState<number>(0);
   const [checkingViolations, setCheckingViolations] = useState(false);
 
+  const isMobile = variant === 'mobile';
+  const usePinnedFooter = isMobile && pinActionsToFooter;
+  const isGhostClick = useSuppressGhostClick(700, spot.id);
+  const pickerFieldClass = isMobile
+    ? mobileFieldClass
+    : 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100';
   const formRef = useRef<HTMLFormElement>(null);
   const licensePlateRef = useRef<HTMLDivElement>(null);
   const licensePlateInputRef = useRef<HTMLInputElement>(null);
@@ -135,13 +161,20 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   }, [existingVehicle]);
 
   useEffect(() => {
+    setShowMakeSuggestions(false);
+    setShowModelSuggestions(false);
+    setShowColorSuggestions(false);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile) return;
     const id = window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         licensePlateInputRef.current?.focus();
       });
     });
     return () => window.cancelAnimationFrame(id);
-  }, []);
+  }, [isMobile]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -277,6 +310,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   };
 
   const handleMakeClick = () => {
+    if (isGhostClick()) return;
     setShowMakeSuggestions(true);
     setShowModelSuggestions(false);
     setShowColorSuggestions(false);
@@ -285,6 +319,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   };
 
   const handleModelClick = () => {
+    if (isGhostClick()) return;
     if (formData.make) {
       setShowModelSuggestions(true);
       setShowMakeSuggestions(false);
@@ -295,6 +330,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   };
 
   const handleColorClick = () => {
+    if (isGhostClick()) return;
     setShowColorSuggestions(true);
     setShowMakeSuggestions(false);
     setShowModelSuggestions(false);
@@ -378,17 +414,117 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
     }
   };
 
-  return (
-    <div className="bg-primary overflow-visible">
-      <div className="bg-accent border-b border-weak px-4 py-4 text-inverse">
-        <h3 className="text-lg font-semibold flex items-center">
-          <CarFront className="mr-2 shrink-0" size={20} aria-hidden />
-          {spot.status === 'occupied' ? t('vehicleForm.editTitle') : t('vehicleForm.registerTitle')}
-        </h3>
-        <p className="text-sm opacity-90 mt-0.5">{t('vehicleForm.spot', { label: spot.label })}</p>
+  const showHeader = showChrome && !isMobile;
+
+  const actionBar = (
+    <div
+      className={
+        usePinnedFooter
+          ? 'flex flex-col gap-2'
+          : isMobile
+            ? 'sticky bottom-0 -mx-4 mt-6 space-y-2 border-t border-weak bg-primary px-4 py-3'
+            : 'mt-6 flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2'
+      }
+    >
+      {!isMobile ? (
+        <button
+          type="button"
+          onClick={onCancel}
+          className="w-full shrink-0 rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 sm:w-auto"
+        >
+          {t('common.cancel')}
+        </button>
+      ) : null}
+
+      <div
+        className={
+          isMobile
+            ? 'flex flex-col gap-2'
+            : 'flex min-w-0 w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end sm:gap-2'
+        }
+      >
+        {existingVehicle && formData.phoneNumber && formData.phoneNumber.length === 10 && (
+          <button
+            type="button"
+            onClick={handleSendReminder}
+            disabled={isSendingReminder}
+            className={`flex w-full min-w-0 items-center justify-center text-white bg-green-500 transition-colors disabled:cursor-not-allowed disabled:opacity-50 hover:bg-green-600 ${
+              isMobile ? 'min-h-11 rounded-sm text-base' : 'rounded-md px-3 py-2 text-sm sm:w-auto sm:px-4'
+            }`}
+          >
+            {isSendingReminder ? (
+              <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+            ) : (
+              <MessageSquare className="mr-2 h-4 w-4 shrink-0" />
+            )}
+            <span className="truncate sm:whitespace-normal">
+              {isSendingReminder ? t('vehicleForm.sending') : t('vehicleForm.sendReminder')}
+            </span>
+          </button>
+        )}
+
+        {existingVehicle && onRemove && (
+          <button
+            type="button"
+            onClick={handleRemove}
+            className={`w-full bg-red-500 text-white transition-colors hover:bg-red-600 ${
+              isMobile ? 'min-h-11 rounded-sm text-base font-medium' : 'rounded-md px-4 py-2 sm:w-auto'
+            }`}
+          >
+            {t('common.remove')}
+          </button>
+        )}
+
+        <button
+          type="submit"
+          form={usePinnedFooter ? formId : undefined}
+          disabled={!isFormComplete()}
+          className={`w-full transition-colors ${
+            isMobile ? 'min-h-11 rounded-sm text-base font-semibold' : 'rounded-md px-4 py-2 sm:w-auto'
+          } ${
+            isFormComplete()
+              ? 'bg-accent text-inverse active:opacity-90'
+              : 'cursor-not-allowed bg-tertiary text-secondary'
+          }`}
+        >
+          {existingVehicle ? t('common.update') : t('common.register')}
+        </button>
       </div>
-      
-      <form ref={formRef} onSubmit={handleSubmit} className="p-4">
+      {isMobile ? (
+        <button
+          type="button"
+          onClick={onCancel}
+          className="min-h-11 w-full rounded-sm text-base font-medium text-secondary"
+        >
+          {t('common.cancel')}
+        </button>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div
+      className={`${
+        usePinnedFooter ? 'flex min-h-0 flex-1 flex-col overflow-hidden bg-secondary' : 'overflow-visible'
+      } ${isMobile && !usePinnedFooter ? 'bg-secondary' : !usePinnedFooter ? 'bg-primary' : ''}`}
+    >
+      {showHeader ? (
+        <div className="bg-accent border-b border-weak px-4 py-4 text-inverse">
+          <h3 className="text-lg font-semibold flex items-center">
+            <CarFront className="mr-2 shrink-0" size={20} aria-hidden />
+            {spot.status === 'occupied' ? t('vehicleForm.editTitle') : t('vehicleForm.registerTitle')}
+          </h3>
+          <p className="text-sm opacity-90 mt-0.5">{t('vehicleForm.spot', { label: spot.label })}</p>
+        </div>
+      ) : null}
+
+      <div className={usePinnedFooter ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : undefined}>
+      <form
+        id={formId}
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className={isMobile ? `${mobileFormPaddingClassName} space-y-4` : 'p-4'}
+      >
         {violationCount > 0 && (
           <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
             <div className="flex items-start">
@@ -419,8 +555,13 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               name="licensePlate"
               value={formData.licensePlate}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={
+                isMobile
+                  ? `${mobileFieldClass} font-mono uppercase tracking-wide placeholder:normal-case`
+                  : 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
+              }
               placeholder={t('vehicleForm.licensePlatePlaceholder')}
+              {...(isMobile ? mobilePlateInputProps : {})}
               required
             />
             {suggestions.length > 0 && (
@@ -435,7 +576,8 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                       {formatLicensePlate(vehicle.licensePlate)}
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400">
-                      {vehicle.contact} - {vehicle.make} {vehicle.model} ({vehicle.color})
+                      {vehicle.contact} - {vehicle.make} {vehicle.model} (
+                      {translateColorName(t, vehicle.color)})
                     </div>
                   </div>
                 ))}
@@ -469,7 +611,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                       {vehicle.phoneNumber} - {formatLicensePlate(vehicle.licensePlate)}
                     </div>
                     <div className="text-xs text-gray-500 dark:text-gray-500">
-                      {vehicle.make} {vehicle.model} ({vehicle.color})
+                      {vehicle.make} {vehicle.model} ({translateColorName(t, vehicle.color)})
                     </div>
                   </div>
                 ))}
@@ -487,9 +629,14 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               name="phoneNumber"
               value={formData.phoneNumber}
               onChange={handleChange}
-              className={`w-full px-3 py-2 border rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 ${
-                phoneError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
-              }`}
+              className={
+                isMobile
+                  ? `${mobileFieldClass} ${phoneError ? 'ring-2 ring-danger' : ''}`
+                  : `w-full px-3 py-2 border rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 ${
+                      phoneError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
+                    }`
+              }
+              {...(isMobile ? mobileTelInputProps : {})}
               placeholder={t('vehicleForm.phonePlaceholder')}
             />
             {phoneError && (
@@ -525,17 +672,38 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             )}
           </div>
           
-          <div className="grid grid-cols-2 gap-4">
+          <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <div className="relative" ref={makeRef}>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('vehicleForm.make')}</label>
+              {isMobile ? (
+                <select
+                  value={formData.make}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      make: e.target.value,
+                      model: '',
+                    }))
+                  }
+                  className={pickerFieldClass}
+                >
+                  <option value="">{t('vehicleForm.selectManufacturer')}</option>
+                  {carManufacturers.map((make) => (
+                    <option key={make} value={make}>
+                      {make}
+                    </option>
+                  ))}
+                </select>
+              ) : (
               <div
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                 onClick={handleMakeClick}
               >
                 {formData.make || t('vehicleForm.selectManufacturer')}
               </div>
-              {showMakeSuggestions && (
-                <div className="absolute bottom-full left-0 right-0 mb-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50">
+              )}
+              {!isMobile && showMakeSuggestions && (
+                <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-md border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
                   <div className="p-2 border-b border-gray-300 dark:border-gray-600">
                     <input
                       ref={makeSearchRef}
@@ -568,14 +736,33 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
             <div className="relative" ref={modelRef}>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('vehicleForm.model')}</label>
+              {isMobile ? (
+                <select
+                  value={formData.model}
+                  disabled={!formData.make}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, model: e.target.value }))}
+                  className={pickerFieldClass}
+                >
+                  <option value="">
+                    {formData.make ? t('vehicleForm.selectModel') : t('vehicleForm.selectMakeFirst')}
+                  </option>
+                  {filteredModels.map((model) => (
+                    <option key={model} value={model}>
+                      {model}
+                    </option>
+                  ))}
+                </select>
+              ) : (
               <div
                 className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md ${formData.make ? 'cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-500'}`}
                 onClick={handleModelClick}
               >
-                {formData.model || (formData.make ? 'Select model' : 'Select make first')}
+                {formData.model ||
+                  (formData.make ? t('vehicleForm.selectModel') : t('vehicleForm.selectMakeFirst'))}
               </div>
-              {showModelSuggestions && formData.make && (
-                <div className="absolute bottom-full left-0 right-0 mb-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50">
+              )}
+              {!isMobile && showModelSuggestions && formData.make && (
+                <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-md border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
                   <div className="p-2 border-b border-gray-300 dark:border-gray-600">
                     <input
                       ref={modelSearchRef}
@@ -606,19 +793,36 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               )}
             </div>
             
-            <div className="relative col-span-2" ref={colorRef}>
+            <div className={`relative ${isMobile ? '' : 'col-span-2'}`} ref={colorRef}>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 <Palette className="mr-2 inline" size={16} />
                 {t('vehicleForm.color')}
               </label>
+              {isMobile ? (
+                <select
+                  value={formData.color}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, color: e.target.value }))}
+                  className={pickerFieldClass}
+                >
+                  <option value="">{t('vehicleForm.selectColor')}</option>
+                  {carColors.map((color) => (
+                    <option key={color.name} value={color.name}>
+                      {translateColorName(t, color.name)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
               <div
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                 onClick={handleColorClick}
               >
-                {formData.color || 'Select color'}
+                {formData.color
+                  ? translateColorName(t, formData.color)
+                  : t('vehicleForm.selectColor')}
               </div>
-              {showColorSuggestions && (
-                <div className="absolute bottom-full left-0 right-0 mb-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50">
+              )}
+              {!isMobile && showColorSuggestions && (
+                <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-md border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
                   <div className="p-2 border-b border-gray-300 dark:border-gray-600">
                     <input
                       ref={colorSearchRef}
@@ -627,7 +831,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                       onChange={(e) => setColorSearch(e.target.value)}
                       className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                       placeholder={t('vehicleForm.searchColor')}
-                      autoFocus
+                      autoFocus={!isMobile}
                     />
                   </div>
                   <div className="max-h-48 overflow-y-auto">
@@ -650,7 +854,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                             }} 
                           />
                         )}
-                        {color.name}
+                        {translateColorName(t, color.name)}
                       </div>
                     ))}
                   </div>
@@ -671,59 +875,10 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
           </div>
         )}
 
-        <div className="mt-6 flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="w-full shrink-0 px-4 py-2 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors sm:w-auto"
-          >
-            {t('common.cancel')}
-          </button>
-
-          <div className="flex min-w-0 w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end sm:gap-2">
-            {/* Send Reminder Button - only show for occupied spots with phone numbers */}
-            {existingVehicle && formData.phoneNumber && formData.phoneNumber.length === 10 && (
-              <button
-                type="button"
-                onClick={handleSendReminder}
-                disabled={isSendingReminder}
-                className="flex w-full min-w-0 items-center justify-center px-3 py-2 text-sm text-white bg-green-500 rounded-md hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto sm:px-4"
-              >
-                {isSendingReminder ? (
-                  <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
-                ) : (
-                  <MessageSquare className="mr-2 h-4 w-4 shrink-0" />
-                )}
-                <span className="truncate sm:whitespace-normal">
-                  {isSendingReminder ? t('vehicleForm.sending') : t('vehicleForm.sendReminder')}
-                </span>
-              </button>
-            )}
-
-            {existingVehicle && onRemove && (
-              <button
-                type="button"
-                onClick={handleRemove}
-                className="w-full px-4 py-2 text-white bg-red-500 rounded-md hover:bg-red-600 transition-colors sm:w-auto"
-              >
-                {t('common.remove')}
-              </button>
-            )}
-
-            <button
-              type="submit"
-              disabled={!isFormComplete()}
-              className={`w-full px-4 py-2 rounded-md transition-colors sm:w-auto ${
-                isFormComplete()
-                  ? 'bg-blue-500 text-white hover:bg-blue-600'
-                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-              }`}
-            >
-              {existingVehicle ? t('common.update') : t('common.register')}
-            </button>
-          </div>
-        </div>
+        {!usePinnedFooter ? actionBar : null}
       </form>
+      </div>
+      {usePinnedFooter ? <MobileStickyFooter>{actionBar}</MobileStickyFooter> : null}
     </div>
   );
 };

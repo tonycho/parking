@@ -5,16 +5,25 @@ import {
   pageBodyScrollClassName,
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
-import SearchBar from '../components/SearchBar';
+import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
+import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
+import { MobileSortSheet } from '../components/mobile/MobileSortSheet';
+import { MobileCollapsibleSection } from '../components/mobile/MobileCollapsibleSection';
+import { BottomSheet } from '../components/BottomSheet';
+import { OverlayPortal } from '../components/OverlayPortal';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
   SortableTableHeader,
   compareStrings,
-  mobileSortDirectionClassName,
-  mobileSortSelectClassName,
 } from '../components/SortableTableHeader';
 import { supabase } from '../lib/supabase';
 import { apiFetchJson } from '../lib/apiFetch';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
+import {
+  formatAbsoluteDateTime,
+  formatCardDateTime,
+} from '../lib/formatCardDateTime';
 import { useI18n } from '../i18n/I18nProvider';
 import { AppUser } from '../types';
 
@@ -54,15 +63,6 @@ function formatPhone(digits: string | null): string {
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
-
 function UserNameDisplay({
   user,
   currentUserId,
@@ -70,10 +70,11 @@ function UserNameDisplay({
   user: AppUser;
   currentUserId: string | null;
 }) {
+  const { t } = useI18n();
   const welcomeTeamTitle = user.isWelcomeTeam
     ? user.phoneNumber
-      ? 'Welcome team — receives arrival texts'
-      : 'Welcome team — add a phone number to receive texts'
+      ? t('usersPage.welcomeTeamReceives')
+      : t('usersPage.welcomeTeamNeedsPhone')
     : undefined;
 
   return (
@@ -87,13 +88,22 @@ function UserNameDisplay({
           />
         </span>
       ) : null}
-      {user.id === currentUserId && <span className="text-xs text-secondary">(you)</span>}
+      {user.id === currentUserId && (
+        <span className="text-xs text-secondary">{t('common.you')}</span>
+      )}
     </span>
   );
 }
 
 function Users() {
-  const { t } = useI18n();
+  const { t, dateLocale } = useI18n();
+  const isPhoneUi = useMediaQuery('(max-width: 1023px)');
+
+  const formatDateTime = (value: string) =>
+    formatAbsoluteDateTime(value, dateLocale);
+
+  const formatLogTime = (value: string) =>
+    isPhoneUi ? formatCardDateTime(value, dateLocale) : formatDateTime(value);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [logs, setLogs] = useState<ArrivalAlertLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,6 +117,7 @@ function Users() {
     key: 'email',
     direction: 'asc',
   });
+  const [sortSheetOpen, setSortSheetOpen] = useState(false);
 
   const handleSort = (key: UserSortKey) => {
     setSort((prev) =>
@@ -117,29 +128,43 @@ function Users() {
   };
 
   const loadData = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
-      const [usersRes, logsRes, authRes] = await Promise.all([
-        supabase.from('users').select('id, email, name, phone_number, is_welcome_team, created_at').order('email'),
+      const [usersRes, authRes] = await Promise.all([
         supabase
-          .from('arrival_alert_logs')
-          .select('id, license_plate, recipient_phone, spot_label, status, error_message, created_at')
-          .order('created_at', { ascending: false })
-          .limit(20),
+          .from('users')
+          .select('id, email, name, phone_number, is_welcome_team, created_at')
+          .order('email'),
         supabase.auth.getUser(),
       ]);
       if (usersRes.error) throw usersRes.error;
-      if (logsRes.error) throw logsRes.error;
       setUsers((usersRes.data || []).map(mapUserRow));
-      setLogs((logsRes.data || []) as ArrivalAlertLog[]);
       setCurrentUserId(authRes.data.user?.id ?? null);
-      setLoadError(null);
     } catch (error) {
       console.error('Error loading users:', error);
-      setLoadError(error instanceof Error ? error.message : 'Failed to load users');
+      setLoadError(error instanceof Error ? error.message : t('usersPage.loadFailed'));
     } finally {
       setLoading(false);
     }
-  }, []);
+
+    try {
+      const logsRes = await supabase
+        .from('arrival_alert_logs')
+        .select('id, license_plate, recipient_phone, spot_label, status, error_message, created_at')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (logsRes.error) {
+        console.warn('Arrival alert logs unavailable:', logsRes.error);
+        setLogs([]);
+        return;
+      }
+      setLogs((logsRes.data || []) as ArrivalAlertLog[]);
+    } catch (error) {
+      console.warn('Arrival alert logs unavailable:', error);
+      setLogs([]);
+    }
+  }, [t]);
 
   useEffect(() => {
     void loadData();
@@ -160,7 +185,7 @@ function Users() {
       setRowStatus({
         userId: user.id,
         type: 'error',
-        message: error instanceof Error ? error.message : 'Failed to update',
+        message: error instanceof Error ? error.message : t('usersPage.updateFailed'),
       });
     } finally {
       setBusyUserId(null);
@@ -176,15 +201,15 @@ function Users() {
         method: 'POST',
         body: {
           to: user.phoneNumber,
-          message: 'ParkSmart test: you are on the welcome team and will get a text when flagged guests park.',
+          message: t('usersPage.testSmsBody'),
         },
       });
-      setRowStatus({ userId: user.id, type: 'success', message: 'Test text sent' });
+      setRowStatus({ userId: user.id, type: 'success', message: t('usersPage.testSent') });
     } catch (error) {
       setRowStatus({
         userId: user.id,
         type: 'error',
-        message: error instanceof Error ? error.message : 'Failed to send',
+        message: error instanceof Error ? error.message : t('usersPage.sendFailed'),
       });
     } finally {
       setBusyUserId(null);
@@ -194,10 +219,13 @@ function Users() {
   const sortedUsers = useMemo(() => {
     const query = searchQuery.toLowerCase();
     const filtered = users.filter((user) => {
+      const email = user.email ?? '';
+      const name = user.name ?? '';
+      const phone = user.phoneNumber ?? '';
       return (
-        user.email.toLowerCase().includes(query) ||
-        (user.name ?? '').toLowerCase().includes(query) ||
-        (user.phoneNumber ?? '').includes(query)
+        email.toLowerCase().includes(query) ||
+        name.toLowerCase().includes(query) ||
+        phone.includes(query)
       );
     });
 
@@ -210,7 +238,7 @@ function Users() {
           cmp = compareStrings(a.name ?? '', b.name ?? '');
           break;
         case 'email':
-          cmp = compareStrings(a.email, b.email);
+          cmp = compareStrings(a.email ?? '', b.email ?? '');
           break;
         case 'phone':
           cmp = compareStrings(a.phoneNumber ?? '', b.phoneNumber ?? '');
@@ -225,25 +253,40 @@ function Users() {
 
   const nameByPhone = new Map(users.filter((u) => u.phoneNumber).map((u) => [u.phoneNumber!, u.name || u.email]));
 
+  const userSortOptions = useMemo(
+    () =>
+      [
+        { key: 'name' as const, label: t('usersPage.sortName') },
+        { key: 'email' as const, label: t('usersPage.sortEmail') },
+        { key: 'phone' as const, label: t('usersPage.sortPhone') },
+        { key: 'welcomeTeam' as const, label: t('usersPage.sortWelcomeTeam') },
+      ] satisfies { key: UserSortKey; label: string }[],
+    [t],
+  );
+
+  const userSortLabel =
+    userSortOptions.find((o) => o.key === sort.key)?.label ?? t('common.sortBy');
+
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <PageHeader title={t('usersPage.title')} subtitle={t('usersPage.subtitle')} />
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
+      <MobileLargeTitle title={t('usersPage.title')} subtitle={t('usersPage.subtitle')} />
+      <PageHeader className="hidden lg:block" title={t('usersPage.title')} subtitle={t('usersPage.subtitle')} />
 
       <div className={pageBodyScrollClassName}>
         <div className={pageBodyScrollInnerClassName}>
-        <div className="mb-4 shrink-0 sm:mb-6">
-          <SearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder={t('usersPage.searchPlaceholder')}
-          />
-        </div>
+        <MobileListToolbar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder={t('usersPage.searchPlaceholder')}
+          sortLabel={userSortLabel}
+          onSortPress={() => setSortSheetOpen(true)}
+        />
 
         {loadError && (
           <div className="mb-4 rounded-sm border border-weak bg-danger-weak p-3 text-sm text-danger">{loadError}</div>
         )}
 
-        <div className="bg-primary border border-weak rounded-sm overflow-hidden">
+        <div className="overflow-hidden rounded-sm border border-weak bg-primary lg:border lg:bg-primary max-lg:border-0 max-lg:bg-transparent">
           {loading ? (
             <div className="space-y-2 p-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -254,131 +297,55 @@ function Users() {
             <div className="flex items-center justify-center py-16 text-sm text-secondary">{t('usersPage.empty')}</div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2 border-b border-weak px-4 py-3 md:hidden">
-                <span className="text-xs font-medium uppercase tracking-wider text-secondary">{t('common.sortBy')}</span>
-                <select
-                  value={sort.key}
-                  onChange={(e) =>
-                    setSort((prev) => ({ ...prev, key: e.target.value as UserSortKey }))
-                  }
-                  className={mobileSortSelectClassName}
-                  aria-label="Sort users by"
-                >
-                  <option value="name">{t('usersPage.sortName')}</option>
-                  <option value="email">{t('usersPage.sortEmail')}</option>
-                  <option value="phone">{t('usersPage.sortPhone')}</option>
-                  <option value="welcomeTeam">{t('usersPage.sortWelcomeTeam')}</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSort((prev) => ({
-                      ...prev,
-                      direction: prev.direction === 'asc' ? 'desc' : 'asc',
-                    }))
-                  }
-                  className={mobileSortDirectionClassName}
-                  aria-label={sort.direction === 'asc' ? 'Sort ascending' : 'Sort descending'}
-                >
-                  {sort.direction === 'asc' ? 'A → Z' : 'Z → A'}
-                </button>
-              </div>
-              <div className="divide-y divide-border-weak md:hidden">
-                {sortedUsers.map((user) => {
-                  const isBusy = busyUserId === user.id;
-                  const status = rowStatus?.userId === user.id ? rowStatus : null;
-                  return (
-                    <div key={user.id} className="space-y-3 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-primary">
-                            <UserNameDisplay user={user} currentUserId={currentUserId} />
-                          </p>
-                          <p className="mt-0.5 truncate text-sm text-secondary">{user.email}</p>
-                          <p className="mt-1 inline-flex items-center text-sm text-secondary">
-                            <Phone className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
-                            {formatPhone(user.phoneNumber)}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setEditingUser(user)}
-                          className="shrink-0 rounded-xs p-1.5 text-secondary transition-colors hover:bg-hover hover:text-primary"
-                          aria-label={`Edit ${user.email}`}
-                        >
-                          <Pencil size={16} />
-                        </button>
-                      </div>
-                      <p className="text-xs font-medium uppercase tracking-wider text-secondary">{t('usersPage.welcomeTeam')}</p>
-                      <select
-                        value={user.isWelcomeTeam ? 'yes' : 'no'}
-                        disabled={isBusy}
-                        onChange={(e) => void handleSetWelcomeTeam(user, e.target.value === 'yes')}
-                        className={`${selectClass} w-full max-w-xs`}
-                        aria-label={`Welcome team for ${user.email}`}
-                      >
-                        <option value="no">{t('common.no')}</option>
-                        <option value="yes">{t('common.yes')}</option>
-                      </select>
-                      {user.isWelcomeTeam && !user.phoneNumber && (
-                        <p className="text-xs text-warning">{t('usersPage.phoneForTexts')}</p>
-                      )}
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        {status && (
-                          <span
-                            className={`text-xs ${status.type === 'success' ? 'text-success' : 'text-danger'}`}
-                          >
-                            {status.message}
+              <div className="lg:hidden">
+                <MobileListSection>
+                  {sortedUsers.map((user) => (
+                    <MobileListRow
+                      key={user.id}
+                      primary={<UserNameDisplay user={user} currentUserId={currentUserId} />}
+                      secondary={
+                        <>
+                          <span className="block truncate">{user.email}</span>
+                          <span className="block">{formatPhone(user.phoneNumber)}</span>
+                          <span className="block">
+                            {t('usersPage.welcomeTeam')}:{' '}
+                            {user.isWelcomeTeam ? t('common.yes') : t('common.no')}
                           </span>
-                        )}
-                        {user.isWelcomeTeam && user.phoneNumber && (
-                          <button
-                            type="button"
-                            onClick={() => void handleSendTest(user)}
-                            disabled={isBusy}
-                            className="inline-flex items-center rounded-xs border border-weak px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-hover disabled:opacity-50"
-                          >
-                            {isBusy ? (
-                              <Loader2 className="mr-1 animate-spin" size={14} />
-                            ) : (
-                              <MessageSquare className="mr-1" size={14} />
-                            )}
-                            Send test
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                        </>
+                      }
+                      onClick={() => setEditingUser(user)}
+                    />
+                  ))}
+                </MobileListSection>
               </div>
 
-              <div className="hidden overflow-x-auto md:block">
+              <div className="hidden overflow-x-auto lg:block">
                 <table className="min-w-full divide-y divide-border-weak">
                   <thead className="sticky top-0 z-10 border-b border-weak bg-primary">
                     <tr>
                       <SortableTableHeader
-                        label="Name"
+                        label={t('common.name')}
                         sortKey="name"
                         activeKey={sort.key}
                         direction={sort.direction}
                         onSort={handleSort}
                       />
                       <SortableTableHeader
-                        label="Email"
+                        label={t('table.email')}
                         sortKey="email"
                         activeKey={sort.key}
                         direction={sort.direction}
                         onSort={handleSort}
                       />
                       <SortableTableHeader
-                        label="Phone"
+                        label={t('table.phone')}
                         sortKey="phone"
                         activeKey={sort.key}
                         direction={sort.direction}
                         onSort={handleSort}
                       />
                       <SortableTableHeader
-                        label="Welcome team"
+                        label={t('table.welcomeTeam')}
                         sortKey="welcomeTeam"
                         activeKey={sort.key}
                         direction={sort.direction}
@@ -388,7 +355,7 @@ function Users() {
                         scope="col"
                         className="bg-primary px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-secondary"
                       >
-                        Actions
+                        {t('common.actions')}
                       </th>
                     </tr>
                   </thead>
@@ -416,7 +383,7 @@ function Users() {
                               disabled={isBusy}
                               onChange={(e) => void handleSetWelcomeTeam(user, e.target.value === 'yes')}
                               className={selectClass}
-                              aria-label={`Welcome team for ${user.email}`}
+                              aria-label={t('a11y.welcomeTeamFor', { email: user.email })}
                             >
                               <option value="no">{t('common.no')}</option>
                               <option value="yes">{t('common.yes')}</option>
@@ -446,14 +413,14 @@ function Users() {
                                   ) : (
                                     <MessageSquare className="mr-1" size={14} />
                                   )}
-                                  Send test
+                                  {t('usersPage.sendTest')}
                                 </button>
                               )}
                               <button
                                 type="button"
                                 onClick={() => setEditingUser(user)}
                                 className="rounded-xs p-1.5 text-secondary transition-colors hover:bg-hover hover:text-primary"
-                                aria-label={`Edit ${user.email}`}
+                                aria-label={t('a11y.editUser', { email: user.email })}
                               >
                                 <Pencil size={16} />
                               </button>
@@ -469,26 +436,35 @@ function Users() {
           )}
         </div>
 
-        <section className="mt-8">
-          <h2 className="text-sm font-semibold text-primary mb-1 flex items-center">
-            <HeartHandshake className="mr-1.5 text-secondary" size={16} aria-hidden />
-            Recent arrival alerts
-          </h2>
-          <p className="text-xs text-secondary mb-4">
-            Texts sent to the welcome team when a vehicle marked "Notify welcome team" is parked.
-          </p>
+        <MobileCollapsibleSection
+          title={t('usersPage.arrivalAlertsTitle')}
+          description={t('usersPage.arrivalAlertsDescription')}
+        >
           {logs.length === 0 ? (
-            <div className="bg-primary border border-weak rounded-sm flex items-center justify-center py-10 text-sm text-secondary">
-              No arrival alerts yet.
+            <div className="flex items-center justify-center rounded-sm border border-weak bg-primary py-10 text-sm text-secondary">
+              {t('usersPage.noArrivalAlerts')}
             </div>
           ) : (
-            <div className="bg-primary border border-weak rounded-sm divide-y divide-border-weak">
+            <div className="divide-y divide-border-weak rounded-sm border border-weak bg-primary">
               {logs.map((log) => (
-                <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <div
+                  key={log.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                >
                   <span className="text-primary">
-                    {formatLicensePlate(log.license_plate)}
-                    {log.spot_label && <span className="text-secondary"> · spot {log.spot_label}</span>}
-                    <span className="text-secondary"> → {nameByPhone.get(log.recipient_phone) ?? formatPhone(log.recipient_phone)}</span>
+                    {log.license_plate
+                      ? formatLicensePlate(log.license_plate)
+                      : t('common.none')}
+                    {log.spot_label && (
+                      <span className="text-secondary">
+                        {' · '}
+                        {t('usersPage.spotInLog', { label: log.spot_label })}
+                      </span>
+                    )}
+                    <span className="text-secondary">
+                      {' '}
+                      → {nameByPhone.get(log.recipient_phone) ?? formatPhone(log.recipient_phone)}
+                    </span>
                   </span>
                   <span className="flex items-center gap-3 text-xs">
                     <span
@@ -501,39 +477,71 @@ function Users() {
                       }
                       title={log.error_message ?? undefined}
                     >
-                      {log.status}
+                      {log.status === 'success'
+                        ? t('usersPage.alertStatusSuccess')
+                        : log.status === 'error'
+                          ? t('usersPage.alertStatusError')
+                          : log.status}
                     </span>
-                    <span className="text-secondary">{formatDateTime(log.created_at)}</span>
+                    <span className="text-secondary" title={formatDateTime(log.created_at)}>
+                      {formatLogTime(log.created_at)}
+                    </span>
                   </span>
                 </div>
               ))}
             </div>
           )}
-        </section>
+        </MobileCollapsibleSection>
         </div>
       </div>
 
       {editingUser && (
         <EditUserModal
           user={editingUser}
+          isPhoneUi={isPhoneUi}
           onClose={() => setEditingUser(null)}
           onSave={async (patch) => {
             await updateUser(editingUser.id, patch);
             setEditingUser(null);
           }}
+          onSendTest={handleSendTest}
+          busyUserId={busyUserId}
+          rowStatus={rowStatus}
         />
       )}
+
+      <MobileSortSheet
+        open={sortSheetOpen}
+        onClose={() => setSortSheetOpen(false)}
+        title={t('sort.usersBy')}
+        options={userSortOptions}
+        sortKey={sort.key}
+        direction={sort.direction}
+        onChange={(key, direction) => setSort({ key, direction })}
+      />
     </div>
   );
 }
 
 type EditUserModalProps = {
   user: AppUser;
+  isPhoneUi: boolean;
   onClose: () => void;
   onSave: (patch: Record<string, unknown>) => Promise<void>;
+  onSendTest: (user: AppUser) => Promise<void>;
+  busyUserId: string | null;
+  rowStatus: RowStatus | null;
 };
 
-function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
+function EditUserModal({
+  user,
+  isPhoneUi,
+  onClose,
+  onSave,
+  onSendTest,
+  busyUserId,
+  rowStatus,
+}: EditUserModalProps) {
   const { t } = useI18n();
   const [name, setName] = useState(user.name ?? '');
   const [phone, setPhone] = useState(user.phoneNumber ?? '');
@@ -563,95 +571,147 @@ function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
         is_welcome_team: isWelcomeTeam,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save');
+      setError(err instanceof Error ? err.message : t('usersPage.saveFailed'));
       setSaving(false);
     }
   };
 
   const inputClass =
-    'w-full rounded-xs border border-weak bg-primary px-3 py-2 text-sm text-primary placeholder:text-secondary focus:border-accent focus:outline-none';
+    'w-full min-h-11 rounded-sm border border-weak bg-tertiary px-3 py-2 text-base text-primary placeholder:text-secondary focus:border-accent focus:outline-none';
+
+  const isBusy = busyUserId === user.id;
+  const status = rowStatus?.userId === user.id ? rowStatus : null;
+
+  const formBody = (
+    <>
+      <div className="space-y-4 p-4">
+        <p className="text-sm text-secondary">{user.email}</p>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-primary">{t('common.name')}</label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={inputClass}
+            placeholder={t('usersPage.namePlaceholder')}
+            autoFocus={!isPhoneUi}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.mobilePhone')}</label>
+          <input
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+            className={inputClass}
+            placeholder={t('usersPage.phonePlaceholder')}
+          />
+          {phoneInvalid && <p className="mt-1 text-xs text-danger">{t('usersPage.phoneInvalid')}</p>}
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.welcomeTeam')}</label>
+          <select
+            value={isWelcomeTeam ? 'yes' : 'no'}
+            onChange={(e) => setIsWelcomeTeam(e.target.value === 'yes')}
+            className={`${selectClass} min-h-11 w-full text-base`}
+          >
+            <option value="no">{t('common.no')}</option>
+            <option value="yes">{t('common.yes')}</option>
+          </select>
+          <p className="mt-1 text-xs text-secondary">{t('vehicleForm.notifyWelcomeTeamHint')}</p>
+        </div>
+        {isWelcomeTeam && phone.length === 10 && (
+          <button
+            type="button"
+            onClick={() => void onSendTest(user)}
+            disabled={isBusy}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-sm border border-weak text-base font-medium text-primary active:bg-hover disabled:opacity-50"
+          >
+            {isBusy ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <MessageSquare className="mr-2 h-4 w-4" aria-hidden />
+            )}
+            {t('usersPage.sendTest')}
+          </button>
+        )}
+        {status && (
+          <p className={`text-sm ${status.type === 'success' ? 'text-success' : 'text-danger'}`}>
+            {status.message}
+          </p>
+        )}
+        {error && <p className="text-sm text-danger">{error}</p>}
+      </div>
+
+      <div
+        className={`flex gap-2 border-t border-weak px-4 py-3 ${
+          isPhoneUi ? 'sticky bottom-0 flex-col bg-primary' : 'justify-end'
+        }`}
+      >
+        <button
+          type="submit"
+          disabled={saving || phoneInvalid}
+          className={`inline-flex min-h-11 items-center justify-center font-medium text-inverse bg-accent rounded-xs transition-opacity hover:opacity-80 disabled:opacity-50 ${
+            isPhoneUi ? 'w-full text-base' : 'px-4 py-2 text-sm'
+          }`}
+        >
+          {saving && <Loader2 className="mr-2 animate-spin" size={16} />}
+          {t('common.save')}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          className={`font-medium text-primary transition-colors ${
+            isPhoneUi
+              ? 'min-h-11 w-full text-base text-secondary'
+              : 'rounded-xs border border-weak px-4 py-2 text-sm hover:bg-hover'
+          }`}
+        >
+          {t('common.cancel')}
+        </button>
+      </div>
+    </>
+  );
+
+  if (isPhoneUi) {
+    return (
+      <BottomSheet
+        open={true}
+        onClose={onClose}
+        title={t('usersPage.editUser')}
+        maxHeightClass="max-h-[min(92dvh,36rem)]"
+      >
+        <form onSubmit={handleSubmit}>{formBody}</form>
+      </BottomSheet>
+    );
+  }
 
   return (
-    <div className="fixed z-50 inset-0 overflow-y-auto">
-      <div className="flex min-h-screen items-center justify-center px-2 py-4 sm:px-4">
-        <div className="fixed inset-0 bg-black/40" onClick={onClose} />
-        <form
-          onSubmit={handleSubmit}
-          className="relative w-[calc(100vw-1rem)] rounded-sm border border-weak bg-primary sm:w-full sm:max-w-md"
-        >
-          <div className="flex items-center justify-between border-b border-weak px-4 py-4">
-            <div>
+    <OverlayPortal>
+      <div className="fixed inset-0 z-50 overflow-y-auto">
+        <div className="flex min-h-screen items-center justify-center px-2 py-4 sm:px-4">
+          <div className="fixed inset-0 bg-black/40" onClick={onClose} />
+          <form
+            onSubmit={handleSubmit}
+            className="relative w-[calc(100vw-1rem)] rounded-sm border border-weak bg-primary sm:w-full sm:max-w-md"
+          >
+            <div className="flex items-center justify-between border-b border-weak px-4 py-4">
               <h3 className="text-xl font-semibold text-primary">{t('usersPage.editUser')}</h3>
-              <p className="text-xs text-secondary mt-0.5">{user.email}</p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-xs text-secondary hover:bg-hover hover:text-primary transition-colors"
-              aria-label={t('common.close')}
-            >
-              <X size={16} />
-            </button>
-          </div>
-
-          <div className="space-y-4 p-4">
-            <div>
-              <label className="block text-sm font-medium text-primary mb-1">{t('common.name')}</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={inputClass}
-                placeholder="e.g. Tony Cho"
-                autoFocus
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-primary mb-1">{t('usersPage.mobilePhone')}</label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                className={inputClass}
-                placeholder="10-digit phone number"
-              />
-              {phoneInvalid && <p className="mt-1 text-xs text-danger">{t('usersPage.phoneInvalid')}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-primary mb-1">{t('usersPage.welcomeTeam')}</label>
-              <select
-                value={isWelcomeTeam ? 'yes' : 'no'}
-                onChange={(e) => setIsWelcomeTeam(e.target.value === 'yes')}
-                className={selectClass}
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xs p-1.5 text-secondary transition-colors hover:bg-hover hover:text-primary"
+                aria-label={t('common.close')}
               >
-                <option value="no">{t('common.no')}</option>
-                <option value="yes">{t('common.yes')}</option>
-              </select>
-              <p className="mt-1 text-xs text-secondary">{t('vehicleForm.notifyWelcomeTeamHint')}</p>
+                <X size={16} />
+              </button>
             </div>
-            {error && <p className="text-sm text-danger">{error}</p>}
-          </div>
-
-          <div className="flex justify-end gap-2 border-t border-weak px-4 py-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-primary border border-weak rounded-xs hover:bg-hover transition-colors"
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={saving || phoneInvalid}
-              className="inline-flex items-center px-4 py-2 text-sm font-medium text-inverse bg-accent rounded-xs hover:opacity-80 transition-opacity disabled:opacity-50"
-            >
-              {saving && <Loader2 className="mr-2 animate-spin" size={16} />}
-              {t('common.save')}
-            </button>
-          </div>
-        </form>
+            {formBody}
+          </form>
+        </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
 

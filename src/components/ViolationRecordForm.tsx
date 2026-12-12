@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { AlertTriangle, Tag, CarFront, Palette, FileText } from 'lucide-react';
 import { Vehicle, Violation } from '../types';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
+import { useI18n } from '../i18n/I18nProvider';
+import { translateColorName } from '../i18n/translateColor';
+import { useSuppressGhostClick } from '../hooks/useSuppressGhostClick';
 
 const carManufacturers = [
   'Acura', 'Audi', 'BMW', 'Chevrolet', 'Chrysler', 'Dodge', 'Ford', 'Honda', 'Hyundai',
@@ -41,6 +44,9 @@ const carColors = [
   'Beige', 'Gold', 'Orange', 'Yellow', 'Purple', 'Other'
 ];
 
+const mobileFieldClass =
+  'w-full min-h-11 rounded-sm border-0 bg-tertiary px-3 text-base text-primary placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-accent';
+
 interface ViolationRecordFormProps {
   onSubmit: (violationData: {
     licensePlate: string;
@@ -52,6 +58,10 @@ interface ViolationRecordFormProps {
   onCancel: () => void;
   knownVehicles: Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>[];
   violations: Violation[];
+  variant?: 'default' | 'mobile';
+  formId?: string;
+  /** When false, parent renders submit/cancel (e.g. sticky footer). */
+  showActions?: boolean;
 }
 
 const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
@@ -59,7 +69,12 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   onCancel,
   knownVehicles,
   violations,
+  variant = 'default',
+  formId = 'violation-record-form',
+  showActions = true,
 }) => {
+  const { t } = useI18n();
+  const isGhostClick = useSuppressGhostClick();
   const [formData, setFormData] = useState({
     licensePlate: '',
     make: '',
@@ -131,7 +146,14 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
     }
   };
 
+  useEffect(() => {
+    setShowMakeDropdown(false);
+    setShowModelDropdown(false);
+    setShowColorDropdown(false);
+  }, []);
+
   const handleMakeClick = () => {
+    if (isGhostClick()) return;
     setShowMakeDropdown(true);
     setShowModelDropdown(false);
     setShowColorDropdown(false);
@@ -139,6 +161,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   };
 
   const handleModelClick = () => {
+    if (isGhostClick()) return;
     if (formData.make) {
       setShowModelDropdown(true);
       setShowMakeDropdown(false);
@@ -148,6 +171,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   };
 
   const handleColorClick = () => {
+    if (isGhostClick()) return;
     setShowColorDropdown(true);
     setShowMakeDropdown(false);
     setShowModelDropdown(false);
@@ -232,31 +256,37 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   };
 
   const isFormValid = formData.licensePlate.trim() !== '';
+  const isMobile = variant === 'mobile';
+  const fieldClass = isMobile
+    ? mobileFieldClass
+    : 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500';
 
   return (
-    <div className="bg-primary">
-      <div className="bg-accent border-b border-weak px-4 py-4 text-inverse">
-        <h3 className="text-lg font-semibold flex items-center">
-          <AlertTriangle className="mr-2 shrink-0" size={20} aria-hidden />
-          Record Loading Zone Violation
-        </h3>
-        <p className="text-sm opacity-90 mt-0.5">Document illegal parking in loading zone</p>
-      </div>
-      
-      <form onSubmit={handleSubmit} className="p-4">
+    <div className={isMobile ? 'bg-secondary' : 'bg-primary'}>
+      {!isMobile ? (
+        <div className="bg-accent border-b border-weak px-4 py-4 text-inverse">
+          <h3 className="text-lg font-semibold flex items-center">
+            <AlertTriangle className="mr-2 shrink-0" size={20} aria-hidden />
+            {t('violationForm.title')}
+          </h3>
+          <p className="text-sm opacity-90 mt-0.5">{t('violationForm.subtitle')}</p>
+        </div>
+      ) : null}
+
+      <form id={formId} onSubmit={handleSubmit} className={isMobile ? 'space-y-5 px-4 pb-4' : 'p-4'}>
         <div className="space-y-4">
           <div className="relative">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               <Tag className="mr-2 inline" size={16} />
-              License Plate *
+              {t('violationForm.licensePlateRequired')}
             </label>
             <input
               type="text"
               name="licensePlate"
               value={formData.licensePlate}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Enter license plate"
+              className={fieldClass}
+              placeholder={t('violationForm.licensePlatePlaceholder')}
               required
             />
             {suggestions.length > 0 && (
@@ -272,7 +302,9 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                         {formatLicensePlate(suggestion.licensePlate)}
                       </div>
                       <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">
-                        {suggestion.source === 'vehicle' ? 'Registered' : 'Violation'}
+                        {suggestion.source === 'vehicle'
+                          ? t('violationForm.sourceRegistered')
+                          : t('violationForm.sourceViolation')}
                       </span>
                     </div>
                     {(suggestion.make || suggestion.model) && (
@@ -286,19 +318,40 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <div className="relative">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 <CarFront className="mr-2 inline" size={16} />
-                Make
+                {t('vehicleForm.make')}
               </label>
+              {isMobile ? (
+                <select
+                  value={formData.make}
+                  onChange={(e) => {
+                    const make = e.target.value;
+                    const models = carModels[make] || [];
+                    setAvailableModels(models);
+                    setFilteredModels(models);
+                    setFormData((prev) => ({ ...prev, make, model: '' }));
+                  }}
+                  className={fieldClass}
+                >
+                  <option value="">{t('violationForm.selectMake')}</option>
+                  {carManufacturers.map((make) => (
+                    <option key={make} value={make}>
+                      {make}
+                    </option>
+                  ))}
+                </select>
+              ) : (
               <div
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                 onClick={handleMakeClick}
               >
-                {formData.make || 'Select make'}
+                {formData.make || t('violationForm.selectMake')}
               </div>
-              {showMakeDropdown && (
+              )}
+              {!isMobile && showMakeDropdown && (
                 <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50 max-h-60">
                   <div className="p-2 border-b border-gray-300 dark:border-gray-600">
                     <input
@@ -306,7 +359,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                       value={makeSearch}
                       onChange={(e) => setMakeSearch(e.target.value)}
                       className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                      placeholder="Search make..."
+                      placeholder={t('violationForm.searchMake')}
                       autoFocus
                       onClick={(e) => e.stopPropagation()}
                     />
@@ -328,15 +381,34 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
 
             <div className="relative">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Model
+                {t('vehicleForm.model')}
               </label>
+              {isMobile ? (
+                <select
+                  value={formData.model}
+                  disabled={!formData.make}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, model: e.target.value }))}
+                  className={fieldClass}
+                >
+                  <option value="">
+                    {formData.make ? t('violationForm.selectModel') : t('violationForm.selectMakeFirst')}
+                  </option>
+                  {filteredModels.map((model) => (
+                    <option key={model} value={model}>
+                      {model}
+                    </option>
+                  ))}
+                </select>
+              ) : (
               <div
                 className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md ${formData.make ? 'cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-500'}`}
                 onClick={handleModelClick}
               >
-                {formData.model || (formData.make ? 'Select model' : 'Select make first')}
+                {formData.model ||
+                  (formData.make ? t('violationForm.selectModel') : t('violationForm.selectMakeFirst'))}
               </div>
-              {showModelDropdown && formData.make && (
+              )}
+              {!isMobile && showModelDropdown && formData.make && (
                 <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50 max-h-60">
                   <div className="p-2 border-b border-gray-300 dark:border-gray-600">
                     <input
@@ -344,7 +416,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                       value={modelSearch}
                       onChange={(e) => setModelSearch(e.target.value)}
                       className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                      placeholder="Search model..."
+                      placeholder={t('violationForm.searchModel')}
                       autoFocus
                       onClick={(e) => e.stopPropagation()}
                     />
@@ -368,15 +440,30 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
           <div className="relative">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               <Palette className="mr-2 inline" size={16} />
-              Color
+              {t('vehicleForm.color')}
             </label>
+            {isMobile ? (
+              <select
+                value={formData.color}
+                onChange={(e) => setFormData((prev) => ({ ...prev, color: e.target.value }))}
+                className={fieldClass}
+              >
+                <option value="">{t('violationForm.selectColor')}</option>
+                {carColors.map((color) => (
+                  <option key={color} value={color}>
+                    {translateColorName(t, color)}
+                  </option>
+                ))}
+              </select>
+            ) : (
             <div
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               onClick={handleColorClick}
             >
-              {formData.color || 'Select color'}
+              {formData.color ? translateColorName(t, formData.color) : t('violationForm.selectColor')}
             </div>
-            {showColorDropdown && (
+            )}
+            {!isMobile && showColorDropdown && (
               <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50 max-h-60">
                 <div className="p-2 border-b border-gray-300 dark:border-gray-600">
                   <input
@@ -384,8 +471,8 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                     value={colorSearch}
                     onChange={(e) => setColorSearch(e.target.value)}
                     className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                    placeholder="Search color..."
-                    autoFocus
+                    placeholder={t('violationForm.searchColor')}
+                    autoFocus={!isMobile}
                     onClick={(e) => e.stopPropagation()}
                   />
                 </div>
@@ -396,7 +483,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                       className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-gray-900 dark:text-gray-100"
                       onClick={() => handleColorSelect(color)}
                     >
-                      {color}
+                      {translateColorName(t, color)}
                     </div>
                   ))}
                 </div>
@@ -407,40 +494,60 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               <FileText className="mr-2 inline" size={16} />
-              Notes
+              {t('common.notes')}
             </label>
             <textarea
               name="notes"
               value={formData.notes}
               onChange={handleChange}
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Additional notes about the violation..."
+              className={fieldClass}
+              placeholder={t('violationForm.notesPlaceholder')}
             />
           </div>
         </div>
         
-        <div className="mt-6 flex gap-2 justify-end">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-4 py-2 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-            disabled={isSubmitting}
+        {showActions ? (
+          <div
+            className={
+              isMobile
+                ? 'sticky bottom-0 -mx-4 mt-6 border-t border-weak bg-primary px-4 py-3'
+                : 'mt-6 flex justify-end gap-2'
+            }
           >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={!isFormValid || isSubmitting}
-            className={`px-4 py-2 rounded-md transition-colors ${
-              isFormValid && !isSubmitting
-                ? 'bg-red-600 text-white hover:bg-red-700'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }`}
-          >
-            {isSubmitting ? 'Recording...' : 'Record Violation'}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={onCancel}
+              className={
+                isMobile
+                  ? 'mb-2 w-full min-h-11 rounded-sm text-base font-medium text-secondary'
+                  : 'rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700'
+              }
+              disabled={isSubmitting}
+            >
+              {t('common.cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={!isFormValid || isSubmitting}
+              className={
+                isMobile
+                  ? `w-full min-h-11 rounded-sm text-base font-semibold transition-colors ${
+                      isFormValid && !isSubmitting
+                        ? 'bg-red-600 text-white active:bg-red-700'
+                        : 'cursor-not-allowed bg-tertiary text-secondary'
+                    }`
+                  : `rounded-md px-4 py-2 transition-colors ${
+                      isFormValid && !isSubmitting
+                        ? 'bg-red-600 text-white hover:bg-red-700'
+                        : 'cursor-not-allowed bg-gray-300 text-gray-500'
+                    }`
+              }
+            >
+              {isSubmitting ? t('violationForm.recording') : t('violationForm.record')}
+            </button>
+          </div>
+        ) : null}
       </form>
     </div>
   );

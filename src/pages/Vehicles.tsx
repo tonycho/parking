@@ -1,17 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import {
-  parkingSpotPickerGreenClass,
-  parkingSpotPickerOrangeClass,
-} from '../constants/parkingSpotPalette';
+import { useNavigate } from 'react-router-dom';
 import { useParking } from '../hooks/useParking';
 import { useViolations } from '../hooks/useViolations';
-import SearchBar from '../components/SearchBar';
 import {
   SortableTableHeader,
   SortDirection,
   compareStrings,
-  mobileSortDirectionClassName,
-  mobileSortSelectClassName,
 } from '../components/SortableTableHeader';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
 import {
@@ -28,6 +22,14 @@ import {
   BellRing,
 } from 'lucide-react';
 import VehicleForm from '../components/VehicleForm';
+import { OverlayPortal } from '../components/OverlayPortal';
+import { ParkingSpotPicker } from '../components/ParkingSpotPicker';
+import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
+import { MobileSortSheet } from '../components/mobile/MobileSortSheet';
+import { MobileActionSheet } from '../components/mobile/MobileActionSheet';
 import { apiFetchJson } from '../lib/apiFetch';
 import {
   PageHeader,
@@ -41,6 +43,8 @@ type VehicleSortKey = 'licensePlate' | 'vehicle' | 'contact' | 'phone' | 'spot' 
 
 function Vehicles() {
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const isPhoneUi = useMediaQuery('(max-width: 1023px)');
   const { knownVehicles, parkingLot, updateVehicle, removeVehicle, deleteVehicle, vehicles } = useParking();
   const { violations } = useViolations(parkingLot?.id || null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,6 +59,8 @@ function Vehicles() {
     key: 'licensePlate',
     direction: 'asc',
   });
+  const [sortSheetOpen, setSortSheetOpen] = useState(false);
+  const [actionsVehicle, setActionsVehicle] = useState<(typeof knownVehicles)[0] | null>(null);
 
   const handleSort = (key: VehicleSortKey) => {
     setSort((prev) =>
@@ -84,6 +90,11 @@ function Vehicles() {
   const allSpots = parkingLot.spots.sort((a, b) => a.order - b.order);
 
   const handlePark = (vehicle: typeof knownVehicles[0]) => {
+    setActionsVehicle(null);
+    if (isPhoneUi) {
+      navigate(`/vehicles/park/${encodeURIComponent(vehicle.licensePlate)}`);
+      return;
+    }
     setSelectedVehicle(vehicle);
     setShowParkingModal(true);
   };
@@ -271,32 +282,74 @@ function Vehicles() {
     });
   }, [knownVehicles, searchQuery, sort, violations, vehicles, parkingLot]);
 
+  const vehicleSortOptions = useMemo(
+    () =>
+      [
+        { key: 'licensePlate' as const, label: t('vehiclesPage.sortLicensePlate') },
+        { key: 'vehicle' as const, label: t('vehiclesPage.sortVehicle') },
+        { key: 'contact' as const, label: t('vehiclesPage.sortContact') },
+        { key: 'phone' as const, label: t('vehiclesPage.sortPhone') },
+        { key: 'spot' as const, label: t('vehiclesPage.sortSpot') },
+        { key: 'violations' as const, label: t('vehiclesPage.sortViolations') },
+      ] satisfies { key: VehicleSortKey; label: string }[],
+    [t],
+  );
+
+  const vehicleSortLabel =
+    vehicleSortOptions.find((o) => o.key === sort.key)?.label ?? t('common.sortBy');
+
+  const openEditVehicle = (vehicle: (typeof knownVehicles)[0]) => {
+    if (isPhoneUi) {
+      navigate(`/vehicles/edit/${encodeURIComponent(vehicle.licensePlate)}`);
+      return;
+    }
+    setSelectedVehicle(vehicle);
+    setShowEditModal(true);
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
+      <MobileLargeTitle
+        title={t('vehiclesPage.title')}
+        subtitle={t('vehiclesPage.subtitle')}
+        trailing={
+          <button
+            type="button"
+            onClick={() =>
+              isPhoneUi ? navigate('/vehicles/new') : setShowAddVehicleModal(true)
+            }
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-accent text-inverse shadow-sm active:opacity-90"
+            aria-label={t('vehiclesPage.addVehicle')}
+          >
+            <Plus className="h-6 w-6" aria-hidden />
+          </button>
+        }
+      />
       <PageHeader
+        className="hidden lg:block"
         title={t('vehiclesPage.title')}
         subtitle={t('vehiclesPage.subtitle')}
         rightContent={
-            <button
-              type="button"
-              onClick={() => setShowAddVehicleModal(true)}
-              className="inline-flex items-center rounded-sm border border-weak bg-accent px-4 py-2 text-sm font-medium text-inverse hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              {t('vehiclesPage.addVehicle')}
-            </button>
+          <button
+            type="button"
+            onClick={() => setShowAddVehicleModal(true)}
+            className="inline-flex items-center rounded-sm border border-weak bg-accent px-4 py-2 text-sm font-medium text-inverse hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            {t('vehiclesPage.addVehicle')}
+          </button>
         }
       />
 
       <div className={pageBodyScrollClassName}>
         <div className={pageBodyScrollInnerClassName}>
-        <div className="mb-4 shrink-0 sm:mb-6">
-          <SearchBar 
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder={t('vehiclesPage.searchPlaceholder')}
-          />
-        </div>
+        <MobileListToolbar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder={t('vehiclesPage.searchPlaceholder')}
+          sortLabel={vehicleSortLabel}
+          onSortPress={() => setSortSheetOpen(true)}
+        />
 
         <div className="overflow-hidden rounded-sm border border-weak bg-primary">
             {filteredVehicles.length === 0 ? (
@@ -305,171 +358,47 @@ function Vehicles() {
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-2 border-b border-weak px-4 py-3 md:hidden">
-                  <span className="text-xs font-medium uppercase tracking-wider text-secondary">{t('common.sortBy')}</span>
-                  <select
-                    value={sort.key}
-                    onChange={(e) =>
-                      setSort((prev) => ({ ...prev, key: e.target.value as VehicleSortKey }))
-                    }
-                    className={mobileSortSelectClassName}
-                    aria-label={t('sort.vehiclesBy')}
-                  >
-                    <option value="licensePlate">{t('vehiclesPage.sortLicensePlate')}</option>
-                    <option value="vehicle">{t('vehiclesPage.sortVehicle')}</option>
-                    <option value="contact">{t('vehiclesPage.sortContact')}</option>
-                    <option value="phone">{t('vehiclesPage.sortPhone')}</option>
-                    <option value="spot">{t('vehiclesPage.sortSpot')}</option>
-                    <option value="violations">{t('vehiclesPage.sortViolations')}</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSort((prev) => ({
-                        ...prev,
-                        direction: prev.direction === 'asc' ? 'desc' : 'asc',
-                      }))
-                    }
-                    className={mobileSortDirectionClassName}
-                    aria-label={sort.direction === 'asc' ? t('common.sortAsc') : t('common.sortDesc')}
-                  >
-                    {sort.direction === 'asc' ? t('sort.az') : t('sort.za')}
-                  </button>
+                <div className="lg:hidden">
+                  <MobileListSection>
+                    {filteredVehicles.map((vehicle) => {
+                      const parkedSpot = getParkedSpot(vehicle.licensePlate);
+                      const violationCount = getViolationCountForVehicle(vehicle.licensePlate);
+                      return (
+                        <MobileListRow
+                          key={vehicle.licensePlate}
+                          primary={formatLicensePlate(vehicle.licensePlate)}
+                          secondary={
+                            <>
+                              <span className="block">
+                                {vehicle.make} {vehicle.model} · {vehicle.contact || t('common.none')}
+                              </span>
+                              <span className="block">
+                                {parkedSpot
+                                  ? t('common.spotLabel', { label: parkedSpot.label })
+                                  : t('vehiclesPage.parkVehicle')}
+                                {vehicle.phoneNumber ? ` · ${vehicle.phoneNumber}` : ''}
+                              </span>
+                            </>
+                          }
+                          meta={
+                            violationCount > 0 ? (
+                              <span
+                                className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${getViolationSeverityClass(violationCount)}`}
+                              >
+                                <AlertTriangle className="mr-1 h-3 w-3" aria-hidden />
+                                {violationCount}
+                              </span>
+                            ) : null
+                          }
+                          onClick={() => setActionsVehicle(vehicle)}
+                          showChevron
+                        />
+                      );
+                    })}
+                  </MobileListSection>
                 </div>
 
-                <div className="divide-y divide-border-weak md:hidden">
-                  {filteredVehicles.map((vehicle) => {
-                    const parkedSpot = getParkedSpot(vehicle.licensePlate);
-                    const colorHex = getColorHex(vehicle.color);
-                    const violationCount = getViolationCountForVehicle(vehicle.licensePlate);
-
-                    return (
-                      <div key={vehicle.licensePlate} className="space-y-3 p-4">
-                        <div className="flex items-start justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedVehicle(vehicle);
-                              setShowEditModal(true);
-                            }}
-                            className="inline-flex min-w-0 items-center gap-1.5 text-left text-sm font-medium text-blue-600 hover:text-blue-800"
-                          >
-                            <Tag className="h-4 w-4 shrink-0 text-secondary" aria-hidden />
-                            {formatLicensePlate(vehicle.licensePlate)}
-                          </button>
-                          <span
-                            className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium ${getViolationSeverityClass(violationCount)}`}
-                          >
-                            <AlertTriangle className="mr-1 h-3 w-3" aria-hidden />
-                            {violationCount}
-                          </span>
-                        </div>
-                        <p className="inline-flex items-center text-sm text-secondary">
-                          <Car className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
-                          {vehicle.make} {vehicle.model}
-                          <span
-                            className="ml-2 inline-block h-4 w-4 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor: colorHex,
-                              border: vehicle.color === 'White' ? '1px solid #e5e7eb' : 'none',
-                            }}
-                            title={translateColorName(t, vehicle.color)}
-                          />
-                        </p>
-                        <p className="text-sm text-secondary">
-                          {vehicle.contact || '-'}
-                          {vehicle.notifyOnArrival && (
-                            <BellRing
-                              className="ml-2 inline h-4 w-4 text-accent"
-                              aria-label={t('a11y.welcomeTeamAlert')}
-                              title={vehicle.arrivalNote || t('vehiclesPage.welcomeTeamNotifyTitle')}
-                            />
-                          )}
-                        </p>
-                        <p className="inline-flex items-center text-sm text-secondary">
-                          <Phone className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
-                          {vehicle.phoneNumber ? (
-                            <a
-                              href={`tel:${vehicle.phoneNumber}`}
-                              className="text-blue-600 hover:text-blue-800"
-                            >
-                              {vehicle.phoneNumber}
-                            </a>
-                          ) : (
-                            '-'
-                          )}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handlePark(vehicle)}
-                            className={`inline-flex items-center rounded-sm border border-weak px-3 py-1.5 text-sm transition-colors ${
-                              parkedSpot
-                                ? parkedSpot.priority === 2
-                                  ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                                  : 'bg-orange-100 text-orange-700 hover:bg-orange-200'
-                                : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
-                            }`}
-                          >
-                            <ParkingSquare className="mr-1 h-4 w-4" aria-hidden />
-                            {parkedSpot
-                              ? t('common.spotLabel', { label: parkedSpot.label })
-                              : t('vehiclesPage.parkVehicle')}
-                          </button>
-                          {parkedSpot && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveFromSpot(parkedSpot.id)}
-                              className="inline-flex items-center rounded-xs p-1.5 text-secondary hover:text-primary"
-                              title={t('vehiclesPage.removeFromSpot')}
-                              aria-label={t('a11y.removeFromSpot')}
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                          {vehicle.phoneNumber && vehicle.phoneNumber.length === 10 && (
-                            <button
-                              type="button"
-                              onClick={() => handleSendReminder(vehicle)}
-                              disabled={sendingReminder === vehicle.licensePlate}
-                              className="inline-flex items-center rounded-md bg-green-100 px-3 py-1.5 text-xs font-medium text-green-600 transition-colors hover:bg-green-200 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {sendingReminder === vehicle.licensePlate ? (
-                                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-                              ) : (
-                                <MessageSquare className="mr-1 h-4 w-4" />
-                              )}
-                              {sendingReminder === vehicle.licensePlate
-                                ? t('vehicleForm.sending')
-                                : t('vehiclesPage.remind')}
-                            </button>
-                          )}
-                          {reminderStatus?.licensePlate === vehicle.licensePlate && (
-                            <span
-                              className={`text-xs ${
-                                reminderStatus.type === 'success' ? 'text-green-600' : 'text-red-600'
-                              }`}
-                            >
-                              {reminderStatus.message}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setShowDeleteConfirm(vehicle.licensePlate)}
-                            className="inline-flex items-center rounded-md bg-red-100 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-200"
-                          >
-                            <Trash2 className="mr-1 h-4 w-4" />
-                            {t('common.delete')}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="hidden overflow-x-auto md:block">
+                <div className="hidden overflow-x-auto lg:block">
                   <table className="min-w-full divide-y divide-border-weak">
                     <thead className="sticky top-0 z-10 border-b border-weak bg-primary">
                       <tr>
@@ -694,6 +623,7 @@ function Vehicles() {
 
       {/* Add Vehicle Modal */}
       {showAddVehicleModal && (
+        <OverlayPortal>
         <div className="fixed z-50 inset-0 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:block sm:px-4 sm:p-0">
             <div className="fixed inset-0 transition-opacity">
@@ -705,7 +635,7 @@ function Vehicles() {
 
             <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
 
-            <div className="inline-block w-[calc(100vw-1rem)] max-w-none align-bottom overflow-hidden rounded-sm border border-weak bg-primary text-left transform transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
+            <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none align-bottom overflow-hidden rounded-sm border border-weak bg-primary text-left transform transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
               <VehicleForm
                 spot={{ id: '', label: '', status: 'available', position: { x: 0, y: 0 }, size: { width: 0, height: 0 }, priority: 1, order: 0 }}
                 onSave={handleAddVehicle}
@@ -715,10 +645,12 @@ function Vehicles() {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* Edit Vehicle Modal */}
       {showEditModal && selectedVehicle && (
+        <OverlayPortal>
         <div className="fixed z-50 inset-0 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:block sm:px-4 sm:p-0">
             <div className="fixed inset-0 transition-opacity">
@@ -733,7 +665,7 @@ function Vehicles() {
 
             <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
 
-            <div className="inline-block w-[calc(100vw-1rem)] max-w-none align-bottom overflow-hidden rounded-sm border border-weak bg-primary text-left transform transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
+            <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none align-bottom overflow-hidden rounded-sm border border-weak bg-primary text-left transform transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
               <VehicleForm
                 spot={{ id: '', label: '', status: 'available', position: { x: 0, y: 0 }, size: { width: 0, height: 0 }, priority: 1, order: 0 }}
                 existingVehicle={{
@@ -752,10 +684,12 @@ function Vehicles() {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* Parking Spot Selection Modal */}
       {showParkingModal && selectedVehicle && (
+        <OverlayPortal>
         <div className="fixed z-50 inset-0 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:px-4">
             <div className="fixed inset-0 transition-opacity">
@@ -765,7 +699,7 @@ function Vehicles() {
               />
             </div>
 
-            <div className="inline-block w-[calc(100vw-1rem)] max-w-none align-bottom overflow-hidden rounded-sm border border-weak bg-primary text-left transform transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
+            <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none align-bottom overflow-hidden rounded-sm border border-weak bg-primary text-left transform transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
               <div className="bg-primary px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                 <div className="sm:flex sm:items-start">
                   <div className="mt-3 text-center sm:mt-0 sm:text-left w-full">
@@ -791,38 +725,12 @@ function Vehicles() {
                         })}
                       </div>
                       
-                      <div className="grid grid-cols-3 gap-4">
-                        {allSpots.map(spot => {
-                          const occupyingVehicle = getVehicleBySpotId(spot.id);
-                          const isOccupied = spot.status === 'occupied';
-                          const isCurrentVehicleSpot = occupyingVehicle?.licensePlate === selectedVehicle.licensePlate;
-                          
-                          return (
-                            <button
-                              type="button"
-                              key={spot.id}
-                              onClick={() => !isOccupied && handleSpotSelect(spot.id)}
-                              disabled={isOccupied && !isCurrentVehicleSpot}
-                              className={`p-4 text-center rounded-sm border-2 transition-colors relative ${
-                                isOccupied
-                                  ? isCurrentVehicleSpot
-                                    ? 'border-blue-600 bg-blue-100'
-                                    : 'border-red-600 bg-red-100 cursor-not-allowed'
-                                  : spot.priority === 2
-                                    ? parkingSpotPickerGreenClass
-                                    : parkingSpotPickerOrangeClass
-                              }`}
-                            >
-                              <div>{spot.label}</div>
-                              {isOccupied && !isCurrentVehicleSpot && (
-                                <div className="text-xs mt-1 text-red-600 font-medium">
-                                  {occupyingVehicle?.contact || t('common.occupied')}
-                                </div>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <ParkingSpotPicker
+                        spots={allSpots}
+                        selectedLicensePlate={selectedVehicle.licensePlate}
+                        getVehicleBySpotId={getVehicleBySpotId}
+                        onSelectSpot={(spotId) => void handleSpotSelect(spotId)}
+                      />
                     </div>
                   </div>
                 </div>
@@ -830,17 +738,19 @@ function Vehicles() {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
+        <OverlayPortal>
         <div className="fixed z-50 inset-0 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:px-4">
             <div className="fixed inset-0 transition-opacity">
               <div className="absolute inset-0 bg-black/40" />
             </div>
 
-            <div className="inline-block w-[calc(100vw-1rem)] max-w-none align-bottom overflow-hidden rounded-sm border border-weak bg-primary text-left transform transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
+            <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none align-bottom overflow-hidden rounded-sm border border-weak bg-primary text-left transform transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
               <div className="bg-primary px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                 <div className="sm:flex sm:items-start">
                   <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-danger-weak sm:mx-0 sm:h-10 sm:w-10">
@@ -875,7 +785,65 @@ function Vehicles() {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
+
+      <MobileSortSheet
+        open={sortSheetOpen}
+        onClose={() => setSortSheetOpen(false)}
+        title={t('sort.vehiclesBy')}
+        options={vehicleSortOptions}
+        sortKey={sort.key}
+        direction={sort.direction}
+        onChange={(key, direction) => setSort({ key, direction })}
+      />
+
+      <MobileActionSheet
+        open={Boolean(actionsVehicle)}
+        onClose={() => setActionsVehicle(null)}
+        title={
+          actionsVehicle
+            ? formatLicensePlate(actionsVehicle.licensePlate)
+            : t('common.actions')
+        }
+        actions={
+          actionsVehicle
+            ? [
+                {
+                  id: 'edit',
+                  label: t('vehicleForm.editTitle'),
+                  onPress: () => {
+                    const v = actionsVehicle;
+                    setActionsVehicle(null);
+                    if (v) openEditVehicle(v);
+                  },
+                },
+                {
+                  id: 'park',
+                  label: getParkedSpot(actionsVehicle.licensePlate)
+                    ? t('vehiclesPage.changeSpot')
+                    : t('vehiclesPage.parkVehicle'),
+                  onPress: () => handlePark(actionsVehicle),
+                },
+                ...(actionsVehicle.phoneNumber?.length === 10
+                  ? [
+                      {
+                        id: 'remind',
+                        label: t('vehiclesPage.sendMoveReminder'),
+                        onPress: () => void handleSendReminder(actionsVehicle),
+                      },
+                    ]
+                  : []),
+                {
+                  id: 'delete',
+                  label: t('common.delete'),
+                  destructive: true,
+                  onPress: () => setShowDeleteConfirm(actionsVehicle.licensePlate),
+                },
+              ]
+            : []
+        }
+      />
     </div>
   );
 }

@@ -2,6 +2,12 @@ import { Bell, Database, Map, AlertTriangle, Users } from 'lucide-react';
 
 import type { NavigationItem } from '../types/navigation';
 
+/** Primary destinations in the mobile bottom tab bar. */
+export const bottomNavPrimaryIds = ['map', 'vehicles', 'violations'] as const;
+
+/** Linked from the mobile “More” menu (still on the desktop side rail). */
+export const moreNavIds = ['notifications', 'users'] as const;
+
 export const navigationConfig: NavigationItem[] = [
   {
     id: 'map',

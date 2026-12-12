@@ -69,7 +69,24 @@
    * Uses the same `fadeIn` keyframes from c3Animations.css.
    */
   .animate-fade-in-page {
-    animation: fadeIn 0.45s ease-out both;
+    /* Avoid `both` — with reduced motion or a render error, backwards fill can leave opacity at 0. */
+    animation: fadeIn 0.45s ease-out forwards;
+  }
+
+  .animate-sheet-slide-up {
+    animation: slideUp 0.32s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
+  .animate-sheet-slide-out {
+    animation: sheetSlideOut 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
+  .animate-backdrop-fade-in {
+    animation: fadeIn 0.25s ease-out forwards;
+  }
+
+  .animate-backdrop-fade-out {
+    animation: fadeOut 0.22s ease-out forwards;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -79,8 +96,14 @@
     .animate-slide-up,
     .animate-slide-down,
     .animate-scale-in,
-    .animate-scale-out {
+    .animate-scale-out,
+    .animate-sheet-slide-up,
+    .animate-sheet-slide-out,
+    .animate-backdrop-fade-in,
+    .animate-backdrop-fade-out {
       animation: none;
+      opacity: 1;
+      transform: none;
     }
   }
 }
