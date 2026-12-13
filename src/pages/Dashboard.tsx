@@ -139,6 +139,7 @@ function Dashboard() {
       void resetParking(activeMapLot.id);
     }
     setShowResetConfirm(false);
+    setHighlightSpotId(undefined);
   };
 
   const handleMapLotChange = (lotId: string) => {

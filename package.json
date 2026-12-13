@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "db:push": "npx supabase db push --remote",
+    "test:unit": "node --import tsx --test src/lib/parkingLotsState.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report"
@@ -21,7 +22,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.6.0",
     "@ringcentral/sdk": "^5.0.10",
-    "@supabase/supabase-js": "^2.39.7",
+    "@supabase/supabase-js": "2.49.8",
     "@tailwindcss/vite": "^4.3.5",
     "@vercel/node": "^5.7.0",
     "cron-parser": "^5.5.0",
@@ -30,10 +31,10 @@
     "luxon": "^3.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^6.22.3",
-    "supabase": "^3.6.0"
+    "react-router-dom": "^6.22.3"
   },
   "devDependencies": {
+    "supabase": "^3.6.0",
     "@eslint/js": "^9.9.1",
     "@playwright/test": "^1.66.0",
     "@types/express": "^5.0.6",

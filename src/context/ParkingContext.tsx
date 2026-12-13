@@ -20,6 +20,7 @@ import {
   setParkingRealtimeChannel,
 } from '../lib/parkingSession';
 import { clearViolationsCache } from '../hooks/useViolations';
+import { parkingLotsSpotStateEqual } from '../lib/parkingLotsState';
 
 type ArrivalFlags = Pick<Vehicle, 'notifyOnArrival' | 'arrivalNote'>;
 
@@ -208,18 +209,9 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
         ),
       );
 
-      setParkingLots((prev) => {
-        const prevId = prev[0]?.id;
-        const nextId = mappedLots[0]?.id;
-        if (
-          prev.length === mappedLots.length &&
-          prevId === nextId &&
-          prev.every((lot, i) => lot.spots.length === mappedLots[i]?.spots.length)
-        ) {
-          return prev;
-        }
-        return mappedLots;
-      });
+      setParkingLots((prev) =>
+        parkingLotsSpotStateEqual(prev, mappedLots) ? prev : mappedLots,
+      );
 
       const spotIds = (allSpots || []).map((s: { id: string }) => s.id);
 
