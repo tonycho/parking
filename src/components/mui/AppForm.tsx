@@ -6,6 +6,16 @@ import InputLabel from '@mui/material/InputLabel';
 import Select, { type SelectChangeEvent, type SelectProps } from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import type { MenuProps } from '@mui/material/Menu';
+import type { SxProps, Theme } from '@mui/material/styles';
+
+import { PARKSMART_FORM_BORDER_RADIUS_PX } from './parkSmartTheme';
+
+/** Outlined control corners — must match `rounded-xs` native fields. */
+export const appFormOutlinedSx: SxProps<Theme> = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: `${PARKSMART_FORM_BORDER_RADIUS_PX}px`,
+  },
+};
 
 /** Menus inside mobile scroll shells — portal to body, stable anchor, no scroll-lock jitter. */
 export const appFormSelectMenuProps: Partial<MenuProps> = {
@@ -47,10 +57,11 @@ export function AppFormStack({
 }
 
 export function AppFormTextField(props: TextFieldProps) {
-  const { slotProps, inputProps, ...rest } = props;
+  const { slotProps, inputProps, sx, ...rest } = props;
   return (
     <TextField
       {...rest}
+      sx={[appFormOutlinedSx, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
       slotProps={{
         ...slotProps,
         htmlInput: {
@@ -69,12 +80,19 @@ type AppFormSelectProps = Omit<SelectProps, 'onChange'> & {
   children: React.ReactNode;
 };
 
-export function AppFormSelect({ label, id, labelId, children, ...rest }: AppFormSelectProps) {
+export function AppFormSelect({
+  label,
+  id,
+  labelId,
+  children,
+  sx,
+  ...rest
+}: AppFormSelectProps & { sx?: SxProps<Theme> }) {
   const resolvedId = id ?? `app-select-${label.replace(/\s+/g, '-').toLowerCase()}`;
   const resolvedLabelId = labelId ?? `${resolvedId}-label`;
 
   return (
-    <FormControl>
+    <FormControl sx={[appFormOutlinedSx, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}>
       <InputLabel id={resolvedLabelId}>{label}</InputLabel>
       <Select
         {...rest}

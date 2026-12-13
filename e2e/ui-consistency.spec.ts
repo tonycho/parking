@@ -37,6 +37,19 @@ async function expectConsistentFormFields(page: Page) {
   const muiFields = metrics.filter((m) => m.mui);
   expect(muiFields.length).toBeGreaterThanOrEqual(Math.min(2, count));
 
+  const muiOutlines = await page.locator('.MuiOutlinedInput-root').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const cs = getComputedStyle(node);
+      return parseFloat(cs.borderTopLeftRadius);
+    }),
+  );
+  if (muiOutlines.length >= 2) {
+    const rounded = muiOutlines.map((r) => Math.round(r * 10) / 10);
+    expect(new Set(rounded).size).toBe(1);
+    expect(rounded[0]).toBeGreaterThanOrEqual(1.5);
+    expect(rounded[0]).toBeLessThanOrEqual(3);
+  }
+
   const muiSingleLine = muiFields.filter((m) => !m.multiline);
   if (muiSingleLine.length >= 2) {
     const heights = muiSingleLine.map((m) => Math.round(m.height));

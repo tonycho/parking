@@ -32,6 +32,10 @@ export const desktopDropdownItemClassName =
 export const desktopSuggestionPanelClassName =
   'absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xs border border-weak bg-primary shadow-lg';
 
+/** Portaled autocomplete panel — `fixed` + anchor rect (mobile scroll shells). */
+export const formFieldSuggestionPanelClassName =
+  'fixed z-[60] max-h-48 overflow-y-auto rounded-xs border border-weak bg-primary shadow-lg';
+
 /** Parking spot label chip — readable in light and dark. */
 export const spotBadgeClassName =
   'inline-flex max-w-[40%] shrink-0 items-center truncate rounded-full border border-weak bg-tertiary px-2.5 py-0.5 text-xs font-medium text-primary';

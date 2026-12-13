@@ -1,5 +1,8 @@
 import { createTheme } from '@mui/material/styles';
 
+/** C3 `rounded-xs` — all outlined inputs/selects match native `formFieldStyles` fields. */
+export const PARKSMART_FORM_BORDER_RADIUS_PX = 2;
+
 /** Slate/black accent; MUI `primary` is NOT used for filled CTAs. */
 export function createParkSmartMuiTheme(dark: boolean) {
   const accent = dark ? '#e2e8f0' : '#0f172a';
@@ -29,7 +32,7 @@ export function createParkSmartMuiTheme(dark: boolean) {
       fontFamily: 'Roboto, system-ui, sans-serif',
     },
     shape: {
-      borderRadius: 4,
+      borderRadius: PARKSMART_FORM_BORDER_RADIUS_PX,
     },
     components: {
       MuiTextField: {
@@ -47,6 +50,7 @@ export function createParkSmartMuiTheme(dark: boolean) {
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
+            borderRadius: PARKSMART_FORM_BORDER_RADIUS_PX,
             backgroundColor: paper,
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
               borderColor: accent,
@@ -55,6 +59,10 @@ export function createParkSmartMuiTheme(dark: boolean) {
           },
           notchedOutline: {
             borderColor: border,
+            borderRadius: PARKSMART_FORM_BORDER_RADIUS_PX,
+          },
+          input: {
+            borderRadius: 0,
           },
         },
       },

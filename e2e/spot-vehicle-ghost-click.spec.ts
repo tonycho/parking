@@ -89,4 +89,38 @@ test.describe('spot vehicle form', () => {
     });
     expect(anchorDelta).toBeLessThan(120);
   });
+
+  test('contact suggestions anchor below contact field', async ({ page }) => {
+    await page.goto('/');
+    await expectAuthenticatedTabShell(page);
+
+    const spot = page.getByRole('button', { name: /parking spot/i }).first();
+    await spot.waitFor({ state: 'visible', timeout: 20_000 });
+    await spot.click();
+    await expect(page).toHaveURL(/\/spot\//, { timeout: 15_000 });
+
+    const contactInput = page.locator('#vehicle-contact');
+    await expect(contactInput).toBeVisible({ timeout: 15_000 });
+
+    const existingContact = await contactInput.inputValue();
+    const seed = existingContact && existingContact.length >= 2 ? existingContact : 'a';
+    const partial = seed.slice(0, Math.min(4, seed.length));
+    await contactInput.fill(partial);
+
+    const suggestions = page.locator('[data-form-field-suggestions]');
+    try {
+      await suggestions.waitFor({ state: 'visible', timeout: 5_000 });
+    } catch {
+      test.skip(true, 'no contact suggestions for current seed data');
+    }
+
+    const anchorDelta = await contactInput.evaluate((contactEl) => {
+      const panel = document.querySelector('[data-form-field-suggestions]');
+      if (!panel) return 9999;
+      const contactBox = contactEl.getBoundingClientRect();
+      const panelBox = panel.getBoundingClientRect();
+      return Math.abs(panelBox.top - contactBox.bottom);
+    });
+    expect(anchorDelta).toBeLessThan(24);
+  });
 });

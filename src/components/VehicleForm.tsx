@@ -20,6 +20,7 @@ import {
   AppFormStack,
   AppFormTextField,
 } from './mui/AppForm';
+import { FormFieldSuggestions } from './form/FormFieldSuggestions';
 import {
   desktopDropdownItemClassName,
   desktopDropdownPanelClassName,
@@ -129,6 +130,9 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
   const [suggestions, setSuggestions] = useState<typeof knownVehicles>([]);
   const [contactSuggestions, setContactSuggestions] = useState<typeof knownVehicles>([]);
+  const [contactSuggestionAnchor, setContactSuggestionAnchor] = useState<'contact' | 'phone' | null>(
+    null,
+  );
   const [showMakeSuggestions, setShowMakeSuggestions] = useState(false);
   const [showModelSuggestions, setShowModelSuggestions] = useState(false);
   const [showColorSuggestions, setShowColorSuggestions] = useState(false);
@@ -174,6 +178,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   const licensePlateRef = useRef<HTMLDivElement>(null);
   const licensePlateInputRef = useRef<HTMLInputElement>(null);
   const contactRef = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
   const makeRef = useRef<HTMLDivElement>(null);
   const modelRef = useRef<HTMLDivElement>(null);
   const colorRef = useRef<HTMLDivElement>(null);
@@ -263,11 +268,18 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (licensePlateRef.current && !licensePlateRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (target instanceof Element && target.closest('[data-form-field-suggestions]')) {
+        return;
+      }
+      if (licensePlateRef.current && !licensePlateRef.current.contains(target)) {
         setSuggestions([]);
       }
-      if (contactRef.current && !contactRef.current.contains(event.target as Node)) {
+      const contactPanelOpen =
+        contactRef.current?.contains(target) || phoneRef.current?.contains(target);
+      if (!contactPanelOpen) {
         setContactSuggestions([]);
+        setContactSuggestionAnchor(null);
       }
       if (makeRef.current && !makeRef.current.contains(event.target as Node)) {
         setShowMakeSuggestions(false);
@@ -343,19 +355,32 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
     if (name === 'phoneNumber') {
       const digitsOnly = value.replace(/\D/g, '');
-      
+
       if (digitsOnly.length > 10) {
         setPhoneError(t('vehicleForm.phoneMaxDigits'));
         return;
       }
 
       setPhoneError('');
-      setFormData(prev => ({ ...prev, [name]: digitsOnly }));
-      
+      setFormData((prev) => ({ ...prev, [name]: digitsOnly }));
+
       if (digitsOnly.length < 10 && digitsOnly.length > 0) {
         setPhoneError(t('vehicleForm.phoneTenDigits'));
       }
-      
+
+      if (digitsOnly.trim()) {
+        const matchingSuggestions = knownVehicles.filter(
+          (v) =>
+            v.contact.toLowerCase().includes(digitsOnly.toLowerCase()) ||
+            v.phoneNumber.includes(digitsOnly),
+        );
+        setContactSuggestions(matchingSuggestions);
+        setContactSuggestionAnchor('phone');
+      } else {
+        setContactSuggestions([]);
+        setContactSuggestionAnchor(null);
+      }
+
       return;
     }
 
@@ -385,14 +410,17 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       setSuggestions(matchingSuggestions);
     } else if (name === 'licensePlate') {
       setSuggestions([]);
-    } else if ((name === 'contact' || name === 'phoneNumber') && value.trim()) {
-      const matchingSuggestions = knownVehicles.filter(v => 
-        v.contact.toLowerCase().includes(value.toLowerCase()) ||
-        v.phoneNumber.includes(value)
+    } else if (name === 'contact' && value.trim()) {
+      const matchingSuggestions = knownVehicles.filter(
+        (v) =>
+          v.contact.toLowerCase().includes(value.toLowerCase()) ||
+          v.phoneNumber.includes(value),
       );
       setContactSuggestions(matchingSuggestions);
-    } else if (name === 'contact' || name === 'phoneNumber') {
+      setContactSuggestionAnchor('contact');
+    } else if (name === 'contact') {
       setContactSuggestions([]);
+      setContactSuggestionAnchor(null);
     }
   };
 
@@ -438,7 +466,12 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
     });
     setSuggestions([]);
     setContactSuggestions([]);
+    setContactSuggestionAnchor(null);
   };
+
+  const suggestionItemClassName = isMobile
+    ? 'cursor-pointer p-2 active:bg-hover'
+    : desktopDropdownItemClassName;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -643,46 +676,91 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                       },
                     }}
                   />
-                  {suggestions.length > 0 ? (
-                    <div className={desktopSuggestionPanelClassName}>
-                      {suggestions.map((vehicle, index) => (
-                        <div
-                          key={index}
-                          className="cursor-pointer p-2 active:bg-hover"
-                          onClick={() => handleSuggestionClick(vehicle)}
-                        >
-                          <div className="font-medium text-primary">
-                            {formatLicensePlate(vehicle.licensePlate)}
-                          </div>
-                          <div className="text-sm text-secondary">
-                            {vehicle.contact} - {vehicle.make} {vehicle.model} (
-                            {translateColorName(t, vehicle.color)})
-                          </div>
+                  <FormFieldSuggestions open={suggestions.length > 0} anchorRef={licensePlateRef}>
+                    {suggestions.map((vehicle, index) => (
+                      <div
+                        key={index}
+                        role="option"
+                        className={suggestionItemClassName}
+                        onClick={() => handleSuggestionClick(vehicle)}
+                      >
+                        <div className="font-medium text-primary">
+                          {formatLicensePlate(vehicle.licensePlate)}
                         </div>
-                      ))}
-                    </div>
-                  ) : null}
+                        <div className="text-sm text-secondary">
+                          {vehicle.contact} - {vehicle.make} {vehicle.model} (
+                          {translateColorName(t, vehicle.color)})
+                        </div>
+                      </div>
+                    ))}
+                  </FormFieldSuggestions>
                 </div>
-                <AppFormTextField
-                  id="vehicle-contact"
-                  name="contact"
-                  label={t('vehicleForm.contact')}
-                  value={formData.contact}
-                  onChange={handleChange}
-                  placeholder={t('vehicleForm.contactPlaceholder')}
-                />
-                <AppFormTextField
-                  id="vehicle-phone"
-                  name="phoneNumber"
-                  type="tel"
-                  label={t('vehicleForm.phoneNumber')}
-                  value={formData.phoneNumber}
-                  onChange={handleChange}
-                  placeholder={t('vehicleForm.phonePlaceholder')}
-                  error={Boolean(phoneError)}
-                  helperText={phoneError || undefined}
-                  slotProps={{ htmlInput: mobileTelInputProps }}
-                />
+                <div className="relative" ref={contactRef}>
+                  <AppFormTextField
+                    id="vehicle-contact"
+                    name="contact"
+                    label={t('vehicleForm.contact')}
+                    value={formData.contact}
+                    onChange={handleChange}
+                    placeholder={t('vehicleForm.contactPlaceholder')}
+                  />
+                  <FormFieldSuggestions
+                    open={contactSuggestions.length > 0 && contactSuggestionAnchor === 'contact'}
+                    anchorRef={contactRef}
+                  >
+                    {contactSuggestions.map((vehicle, index) => (
+                      <div
+                        key={index}
+                        role="option"
+                        className={suggestionItemClassName}
+                        onClick={() => handleSuggestionClick(vehicle)}
+                      >
+                        <div className="font-medium text-primary">{vehicle.contact}</div>
+                        <div className="text-sm text-secondary">
+                          {vehicle.phoneNumber} - {formatLicensePlate(vehicle.licensePlate)}
+                        </div>
+                        <div className="text-xs text-secondary">
+                          {vehicle.make} {vehicle.model} ({translateColorName(t, vehicle.color)})
+                        </div>
+                      </div>
+                    ))}
+                  </FormFieldSuggestions>
+                </div>
+                <div className="relative" ref={phoneRef}>
+                  <AppFormTextField
+                    id="vehicle-phone"
+                    name="phoneNumber"
+                    type="tel"
+                    label={t('vehicleForm.phoneNumber')}
+                    value={formData.phoneNumber}
+                    onChange={handleChange}
+                    placeholder={t('vehicleForm.phonePlaceholder')}
+                    error={Boolean(phoneError)}
+                    helperText={phoneError || undefined}
+                    slotProps={{ htmlInput: mobileTelInputProps }}
+                  />
+                  <FormFieldSuggestions
+                    open={contactSuggestions.length > 0 && contactSuggestionAnchor === 'phone'}
+                    anchorRef={phoneRef}
+                  >
+                    {contactSuggestions.map((vehicle, index) => (
+                      <div
+                        key={index}
+                        role="option"
+                        className={suggestionItemClassName}
+                        onClick={() => handleSuggestionClick(vehicle)}
+                      >
+                        <div className="font-medium text-primary">{vehicle.contact}</div>
+                        <div className="text-sm text-secondary">
+                          {vehicle.phoneNumber} - {formatLicensePlate(vehicle.licensePlate)}
+                        </div>
+                        <div className="text-xs text-secondary">
+                          {vehicle.make} {vehicle.model} ({translateColorName(t, vehicle.color)})
+                        </div>
+                      </div>
+                    ))}
+                  </FormFieldSuggestions>
+                </div>
                 <div className="rounded-sm border border-weak bg-secondary p-3">
                   <label className="flex cursor-pointer items-start gap-2">
                     <input
