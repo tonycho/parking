@@ -1,6 +1,7 @@
 import React, { Suspense, useCallback, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 
+import { AddToHomeScreenBanner } from '../components/AddToHomeScreenBanner';
 import { TabRouteFallback } from '../components/TabRouteFallback';
 import { KonstaMobileTabbar } from '../components/konsta/KonstaMobileTabbar';
 import { MobilePage } from '../components/konsta/MobilePage';
@@ -31,6 +32,7 @@ export function AuthenticatedLayout() {
 
   return (
     <div className="flex h-[100dvh] max-w-full flex-col overflow-hidden bg-secondary">
+      <AddToHomeScreenBanner />
       {taskScreen ? (
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
           <Suspense fallback={<TabRouteFallback />}>

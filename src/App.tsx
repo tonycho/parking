@@ -5,13 +5,14 @@ import { RouteFallback } from './components/RouteFallback';
 import { AuthenticatedLayout } from './layouts/AuthenticatedLayout';
 import { useI18n } from './i18n/I18nProvider';
 import { useParking } from './hooks/useParking';
-import Dashboard from './pages/Dashboard';
-import Vehicles from './pages/Vehicles';
-import Violations from './pages/Violations';
-import NotificationSettings from './pages/NotificationSettings';
-import Users from './pages/Users';
 
 const Login = lazy(() => import('./pages/Login'));
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Vehicles = lazy(() => import('./pages/Vehicles'));
+const Violations = lazy(() => import('./pages/Violations'));
+const NotificationSettings = lazy(() => import('./pages/NotificationSettings'));
+const Users = lazy(() => import('./pages/Users'));
 
 const SpotVehiclePage = lazy(() =>
   import('./pages/mobile/SpotVehiclePage').then((m) => ({ default: m.SpotVehiclePage })),

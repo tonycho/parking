@@ -3,6 +3,14 @@ export const en = {
     name: 'ParkSmart',
     loading: 'Loading...',
   },
+  a2hs: {
+    ariaLabel: 'Install app',
+    title: 'Add ParkSmart to your home screen',
+    message: 'Open the parking map in one tap — install the app on your device.',
+    add: 'Add to Home Screen',
+    notNow: 'Not now',
+    iosHint: 'In Safari, tap Share (□↑) at the bottom, then choose Add to Home Screen.',
+  },
   language: {
     label: 'Language',
     english: 'English',

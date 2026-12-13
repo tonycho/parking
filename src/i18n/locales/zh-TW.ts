@@ -5,6 +5,14 @@ export const zhTW: TranslationTree = {
     name: 'ParkSmart',
     loading: '載入中…',
   },
+  a2hs: {
+    ariaLabel: '安裝應用程式',
+    title: '將 ParkSmart 加入主畫面',
+    message: '一鍵開啟停車地圖 — 安裝到您的裝置。',
+    add: '加入主畫面',
+    notNow: '暫時不要',
+    iosHint: '在 Safari 點選底部的分享（□↑），再選擇「加入主畫面」。',
+  },
   language: {
     label: '語言',
     english: 'English',

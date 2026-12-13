@@ -5,6 +5,7 @@ import Button from '@mui/material/Button';
 import { neutralCtaButtonClassName } from '../components/form/formFieldStyles';
 import { FLAT_NAVBAR_CLASS, FLAT_NAVBAR_COLORS } from '../components/konsta/konstaFlatNavbar';
 import { AppFormStack, AppFormTextField } from '../components/mui/AppForm';
+import { AddToHomeScreenBanner } from '../components/AddToHomeScreenBanner';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useI18n } from '../i18n/I18nProvider';
 import { isAppLocale, LOCALE_STORAGE_KEY } from '../i18n/translate';
@@ -75,6 +76,7 @@ const Login = () => {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-secondary">
+      <AddToHomeScreenBanner />
       <Navbar
         className={FLAT_NAVBAR_CLASS}
         colors={FLAT_NAVBAR_COLORS}
