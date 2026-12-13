@@ -38,7 +38,7 @@ export function ParkingSpotPicker({
             className={`min-h-14 rounded-sm border-2 p-3 text-center text-base font-medium transition-colors ${
               isOccupied
                 ? isCurrentVehicleSpot
-                  ? 'border-accent bg-accent-weak text-primary'
+                  ? 'border-strong bg-tertiary font-medium text-primary'
                   : 'cursor-not-allowed border-danger bg-danger-weak text-danger'
                 : spot.priority === 2
                   ? parkingSpotPickerGreenClass

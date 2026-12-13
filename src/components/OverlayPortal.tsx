@@ -1,10 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 
-/**
- * Renders above `AppBottomNav` (z-40). Overlays inside `<main>` cannot out-stack a
- * fixed sibling nav without portaling to `document.body`.
- */
+/** Portal overlays to `document.body` so they stack above the Konsta tab bar. */
 export function OverlayPortal({ children }: { children: React.ReactNode }) {
   if (typeof document === 'undefined') return null;
   return createPortal(children, document.body);

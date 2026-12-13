@@ -4,21 +4,23 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useParking } from '../hooks/useParking';
 import ParkingMap from '../components/ParkingMap';
 import VehicleForm from '../components/VehicleForm';
-import VehicleList from '../components/VehicleList';
 import { ParkingLotTabs } from '../components/ParkingLotTabs';
-import { PageHeader } from '../components/PageHeader/PageHeader';
 import { BottomSheet } from '../components/BottomSheet';
+import { DashboardVehicleListPopup } from '../components/konsta/DashboardVehicleListPopup';
+import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MapVehicleSearch } from '../components/MapVehicleSearch';
 import { useI18n } from '../i18n/I18nProvider';
 import { getParkingLotDisplayLabel } from '../i18n/lotLabel';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import SearchBar from '../components/SearchBar';
 import { OverlayPortal } from '../components/OverlayPortal';
-import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
 import {
   useHorizontalSwipe,
   type HorizontalSwipeDirection,
 } from '../hooks/useHorizontalSwipe';
+import {
+  destructiveOutlinedButtonClassName,
+  neutralCtaButtonClassName,
+} from '../components/form/formFieldStyles';
 
 function Dashboard() {
   const { t } = useI18n();
@@ -170,20 +172,16 @@ function Dashboard() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <div className="flex min-h-0 flex-1 flex-col items-stretch overflow-hidden lg:flex-row">
-        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <MobileLargeTitle title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
-          <PageHeader
-            className="hidden lg:block"
-            title={t('dashboard.title')}
-            subtitle={t('dashboard.subtitle')}
-          />
-
-          <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
-            <div className="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+        <KonstaTabScreen
+          scrollBody={false}
+          title={t('dashboard.title')}
+          subtitle={t('dashboard.subtitle')}
+          toolbarDivider={false}
+          toolbar={
+            <div className="space-y-3">
               <div
-                className="mb-4 shrink-0 touch-pan-y"
+                className="touch-pan-y"
                 {...(canSwipeLots ? lotTabSwipeHandlers : {})}
               >
                 <ParkingLotTabs
@@ -192,10 +190,8 @@ function Dashboard() {
                   onChange={handleMapLotChange}
                 />
               </div>
-
               {isMapMobile ? (
                 <MapVehicleSearch
-                  className="mb-3 shrink-0"
                   value={searchQuery}
                   onChange={setSearchQuery}
                   vehicles={filteredVehicles}
@@ -203,13 +199,16 @@ function Dashboard() {
                   onSelectVehicle={openSpotById}
                 />
               ) : null}
-
+            </div>
+          }
+        >
+            <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 pt-3">
               <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setVehicleListOpen(true)}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-weak bg-primary p-2 text-secondary hover:bg-tertiary hover:text-primary lg:hidden"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--color-border-weak)] bg-[var(--color-primary-bg)] p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-tertiary)] hover:text-[var(--color-text-primary)] lg:hidden"
                     title={t('dashboard.vehicleList')}
                     aria-label={t('dashboard.openVehicleList')}
                   >
@@ -218,7 +217,7 @@ function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setShowMapImage(true)}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-weak bg-primary p-2 text-secondary hover:bg-tertiary hover:text-primary"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--color-border-weak)] bg-[var(--color-primary-bg)] p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-tertiary)] hover:text-[var(--color-text-primary)]"
                     title={t('dashboard.viewMapImage')}
                     aria-label={t('dashboard.viewMapImage')}
                   >
@@ -229,7 +228,7 @@ function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setShowResetConfirm(true)}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-sm border border-danger bg-danger-weak px-3 py-2 text-xs font-medium text-danger hover:bg-danger hover:text-inverse sm:text-sm"
+                  className={`inline-flex min-h-11 shrink-0 items-center text-xs sm:text-sm ${destructiveOutlinedButtonClassName}`}
                 >
                   <RotateCcw className="mr-1.5 h-4 w-4 shrink-0" />
                   {t('dashboard.resetAll')}
@@ -255,43 +254,17 @@ function Dashboard() {
                 />
               </div>
             </div>
-          </div>
-        </div>
+        </KonstaTabScreen>
 
-        <div className="hidden min-h-0 w-96 shrink-0 flex-col self-stretch border-l border-weak bg-primary lg:flex">
-          <div className="shrink-0 border-b border-weak bg-primary px-4 pb-4 pt-4">
-            <SearchBar value={searchQuery} onChange={setSearchQuery} />
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-            <VehicleList
-              vehicles={filteredVehicles}
-              spots={activeMapLot?.spots ?? []}
-              onVehicleClick={openSpotById}
-            />
-          </div>
-        </div>
-      </div>
-
-      <BottomSheet
+      <DashboardVehicleListPopup
         open={vehicleListOpen}
         onClose={() => setVehicleListOpen(false)}
-        size="full"
-        title={t('dashboard.vehicleList')}
-        swipeToDismiss
-        showCloseButton
-      >
-        <div className="border-b border-weak px-4 py-3">
-          <SearchBar value={searchQuery} onChange={setSearchQuery} />
-        </div>
-        <div className="px-2 py-2">
-          <VehicleList
-            vehicles={filteredVehicles}
-            spots={activeMapLot?.spots ?? []}
-            onVehicleClick={openSpotById}
-          />
-        </div>
-      </BottomSheet>
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        vehicles={filteredVehicles}
+        spots={activeMapLot?.spots ?? []}
+        onVehicleClick={openSpotById}
+      />
 
       {showMapImage && (
         <OverlayPortal>
@@ -356,14 +329,14 @@ function Dashboard() {
             <button
               type="button"
               onClick={handleReset}
-              className="min-h-11 w-full rounded-sm bg-danger text-base font-semibold text-inverse active:opacity-90"
+              className={`min-h-11 w-full text-base ${destructiveOutlinedButtonClassName}`}
             >
               {t('common.reset')}
             </button>
             <button
               type="button"
               onClick={() => setShowResetConfirm(false)}
-              className="min-h-11 w-full rounded-sm text-base font-medium text-secondary"
+              className={`min-h-11 w-full text-base ${neutralCtaButtonClassName}`}
             >
               {t('common.cancel')}
             </button>

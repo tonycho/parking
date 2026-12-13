@@ -36,7 +36,8 @@ export default defineConfig({
         storageState: authFile,
       },
       dependencies: ['setup'],
-      testMatch: /authenticated-pages\.spec\.ts|smoke-routes\.spec\.ts/,
+      testMatch:
+        /authenticated-pages\.spec\.ts|smoke-routes\.spec\.ts|tab-navigation-stability\.spec\.ts|ui-consistency\.spec\.ts/,
     },
     {
       name: 'chromium-mobile',
@@ -45,18 +46,22 @@ export default defineConfig({
         storageState: authFile,
       },
       dependencies: ['setup'],
-      testMatch: /mobile-pages\.spec\.ts/,
+      testMatch:
+        /mobile-pages\.spec\.ts|mobile-dashboard\.spec\.ts|spot-vehicle-ghost-click\.spec\.ts|tab-navigation-stability\.spec\.ts|ui-consistency\.spec\.ts/,
     },
     {
       name: 'chromium-public',
-      use: { ...devices['Desktop Chrome'] },
-      testMatch: /public\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: { cookies: [], origins: [] },
+      },
+      testMatch: /public\.spec\.ts|ui-consistency-login\.spec\.ts/,
     },
   ],
   webServer: {
     command: 'npm run dev:vite',
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: process.env.PW_REUSE_DEV_SERVER === '1',
     timeout: 120_000,
   },
 });

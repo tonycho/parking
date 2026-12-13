@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import VehicleForm from '../../components/VehicleForm';
-import { MobileNavBar } from '../../components/mobile/MobileNavBar';
+import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
+import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { useParking } from '../../hooks/useParking';
 import { useI18n } from '../../i18n/I18nProvider';
 
@@ -35,7 +36,7 @@ export function SpotVehiclePage() {
         <p className="text-sm">{t('dashboard.spotNotFound')}</p>
         <button
           type="button"
-          className="mt-4 min-h-11 rounded-sm bg-accent px-4 text-inverse"
+          className="mt-4 min-h-11 rounded-xs border border-weak bg-primary px-4 font-medium text-primary hover:bg-hover"
           onClick={() => navigate('/')}
         >
           {t('nav.map')}
@@ -47,8 +48,8 @@ export function SpotVehiclePage() {
   const existingVehicle = getVehicleBySpotId(spot.id);
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileNavBar
+    <KonstaTaskPage>
+      <KonstaTaskNavbar
         title={t('vehicleForm.spot', { label: spot.label })}
         onBack={() => navigate(backPath)}
       />
@@ -69,6 +70,6 @@ export function SpotVehiclePage() {
             navigate(backPath);
           }}
         />
-    </div>
+    </KonstaTaskPage>
   );
 }

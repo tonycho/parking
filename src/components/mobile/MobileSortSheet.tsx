@@ -46,8 +46,8 @@ export function MobileSortSheet<K extends string>({
                     onClose();
                   }}
                 >
-                  <span className={active ? 'font-semibold text-accent' : ''}>{opt.label}</span>
-                  {active ? <Check className="h-5 w-5 text-accent" aria-hidden /> : null}
+                  <span className={active ? 'font-semibold text-primary' : ''}>{opt.label}</span>
+                  {active ? <Check className="h-5 w-5 text-primary" aria-hidden /> : null}
                 </button>
               </li>
             );
@@ -58,7 +58,7 @@ export function MobileSortSheet<K extends string>({
             type="button"
             className={`min-h-11 flex-1 rounded-sm border text-base font-medium ${
               direction === 'asc'
-                ? 'border-accent bg-accent-weak text-accent'
+                ? 'border-strong bg-tertiary font-medium text-primary'
                 : 'border-weak bg-primary text-primary'
             }`}
             onClick={() => onChange(sortKey, 'asc')}
@@ -69,7 +69,7 @@ export function MobileSortSheet<K extends string>({
             type="button"
             className={`min-h-11 flex-1 rounded-sm border text-base font-medium ${
               direction === 'desc'
-                ? 'border-accent bg-accent-weak text-accent'
+                ? 'border-strong bg-tertiary font-medium text-primary'
                 : 'border-weak bg-primary text-primary'
             }`}
             onClick={() => onChange(sortKey, 'desc')}

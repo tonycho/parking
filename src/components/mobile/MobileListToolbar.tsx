@@ -22,8 +22,9 @@ export function MobileListToolbar({
   const { t } = useI18n();
 
   return (
-    <div className="mb-4 shrink-0 space-y-3 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:-mx-4 max-lg:bg-secondary/95 max-lg:px-4 max-lg:pb-2 max-lg:pt-1 max-lg:backdrop-blur-md">
+    <div className="space-y-2">
       <SearchBar
+        variant="material"
         value={searchValue}
         onChange={onSearchChange}
         placeholder={searchPlaceholder}
@@ -31,12 +32,10 @@ export function MobileListToolbar({
       <button
         type="button"
         onClick={onSortPress}
-        className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-xs border border-weak bg-primary px-4 text-sm font-medium text-primary active:bg-hover lg:hidden"
+        className="flex min-h-10 w-full items-center gap-2 rounded-lg px-1 text-left text-[15px] font-medium text-primary active:opacity-70 lg:hidden"
       >
-        <ArrowDownUp className="h-4 w-4 shrink-0 text-secondary" aria-hidden />
-        <span className="truncate">
-          {t('mobile.sortBy', { field: sortLabel })}
-        </span>
+        <ArrowDownUp className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
+        <span className="truncate font-medium">{t('mobile.sortBy', { field: sortLabel })}</span>
       </button>
     </div>
   );

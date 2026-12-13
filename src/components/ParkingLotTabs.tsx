@@ -1,8 +1,18 @@
 import React, { useMemo } from 'react';
+import { Segmented, SegmentedButton } from 'konsta/react';
+
 import { useI18n } from '../i18n/I18nProvider';
 import { getParkingLotDisplayLabel } from '../i18n/lotLabel';
 import type { ParkingLot } from '../types';
-import { SlidingSegmentedControl } from './SlidingSegmentedControl';
+
+/** Konsta Material segmented track + neutral highlight (not brand primary). */
+export const neutralSegmentedColors = {
+  strongBgMaterial: 'bg-[var(--color-tertiary)] dark:bg-[var(--color-tertiary)]',
+  strongHighlightBgMaterial:
+    'bg-[var(--color-primary-bg)] dark:bg-[var(--color-primary-bg)] shadow-none',
+  borderMaterial: 'border-[var(--color-border-weak)] dark:border-[var(--color-border-weak)]',
+  divideMaterial: 'divide-[var(--color-border-weak)] dark:divide-[var(--color-border-weak)]',
+} as const;
 
 type ParkingLotTabsProps = {
   lots: ParkingLot[];
@@ -28,12 +38,22 @@ export function ParkingLotTabs({ lots, value, onChange, className = '' }: Parkin
   }
 
   return (
-    <SlidingSegmentedControl
-      className={className}
-      options={options}
-      value={value}
-      onChange={onChange}
+    <Segmented
+      strong
+      rounded
+      className={`parksmart-lot-segmented w-full ${className}`}
+      colors={neutralSegmentedColors}
       aria-label={t('a11y.parkingLotTabs')}
-    />
+    >
+      {options.map((option) => (
+        <SegmentedButton
+          key={option.value}
+          active={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </SegmentedButton>
+      ))}
+    </Segmented>
   );
 }

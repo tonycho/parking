@@ -6,6 +6,8 @@ import { OverlayPortal } from './OverlayPortal';
 
 const CLOSE_ANIMATION_MS = 280;
 const SWIPE_DISMISS_PX = 96;
+/** Visible scrim strip above `size="full"` sheets (mobile). */
+const FULL_SHEET_TOP_GAP_DVH = 5;
 
 export type BottomSheetProps = {
   open: boolean;
@@ -89,8 +91,8 @@ export function BottomSheet({
   }, [mounted, closing]);
 
   const fullHeightStyle = {
-    maxHeight: 'calc(100dvh - env(safe-area-inset-top, 0px))',
-    height: 'calc(100dvh - env(safe-area-inset-top, 0px))',
+    maxHeight: `calc(${100 - FULL_SHEET_TOP_GAP_DVH}dvh - env(safe-area-inset-top, 0px))`,
+    height: `calc(${100 - FULL_SHEET_TOP_GAP_DVH}dvh - env(safe-area-inset-top, 0px))`,
   };
 
   const tallMaxHeight = `calc(100dvh - ${minTopScrimPx}px - env(safe-area-inset-top, 0px))`;
@@ -156,30 +158,25 @@ export function BottomSheet({
   return (
     <OverlayPortal>
       <div
-        className={`fixed inset-0 z-50 flex justify-center max-lg:items-end lg:items-center lg:p-4 ${
-          isFull ? 'max-lg:items-stretch' : ''
-        }`}
+        className="fixed inset-0 z-50 flex justify-center max-lg:items-end lg:items-center lg:p-4"
       >
-        {!isFull ? (
-          <button
-            type="button"
-            className={`absolute inset-0 bg-black/40 ${backdropMotion}`}
-            aria-label={t('common.close')}
-            onClick={onClose}
-          />
-        ) : null}
+        <button
+          type="button"
+          className={`absolute inset-0 bg-black/40 ${backdropMotion}`}
+          aria-label={t('common.close')}
+          onClick={onClose}
+        />
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby={title ? titleId : undefined}
           className={`relative flex w-full min-h-0 flex-col overflow-hidden border border-weak bg-primary shadow-lg will-change-transform lg:max-h-[90vh] lg:max-w-lg lg:rounded-sm ${
-            isFull ? 'max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0' : 'rounded-t-sm'
+            isFull ? 'max-lg:rounded-t-sm max-lg:border-b-0' : 'rounded-t-sm'
           } transition-[max-height] duration-300 ease-out ${panelMotion} ${
             isFull ? '' : expanded ? '' : maxHeightClass
           }`}
           style={{
             paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 0px)',
-            paddingTop: isFull ? 'env(safe-area-inset-top, 0px)' : undefined,
             ...(isFull ? fullHeightStyle : {}),
             ...(!isFull && expanded ? { maxHeight: tallMaxHeight } : {}),
             transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,

@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import VehicleForm from '../../components/VehicleForm';
-import { MobileNavBar } from '../../components/mobile/MobileNavBar';
+import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
+import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { useParking } from '../../hooks/useParking';
 import { useI18n } from '../../i18n/I18nProvider';
 
@@ -34,7 +35,7 @@ export function VehicleEditPage() {
         <p className="text-sm">{t('vehiclesPage.notFound')}</p>
         <button
           type="button"
-          className="mt-4 min-h-11 rounded-sm bg-accent px-4 text-inverse"
+          className="mt-4 min-h-11 rounded-xs border border-weak bg-primary px-4 font-medium text-primary hover:bg-hover"
           onClick={() => navigate('/vehicles')}
         >
           {t('nav.vehicles')}
@@ -44,8 +45,8 @@ export function VehicleEditPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileNavBar title={t('vehicleForm.editTitle')} onBack={() => navigate(-1)} />
+    <KonstaTaskPage>
+      <KonstaTaskNavbar title={t('vehicleForm.editTitle')} onBack={() => navigate(-1)} />
       <VehicleForm
           variant="mobile"
           showChrome={false}
@@ -64,6 +65,6 @@ export function VehicleEditPage() {
             navigate('/vehicles', { replace: true });
           }}
         />
-    </div>
+    </KonstaTaskPage>
   );
 }

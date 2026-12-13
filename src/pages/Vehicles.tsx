@@ -24,7 +24,7 @@ import {
 import VehicleForm from '../components/VehicleForm';
 import { OverlayPortal } from '../components/OverlayPortal';
 import { ParkingSpotPicker } from '../components/ParkingSpotPicker';
-import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
@@ -32,12 +32,15 @@ import { MobileSortSheet } from '../components/mobile/MobileSortSheet';
 import { MobileActionSheet } from '../components/mobile/MobileActionSheet';
 import { apiFetchJson } from '../lib/apiFetch';
 import {
-  PageHeader,
-  pageBodyScrollClassName,
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
 import { useI18n } from '../i18n/I18nProvider';
 import { translateColorName } from '../i18n/translateColor';
+import {
+  destructiveOutlinedButtonClassName,
+  desktopSecondaryButtonClassName,
+  neutralCtaButtonClassName,
+} from '../components/form/formFieldStyles';
 
 type VehicleSortKey = 'licensePlate' | 'vehicle' | 'contact' | 'phone' | 'spot' | 'violations';
 
@@ -308,8 +311,8 @@ function Vehicles() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileLargeTitle
+    <>
+      <KonstaTabScreen
         title={t('vehiclesPage.title')}
         subtitle={t('vehiclesPage.subtitle')}
         trailing={
@@ -318,40 +321,24 @@ function Vehicles() {
             onClick={() =>
               isPhoneUi ? navigate('/vehicles/new') : setShowAddVehicleModal(true)
             }
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-accent text-inverse shadow-sm active:opacity-90"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-primary active:opacity-60"
             aria-label={t('vehiclesPage.addVehicle')}
           >
-            <Plus className="h-6 w-6" aria-hidden />
+            <Plus className="h-6 w-6" strokeWidth={2.25} aria-hidden />
           </button>
         }
-      />
-      <PageHeader
-        className="hidden lg:block"
-        title={t('vehiclesPage.title')}
-        subtitle={t('vehiclesPage.subtitle')}
-        rightContent={
-          <button
-            type="button"
-            onClick={() => setShowAddVehicleModal(true)}
-            className="inline-flex items-center rounded-sm border border-weak bg-accent px-4 py-2 text-sm font-medium text-inverse hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            {t('vehiclesPage.addVehicle')}
-          </button>
+        toolbar={
+          <MobileListToolbar
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder={t('vehiclesPage.searchPlaceholder')}
+            sortLabel={vehicleSortLabel}
+            onSortPress={() => setSortSheetOpen(true)}
+          />
         }
-      />
-
-      <div className={pageBodyScrollClassName}>
-        <div className={pageBodyScrollInnerClassName}>
-        <MobileListToolbar
-          searchValue={searchQuery}
-          onSearchChange={setSearchQuery}
-          searchPlaceholder={t('vehiclesPage.searchPlaceholder')}
-          sortLabel={vehicleSortLabel}
-          onSortPress={() => setSortSheetOpen(true)}
-        />
-
-        <div className="overflow-hidden rounded-sm border border-weak bg-primary">
+      >
+        <div className={`${pageBodyScrollInnerClassName} !pt-1 max-lg:!px-0 max-lg:!pb-4`}>
+        <div className="overflow-hidden lg:rounded-sm lg:border lg:border-weak lg:bg-primary">
             {filteredVehicles.length === 0 ? (
               <div className="flex items-center justify-center py-16 text-sm text-secondary">
                 {t('vehiclesPage.noVehiclesFound')}
@@ -499,7 +486,7 @@ function Vehicles() {
                                     }
                                   >
                                     <BellRing
-                                      className="ml-2 h-4 w-4 text-accent"
+                                      className="ml-2 h-4 w-4 text-secondary"
                                       aria-label={t('a11y.welcomeTeamAlert')}
                                     />
                                   </span>
@@ -527,13 +514,7 @@ function Vehicles() {
                                 <button
                                   type="button"
                                   onClick={() => handlePark(vehicle)}
-                                  className={`inline-flex items-center rounded-sm border border-weak px-3 py-1.5 transition-colors ${
-                                    parkedSpot
-                                      ? parkedSpot.priority === 2
-                                        ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                                        : 'bg-orange-100 text-orange-700 hover:bg-orange-200'
-                                      : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
-                                  }`}
+                                  className={`inline-flex items-center ${desktopSecondaryButtonClassName}`}
                                 >
                                   <ParkingSquare className="mr-1 h-4 w-4" />
                                   {parkedSpot
@@ -574,7 +555,7 @@ function Vehicles() {
                                       type="button"
                                       onClick={() => handleSendReminder(vehicle)}
                                       disabled={sendingReminder === vehicle.licensePlate}
-                                      className="inline-flex items-center rounded-md bg-green-100 px-3 py-1.5 text-sm font-medium text-green-600 transition-colors hover:bg-green-200 disabled:cursor-not-allowed disabled:opacity-50"
+                                      className={`inline-flex items-center disabled:cursor-not-allowed disabled:opacity-50 ${desktopSecondaryButtonClassName}`}
                                       title={t('vehiclesPage.sendMoveReminder')}
                                     >
                                       {sendingReminder === vehicle.licensePlate ? (
@@ -602,7 +583,7 @@ function Vehicles() {
                                 <button
                                   type="button"
                                   onClick={() => setShowDeleteConfirm(vehicle.licensePlate)}
-                                  className="inline-flex items-center rounded-md bg-red-100 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-200"
+                                  className={`inline-flex items-center ${destructiveOutlinedButtonClassName}`}
                                 >
                                   <Trash2 className="mr-1 h-4 w-4" />
                                   {t('common.delete')}
@@ -619,7 +600,7 @@ function Vehicles() {
             )}
         </div>
         </div>
-      </div>
+      </KonstaTabScreen>
 
       {/* Add Vehicle Modal */}
       {showAddVehicleModal && (
@@ -770,14 +751,14 @@ function Vehicles() {
                 <button
                   type="button"
                   onClick={() => handleDelete(showDeleteConfirm)}
-                  className="w-full inline-flex justify-center rounded-sm border border-transparent px-4 py-2 bg-danger text-base font-medium text-inverse hover:bg-danger-hover focus:outline-none focus:ring-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm"
+                  className={`w-full sm:ml-3 sm:w-auto sm:text-sm ${destructiveOutlinedButtonClassName}`}
                 >
                   {t('common.delete')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowDeleteConfirm(null)}
-                  className="mt-3 w-full inline-flex justify-center rounded-sm border border-weak px-4 py-2 bg-primary text-base font-medium text-primary hover:bg-tertiary focus:outline-none focus:ring-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+                  className={`mt-3 w-full sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm ${neutralCtaButtonClassName}`}
                 >
                   {t('common.cancel')}
                 </button>
@@ -844,7 +825,7 @@ function Vehicles() {
             : []
         }
       />
-    </div>
+    </>
   );
 }
 

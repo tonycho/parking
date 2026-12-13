@@ -10,11 +10,30 @@ import { formatLicensePlate } from '../lib/formatLicensePlate';
 import { useSuppressGhostClick } from '../hooks/useSuppressGhostClick';
 import { MobileStickyFooter } from './mobile/MobileStickyFooter';
 import {
-  mobileFieldClassName,
   mobileFormPaddingClassName,
   mobilePlateInputProps,
   mobileTelInputProps,
 } from './mobile/mobileFormStyles';
+import {
+  AppFormMenuItem,
+  AppFormSelect,
+  AppFormStack,
+  AppFormTextField,
+} from './mui/AppForm';
+import {
+  desktopDropdownItemClassName,
+  desktopDropdownPanelClassName,
+  desktopDropdownSearchClassName,
+  desktopFieldClassName,
+  desktopFieldErrorClassName,
+  desktopLabelClassName,
+  desktopPickerDisabledClassName,
+  desktopPickerTriggerClassName,
+  desktopSecondaryButtonClassName,
+  desktopSuggestionPanelClassName,
+  destructiveOutlinedButtonClassName,
+  neutralCtaButtonLargeClassName,
+} from './form/formFieldStyles';
 
 const carManufacturers = [
   'Acura', 'Audi', 'BMW', 'Chevrolet', 'Chrysler', 'Dodge', 'Ford', 'Honda', 'Hyundai',
@@ -66,7 +85,6 @@ const carColors = [
   { name: 'Other', hex: 'gradient' }
 ];
 
-const mobileFieldClass = mobileFieldClassName;
 
 interface VehicleFormProps {
   spot: ParkingSpot;
@@ -128,10 +146,30 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
   const isMobile = variant === 'mobile';
   const usePinnedFooter = isMobile && pinActionsToFooter;
-  const isGhostClick = useSuppressGhostClick(700, spot.id);
-  const pickerFieldClass = isMobile
-    ? mobileFieldClass
-    : 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100';
+  const { isGhostClick, interactionBlocked } = useSuppressGhostClick(700, spot.id);
+  const blockMobileSelectPointer = isMobile && interactionBlocked;
+  /** Controlled open — block ghost-tap from opening MUI menus after map → spot navigation. */
+  const [mobileSelectOpen, setMobileSelectOpen] = useState<string | null>(null);
+
+  const blockGhostSelectInteraction = (event: React.SyntheticEvent) => {
+    if (!isGhostClick()) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).blur();
+  };
+
+  const mobileSelectOpenProps = (fieldKey: string) => ({
+    open: mobileSelectOpen === fieldKey,
+    onOpen: () => {
+      if (isGhostClick()) return;
+      setMobileSelectOpen(fieldKey);
+    },
+    onClose: () => setMobileSelectOpen(null),
+    // Ghost-tap after map navigation can focus the select without opening the menu (MUI "half" focused state).
+    onMouseDown: blockGhostSelectInteraction,
+    onTouchEnd: blockGhostSelectInteraction,
+    onFocus: blockGhostSelectInteraction,
+  });
+  const desktopInputClass = desktopFieldClassName;
   const formRef = useRef<HTMLFormElement>(null);
   const licensePlateRef = useRef<HTMLDivElement>(null);
   const licensePlateInputRef = useRef<HTMLInputElement>(null);
@@ -164,13 +202,44 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
     setShowMakeSuggestions(false);
     setShowModelSuggestions(false);
     setShowColorSuggestions(false);
-  }, []);
+    setMobileSelectOpen(null);
+  }, [spot.id]);
 
   useEffect(() => {
+    if (!isMobile) return;
+
+    const blurStrayFocus = () => {
+      const active = document.activeElement as HTMLElement | null;
+      if (!active?.id) return;
+      if (
+        active.id === 'vehicle-make' ||
+        active.id === 'vehicle-model' ||
+        active.id === 'vehicle-color' ||
+        active.id === 'vehicle-license-plate'
+      ) {
+        active.blur();
+      }
+    };
+
+    blurStrayFocus();
+    const timers = [0, 16, 50, 120, 300].map((ms) => window.setTimeout(blurStrayFocus, ms));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [spot.id, isMobile]);
+
+  useEffect(() => {
+    // Parked spot: show existing data without stealing focus (avoids model select opening from ghost-tap).
+    if (existingVehicle) {
+      return;
+    }
+
     let cancelled = false;
     const focusPlate = () => {
       if (!cancelled) {
-        licensePlateInputRef.current?.focus();
+        if (isMobile) {
+          document.getElementById('vehicle-license-plate')?.focus();
+        } else {
+          licensePlateInputRef.current?.focus();
+        }
       }
     };
 
@@ -190,7 +259,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       cancelled = true;
       window.cancelAnimationFrame(id);
     };
-  }, [isMobile, spot.id]);
+  }, [isMobile, spot.id, existingVehicle]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -267,7 +336,9 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
     return () => clearTimeout(timeoutId);
   }, [formData.licensePlate, getViolationCount]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (
+    e: React.FormEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
 
     if (name === 'phoneNumber') {
@@ -432,6 +503,10 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
   const showHeader = showChrome && !isMobile;
 
+  const footerActionButtonClass = `w-full ${neutralCtaButtonLargeClassName}${
+    isMobile ? '' : ' sm:w-auto'
+  }`;
+
   const actionBar = (
     <div
       className={
@@ -443,11 +518,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       }
     >
       {!isMobile ? (
-        <button
-          type="button"
-          onClick={onCancel}
-          className="w-full shrink-0 rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 sm:w-auto"
-        >
+        <button type="button" onClick={onCancel} className={`shrink-0 ${footerActionButtonClass}`}>
           {t('common.cancel')}
         </button>
       ) : null}
@@ -464,8 +535,10 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             type="button"
             onClick={handleSendReminder}
             disabled={isSendingReminder}
-            className={`flex w-full min-w-0 items-center justify-center text-white bg-green-500 transition-colors disabled:cursor-not-allowed disabled:opacity-50 hover:bg-green-600 ${
-              isMobile ? 'min-h-11 rounded-sm text-base' : 'rounded-md px-3 py-2 text-sm sm:w-auto sm:px-4'
+            className={`flex w-full min-w-0 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 ${
+              isMobile
+                ? `min-h-11 text-base ${desktopSecondaryButtonClassName}`
+                : `sm:w-auto ${desktopSecondaryButtonClassName}`
             }`}
           >
             {isSendingReminder ? (
@@ -483,8 +556,10 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
           <button
             type="button"
             onClick={handleRemove}
-            className={`w-full bg-red-500 text-white transition-colors hover:bg-red-600 ${
-              isMobile ? 'min-h-11 rounded-sm text-base font-medium' : 'rounded-md px-4 py-2 sm:w-auto'
+            className={`w-full ${
+              isMobile
+                ? `min-h-11 text-base ${destructiveOutlinedButtonClassName}`
+                : `sm:w-auto ${destructiveOutlinedButtonClassName}`
             }`}
           >
             {t('common.remove')}
@@ -495,23 +570,13 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
           type="submit"
           form={usePinnedFooter ? formId : undefined}
           disabled={!isFormComplete()}
-          className={`w-full transition-colors ${
-            isMobile ? 'min-h-11 rounded-sm text-base font-semibold' : 'rounded-md px-4 py-2 sm:w-auto'
-          } ${
-            isFormComplete()
-              ? 'bg-accent text-inverse active:opacity-90'
-              : 'cursor-not-allowed bg-tertiary text-secondary'
-          }`}
+          className={footerActionButtonClass}
         >
           {existingVehicle ? t('common.update') : t('common.register')}
         </button>
       </div>
       {isMobile ? (
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 w-full rounded-sm text-base font-medium text-secondary"
-        >
+        <button type="button" onClick={onCancel} className={footerActionButtonClass}>
           {t('common.cancel')}
         </button>
       ) : null}
@@ -525,7 +590,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       } ${isMobile && !usePinnedFooter ? 'bg-secondary' : !usePinnedFooter ? 'bg-primary' : ''}`}
     >
       {showHeader ? (
-        <div className="bg-accent border-b border-weak px-4 py-4 text-inverse">
+        <div className="border-b border-weak bg-primary px-4 py-4 text-primary">
           <h3 className="text-lg font-semibold flex items-center">
             <CarFront className="mr-2 shrink-0" size={20} aria-hidden />
             {spot.status === 'occupied' ? t('vehicleForm.editTitle') : t('vehicleForm.registerTitle')}
@@ -560,8 +625,160 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
         )}
         
         <div className="space-y-4">
+          {isMobile ? (
+              <AppFormStack>
+                <div className="relative" ref={licensePlateRef}>
+                  <AppFormTextField
+                    id="vehicle-license-plate"
+                    name="licensePlate"
+                    label={t('vehicleForm.licensePlate')}
+                    value={formData.licensePlate}
+                    onChange={handleChange}
+                    placeholder={t('vehicleForm.licensePlatePlaceholder')}
+                    required
+                    slotProps={{
+                      htmlInput: {
+                        ...mobilePlateInputProps,
+                        style: { textTransform: 'uppercase' },
+                      },
+                    }}
+                  />
+                  {suggestions.length > 0 ? (
+                    <div className={desktopSuggestionPanelClassName}>
+                      {suggestions.map((vehicle, index) => (
+                        <div
+                          key={index}
+                          className="cursor-pointer p-2 active:bg-hover"
+                          onClick={() => handleSuggestionClick(vehicle)}
+                        >
+                          <div className="font-medium text-primary">
+                            {formatLicensePlate(vehicle.licensePlate)}
+                          </div>
+                          <div className="text-sm text-secondary">
+                            {vehicle.contact} - {vehicle.make} {vehicle.model} (
+                            {translateColorName(t, vehicle.color)})
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+                <AppFormTextField
+                  id="vehicle-contact"
+                  name="contact"
+                  label={t('vehicleForm.contact')}
+                  value={formData.contact}
+                  onChange={handleChange}
+                  placeholder={t('vehicleForm.contactPlaceholder')}
+                />
+                <AppFormTextField
+                  id="vehicle-phone"
+                  name="phoneNumber"
+                  type="tel"
+                  label={t('vehicleForm.phoneNumber')}
+                  value={formData.phoneNumber}
+                  onChange={handleChange}
+                  placeholder={t('vehicleForm.phonePlaceholder')}
+                  error={Boolean(phoneError)}
+                  helperText={phoneError || undefined}
+                  slotProps={{ htmlInput: mobileTelInputProps }}
+                />
+                <div className="rounded-sm border border-weak bg-secondary p-3">
+                  <label className="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={formData.notifyOnArrival ?? false}
+                      onChange={(e) =>
+                        setFormData((prev) => ({ ...prev, notifyOnArrival: e.target.checked }))
+                      }
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded-xs border-weak accent-[var(--color-text-primary)]"
+                    />
+                    <span>
+                      <span className="flex items-center text-sm font-medium text-primary">
+                        <BellRing className="mr-1.5 shrink-0 text-secondary" size={14} aria-hidden />
+                        {t('vehicleForm.notifyWelcomeTeam')}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-secondary">
+                        {t('vehicleForm.notifyWelcomeTeamHint')}
+                      </span>
+                    </span>
+                  </label>
+                  {formData.notifyOnArrival ? (
+                    <AppFormTextField
+                      className="mt-2"
+                      name="arrivalNote"
+                      label={t('vehicleForm.arrivalNotePlaceholder')}
+                      value={formData.arrivalNote ?? ''}
+                      onChange={(e) =>
+                        setFormData((prev) => ({ ...prev, arrivalNote: e.target.value }))
+                      }
+                      slotProps={{ htmlInput: { maxLength: 200 } }}
+                    />
+                  ) : null}
+                </div>
+                <div
+                  className={`flex flex-col gap-4 ${blockMobileSelectPointer ? 'pointer-events-none' : ''}`}
+                >
+                  <AppFormSelect
+                    id="vehicle-make"
+                    name="make"
+                    label={t('vehicleForm.make')}
+                    value={formData.make}
+                    {...mobileSelectOpenProps('make')}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        make: e.target.value,
+                        model: '',
+                      }))
+                    }
+                  >
+                    <AppFormMenuItem value="">{t('vehicleForm.selectManufacturer')}</AppFormMenuItem>
+                    {carManufacturers.map((make) => (
+                      <AppFormMenuItem key={make} value={make}>
+                        {make}
+                      </AppFormMenuItem>
+                    ))}
+                  </AppFormSelect>
+                  <AppFormSelect
+                    id="vehicle-model"
+                    name="model"
+                    label={t('vehicleForm.model')}
+                    value={formData.model}
+                    disabled={!formData.make}
+                    {...mobileSelectOpenProps('model')}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, model: e.target.value }))}
+                  >
+                    <AppFormMenuItem value="">
+                      {formData.make ? t('vehicleForm.selectModel') : t('vehicleForm.selectMakeFirst')}
+                    </AppFormMenuItem>
+                    {filteredModels.map((model) => (
+                      <AppFormMenuItem key={model} value={model}>
+                        {model}
+                      </AppFormMenuItem>
+                    ))}
+                  </AppFormSelect>
+                  <AppFormSelect
+                    id="vehicle-color"
+                    name="color"
+                    label={t('vehicleForm.color')}
+                    value={formData.color}
+                    {...mobileSelectOpenProps('color')}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, color: e.target.value }))}
+                  >
+                  <AppFormMenuItem value="">{t('vehicleForm.selectColor')}</AppFormMenuItem>
+                  {carColors.map((color) => (
+                    <AppFormMenuItem key={color.name} value={color.name}>
+                      {translateColorName(t, color.name)}
+                    </AppFormMenuItem>
+                  ))}
+                </AppFormSelect>
+                </div>
+              </AppFormStack>
+          ) : null}
+          {!isMobile ? (
           <div className="relative" ref={licensePlateRef}>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className={desktopLabelClassName}>
               <Tag className="mr-2 inline" size={16} />
               {t('vehicleForm.licensePlate')}
             </label>
@@ -571,27 +788,23 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               name="licensePlate"
               value={formData.licensePlate}
               onChange={handleChange}
-              className={
-                isMobile
-                  ? `${mobileFieldClass} font-mono uppercase tracking-wide placeholder:normal-case`
-                  : 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
-              }
+              className={desktopInputClass}
+              data-testid="app-form-field"
               placeholder={t('vehicleForm.licensePlatePlaceholder')}
-              {...(isMobile ? mobilePlateInputProps : {})}
               required
             />
             {suggestions.length > 0 && (
-              <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-48 overflow-y-auto">
+              <div className={desktopSuggestionPanelClassName}>
                 {suggestions.map((vehicle, index) => (
                   <div
                     key={index}
-                    className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                    className={desktopDropdownItemClassName}
                     onClick={() => handleSuggestionClick(vehicle)}
                   >
-                    <div className="font-medium text-gray-900 dark:text-gray-100">
+                    <div className="font-medium text-primary">
                       {formatLicensePlate(vehicle.licensePlate)}
                     </div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                    <div className="text-sm text-secondary">
                       {vehicle.contact} - {vehicle.make} {vehicle.model} (
                       {translateColorName(t, vehicle.color)})
                     </div>
@@ -600,9 +813,10 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               </div>
             )}
           </div>
-
+          ) : null}
+          {!isMobile ? (
           <div className="relative" ref={contactRef}>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label className={desktopLabelClassName}>
               <User className="mr-2 inline" size={16} />
               {t('vehicleForm.contact')}
             </label>
@@ -611,22 +825,23 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               name="contact"
               value={formData.contact}
               onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={desktopInputClass}
+              data-testid="app-form-field"
               placeholder={t('vehicleForm.contactPlaceholder')}
             />
             {contactSuggestions.length > 0 && (
-              <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-48 overflow-y-auto">
+              <div className={desktopSuggestionPanelClassName}>
                 {contactSuggestions.map((vehicle, index) => (
                   <div
                     key={index}
-                    className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                    className={desktopDropdownItemClassName}
                     onClick={() => handleSuggestionClick(vehicle)}
                   >
-                    <div className="font-medium text-gray-900 dark:text-gray-100">{vehicle.contact}</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                    <div className="font-medium text-primary">{vehicle.contact}</div>
+                    <div className="text-sm text-secondary">
                       {vehicle.phoneNumber} - {formatLicensePlate(vehicle.licensePlate)}
                     </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-500">
+                    <div className="text-xs text-secondary">
                       {vehicle.make} {vehicle.model} ({translateColorName(t, vehicle.color)})
                     </div>
                   </div>
@@ -634,9 +849,10 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               </div>
             )}
           </div>
-          
+          ) : null}
+          {!isMobile ? (
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label className={desktopLabelClassName}>
               <Phone className="mr-2 inline" size={16} />
               {t('vehicleForm.phoneNumber')}
             </label>
@@ -645,32 +861,28 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               name="phoneNumber"
               value={formData.phoneNumber}
               onChange={handleChange}
-              className={
-                isMobile
-                  ? `${mobileFieldClass} ${phoneError ? 'ring-2 ring-danger' : ''}`
-                  : `w-full px-3 py-2 border rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 ${
-                      phoneError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'
-                    }`
-              }
-              {...(isMobile ? mobileTelInputProps : {})}
+              className={`${desktopInputClass} ${phoneError ? desktopFieldErrorClassName : ''}`}
+              data-testid="app-form-field"
               placeholder={t('vehicleForm.phonePlaceholder')}
             />
             {phoneError && (
-              <p className="mt-1 text-sm text-red-600">{phoneError}</p>
+              <p className="mt-1 text-sm text-danger">{phoneError}</p>
             )}
           </div>
+          ) : null}
 
+          {!isMobile ? (
           <div className="rounded-sm border border-weak bg-secondary p-3">
             <label className="flex cursor-pointer items-start gap-2">
               <input
                 type="checkbox"
                 checked={formData.notifyOnArrival ?? false}
                 onChange={(e) => setFormData((prev) => ({ ...prev, notifyOnArrival: e.target.checked }))}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded-xs border-weak accent-blue-600"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded-xs border-weak accent-[var(--color-text-primary)]"
               />
               <span>
                 <span className="flex items-center text-sm font-medium text-primary">
-                  <BellRing className="mr-1.5 shrink-0 text-accent" size={14} aria-hidden />
+                  <BellRing className="mr-1.5 shrink-0 text-secondary" size={14} aria-hidden />
                   {t('vehicleForm.notifyWelcomeTeam')}
                 </span>
                 <span className="mt-0.5 block text-xs text-secondary">{t('vehicleForm.notifyWelcomeTeamHint')}</span>
@@ -687,46 +899,24 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               />
             )}
           </div>
-          
-          <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          ) : null}
+
+          {!isMobile ? (
+          <div className="grid grid-cols-2 gap-4">
             <div className="relative" ref={makeRef}>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('vehicleForm.make')}</label>
-              {isMobile ? (
-                <select
-                  value={formData.make}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      make: e.target.value,
-                      model: '',
-                    }))
-                  }
-                  className={pickerFieldClass}
-                >
-                  <option value="">{t('vehicleForm.selectManufacturer')}</option>
-                  {carManufacturers.map((make) => (
-                    <option key={make} value={make}>
-                      {make}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-              <div
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                onClick={handleMakeClick}
-              >
+              <label className={desktopLabelClassName}>{t('vehicleForm.make')}</label>
+              <div className={desktopPickerTriggerClassName} onClick={handleMakeClick}>
                 {formData.make || t('vehicleForm.selectManufacturer')}
               </div>
-              )}
-              {!isMobile && showMakeSuggestions && (
-                <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-md border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
-                  <div className="p-2 border-b border-gray-300 dark:border-gray-600">
+              {showMakeSuggestions && (
+                <div className={`${desktopDropdownPanelClassName} left-0 right-0 top-full`}>
+                  <div className="border-b border-weak p-2">
                     <input
                       ref={makeSearchRef}
                       type="text"
                       value={makeSearch}
                       onChange={(e) => setMakeSearch(e.target.value)}
-                      className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className={desktopDropdownSearchClassName}
                       placeholder={t('vehicleForm.searchManufacturer')}
                       autoFocus
                     />
@@ -735,7 +925,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                     {filteredManufacturers.map((make, index) => (
                       <div
                         key={index}
-                        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-gray-900 dark:text-gray-100"
+                        className={desktopDropdownItemClassName}
                         onClick={() => {
                           setFormData(prev => ({ ...prev, make, model: '' }));
                           setShowMakeSuggestions(false);
@@ -751,41 +941,23 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             </div>
 
             <div className="relative" ref={modelRef}>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('vehicleForm.model')}</label>
-              {isMobile ? (
-                <select
-                  value={formData.model}
-                  disabled={!formData.make}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, model: e.target.value }))}
-                  className={pickerFieldClass}
-                >
-                  <option value="">
-                    {formData.make ? t('vehicleForm.selectModel') : t('vehicleForm.selectMakeFirst')}
-                  </option>
-                  {filteredModels.map((model) => (
-                    <option key={model} value={model}>
-                      {model}
-                    </option>
-                  ))}
-                </select>
-              ) : (
+              <label className={desktopLabelClassName}>{t('vehicleForm.model')}</label>
               <div
-                className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md ${formData.make ? 'cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-500'}`}
+                className={formData.make ? desktopPickerTriggerClassName : desktopPickerDisabledClassName}
                 onClick={handleModelClick}
               >
                 {formData.model ||
                   (formData.make ? t('vehicleForm.selectModel') : t('vehicleForm.selectMakeFirst'))}
               </div>
-              )}
-              {!isMobile && showModelSuggestions && formData.make && (
-                <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-md border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
-                  <div className="p-2 border-b border-gray-300 dark:border-gray-600">
+              {showModelSuggestions && formData.make && (
+                <div className={`${desktopDropdownPanelClassName} left-0 right-0 top-full`}>
+                  <div className="border-b border-weak p-2">
                     <input
                       ref={modelSearchRef}
                       type="text"
                       value={modelSearch}
                       onChange={(e) => setModelSearch(e.target.value)}
-                      className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className={desktopDropdownSearchClassName}
                       placeholder={t('vehicleForm.searchModel')}
                       autoFocus
                     />
@@ -794,7 +966,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                     {filteredModels.map((model, index) => (
                       <div
                         key={index}
-                        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-gray-900 dark:text-gray-100"
+                        className={desktopDropdownItemClassName}
                         onClick={() => {
                           setFormData(prev => ({ ...prev, model }));
                           setShowModelSuggestions(false);
@@ -808,53 +980,33 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                 </div>
               )}
             </div>
-            
-            <div className={`relative ${isMobile ? '' : 'col-span-2'}`} ref={colorRef}>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+
+            <div className="relative col-span-2" ref={colorRef}>
+              <label className={desktopLabelClassName}>
                 <Palette className="mr-2 inline" size={16} />
                 {t('vehicleForm.color')}
               </label>
-              {isMobile ? (
-                <select
-                  value={formData.color}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, color: e.target.value }))}
-                  className={pickerFieldClass}
-                >
-                  <option value="">{t('vehicleForm.selectColor')}</option>
-                  {carColors.map((color) => (
-                    <option key={color.name} value={color.name}>
-                      {translateColorName(t, color.name)}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-              <div
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                onClick={handleColorClick}
-              >
-                {formData.color
-                  ? translateColorName(t, formData.color)
-                  : t('vehicleForm.selectColor')}
+              <div className={desktopPickerTriggerClassName} onClick={handleColorClick}>
+                {formData.color ? translateColorName(t, formData.color) : t('vehicleForm.selectColor')}
               </div>
-              )}
-              {!isMobile && showColorSuggestions && (
-                <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-md border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
-                  <div className="p-2 border-b border-gray-300 dark:border-gray-600">
+              {showColorSuggestions && (
+                <div className={`${desktopDropdownPanelClassName} left-0 right-0 top-full`}>
+                  <div className="border-b border-weak p-2">
                     <input
                       ref={colorSearchRef}
                       type="text"
                       value={colorSearch}
                       onChange={(e) => setColorSearch(e.target.value)}
-                      className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className={desktopDropdownSearchClassName}
                       placeholder={t('vehicleForm.searchColor')}
-                      autoFocus={!isMobile}
+                      autoFocus
                     />
                   </div>
                   <div className="max-h-48 overflow-y-auto">
                     {filteredColors.map((color, index) => (
                       <div
                         key={index}
-                        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center text-gray-900 dark:text-gray-100"
+                        className={`${desktopDropdownItemClassName} flex items-center`}
                         onClick={() => {
                           setFormData(prev => ({ ...prev, color: color.name }));
                           setShowColorSuggestions(false);
@@ -862,12 +1014,12 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                         }}
                       >
                         {color.name !== 'Other' && (
-                          <div 
-                            className="w-6 h-6 rounded-full mr-2" 
-                            style={{ 
+                          <div
+                            className="mr-2 h-6 w-6 rounded-full"
+                            style={{
                               backgroundColor: color.hex,
-                              border: color.name === 'White' ? '1px solid #e5e7eb' : 'none'
-                            }} 
+                              border: color.name === 'White' ? '1px solid var(--color-border-weak)' : 'none',
+                            }}
                           />
                         )}
                         {translateColorName(t, color.name)}
@@ -878,6 +1030,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
               )}
             </div>
           </div>
+          ) : null}
         </div>
         
         {/* Reminder Status Message */}

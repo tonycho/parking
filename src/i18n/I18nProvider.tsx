@@ -36,8 +36,29 @@ function applyDocumentLocale(locale: AppLocale): void {
 }
 
 function readStoredLocale(): AppLocale | null {
+  if (typeof localStorage === 'undefined') return null;
   const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
   return isAppLocale(stored) ? stored : null;
+}
+
+/** Synchronous boot locale — applied before React first paint to avoid en→zh flash. */
+function readBootstrapLocale(): AppLocale {
+  return readStoredLocale() ?? 'en';
+}
+
+const bootstrapLocale = readBootstrapLocale();
+applyDocumentLocale(bootstrapLocale);
+
+function applyLocaleIfChanged(
+  setLocaleState: React.Dispatch<React.SetStateAction<AppLocale>>,
+  resolved: AppLocale,
+): void {
+  setLocaleState((current) => {
+    if (current === resolved) return current;
+    applyDocumentLocale(resolved);
+    localStorage.setItem(LOCALE_STORAGE_KEY, resolved);
+    return resolved;
+  });
 }
 
 async function persistLocaleForUser(userId: string, locale: AppLocale): Promise<void> {
@@ -66,8 +87,8 @@ async function loadLocaleFromUser(userId: string): Promise<AppLocale | null> {
 }
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<AppLocale>('en');
-  const [isLocaleReady, setIsLocaleReady] = useState(false);
+  const [locale, setLocaleState] = useState<AppLocale>(bootstrapLocale);
+  const [isLocaleReady, setIsLocaleReady] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
 
   const setLocale = useCallback(
@@ -98,14 +119,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const fromDb = await loadLocaleFromUser(uid);
         if (cancelled) return;
-        const resolved = fromDb ?? readStoredLocale() ?? 'en';
-        setLocaleState(resolved);
-        applyDocumentLocale(resolved);
-        localStorage.setItem(LOCALE_STORAGE_KEY, resolved);
-      } else {
-        const resolved = readStoredLocale() ?? 'en';
-        setLocaleState(resolved);
-        applyDocumentLocale(resolved);
+        const resolved = fromDb ?? readStoredLocale() ?? bootstrapLocale;
+        applyLocaleIfChanged(setLocaleState, resolved);
       }
 
       setIsLocaleReady(true);
@@ -119,17 +134,12 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       const uid = session?.user?.id ?? null;
       setUserId(uid);
       if (!uid) {
-        const resolved = readStoredLocale() ?? 'en';
-        setLocaleState(resolved);
-        applyDocumentLocale(resolved);
         return;
       }
       void (async () => {
         const fromDb = await loadLocaleFromUser(uid);
-        const resolved = fromDb ?? readStoredLocale() ?? 'en';
-        setLocaleState(resolved);
-        applyDocumentLocale(resolved);
-        localStorage.setItem(LOCALE_STORAGE_KEY, resolved);
+        const resolved = fromDb ?? readStoredLocale() ?? bootstrapLocale;
+        applyLocaleIfChanged(setLocaleState, resolved);
       })();
     });
 

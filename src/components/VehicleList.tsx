@@ -1,10 +1,11 @@
 import React from 'react';
 import { Vehicle, ParkingSpot } from '../types';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
-import { CarFront, User, Phone, Tag, Clock } from 'lucide-react';
+import { CarFront, User, Phone, Clock } from 'lucide-react';
 
 import { useI18n } from '../i18n/I18nProvider';
 import { translateColorName } from '../i18n/translateColor';
+import { spotBadgeClassName } from './form/formFieldStyles';
 
 interface VehicleListProps {
   vehicles: Vehicle[];
@@ -20,32 +21,29 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
     return date.toLocaleString(dateLocale);
   };
 
-  // Get spot by spot ID
   const getSpot = (spotId: string): ParkingSpot | undefined => {
-    return spots.find(s => s.id === spotId);
+    return spots.find((s) => s.id === spotId);
   };
 
-  // Get color hex value
   const getColorHex = (colorName: string): string => {
     const colorMap: { [key: string]: string } = {
-      'Black': '#000000',
-      'White': '#FFFFFF',
-      'Silver': '#C0C0C0',
-      'Gray': '#808080',
-      'Red': '#FF0000',
-      'Blue': '#0000FF',
-      'Brown': '#964B00',
-      'Green': '#008000',
-      'Beige': '#F5F5DC',
-      'Gold': '#FFD700',
-      'Orange': '#FFA500',
-      'Yellow': '#FFFF00',
-      'Purple': '#800080'
+      Black: '#000000',
+      White: '#FFFFFF',
+      Silver: '#C0C0C0',
+      Gray: '#808080',
+      Red: '#FF0000',
+      Blue: '#0000FF',
+      Brown: '#964B00',
+      Green: '#008000',
+      Beige: '#F5F5DC',
+      Gold: '#FFD700',
+      Orange: '#FFA500',
+      Yellow: '#FFFF00',
+      Purple: '#800080',
     };
     return colorMap[colorName] || '#808080';
   };
 
-  // Format phone number for display
   const formatPhoneNumber = (phoneNumber: string) => {
     if (!phoneNumber) return '';
     const cleaned = phoneNumber.replace(/\D/g, '');
@@ -56,15 +54,14 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
     return phoneNumber;
   };
 
-  // Sort vehicles by their parking spot's order
   const sortedVehicles = [...vehicles].sort((a, b) => {
     const spotA = getSpot(a.parkingSpotId);
     const spotB = getSpot(b.parkingSpotId);
-    
+
     if (!spotA && !spotB) return 0;
     if (!spotA) return 1;
     if (!spotB) return -1;
-    
+
     return spotA.order - spotB.order;
   });
 
@@ -75,48 +72,50 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
   }
 
   return (
-    <div className="divide-y divide-border-weak">
+    <div className="divide-y divide-border-weak text-primary">
       {sortedVehicles.map((vehicle) => {
         const spot = getSpot(vehicle.parkingSpotId);
         const colorHex = getColorHex(vehicle.color);
         const formattedPhone = formatPhoneNumber(vehicle.phoneNumber);
-        
+
         return (
-          <div 
-            key={vehicle.id} 
-            className="p-4 hover:bg-tertiary transition-colors cursor-pointer"
+          <div
+            key={vehicle.id}
+            className="cursor-pointer p-4 transition-colors hover:bg-hover active:bg-hover"
             onClick={() => onVehicleClick(vehicle.parkingSpotId)}
           >
-            <div className="flex justify-between items-start">
-              <div className="flex items-center">
-                <CarFront className="w-5 h-5 text-blue-500 mr-2" />
-                <div>
-                  <div className="flex items-center">
-                    <p className="font-medium text-gray-900">{vehicle.make} {vehicle.model}</p>
-                    <div 
-                      className="ml-2 w-4 h-4 rounded-full" 
-                      style={{ 
+            <div className="flex min-w-0 items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-center">
+                <CarFront className="mr-2 h-5 w-5 shrink-0 text-secondary" aria-hidden />
+                <div className="min-w-0">
+                  <div className="flex min-w-0 items-center">
+                    <p className="truncate font-medium text-primary">
+                      {vehicle.make} {vehicle.model}
+                    </p>
+                    <div
+                      className="ml-2 h-4 w-4 shrink-0 rounded-full"
+                      style={{
                         backgroundColor: colorHex,
-                        border: vehicle.color === 'White' ? '1px solid #e5e7eb' : 'none'
+                        border: vehicle.color === 'White' ? '1px solid var(--color-border-weak)' : 'none',
                       }}
                       title={translateColorName(t, vehicle.color)}
                     />
                   </div>
-                  <p className="text-sm text-gray-500">{formatLicensePlate(vehicle.licensePlate)}</p>
+                  <p className="text-sm text-secondary">{formatLicensePlate(vehicle.licensePlate)}</p>
                 </div>
               </div>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+              <span className={spotBadgeClassName}>
                 {t('common.spotLabel', { label: spot?.label ?? '' })}
               </span>
             </div>
-            
-            <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-              <div className="flex items-center text-gray-700">
-                <User className="w-4 h-4 mr-1 text-gray-400" />
-                {vehicle.contact}
+
+            <div className="mt-2 grid grid-cols-2 gap-2 text-sm text-secondary">
+              <div className="flex min-w-0 items-center">
+                <User className="mr-1 h-4 w-4 shrink-0 opacity-70" aria-hidden />
+                <span className="truncate">{vehicle.contact}</span>
               </div>
-              <div 
-                className="flex items-center text-gray-700"
+              <div
+                className="flex min-w-0 items-center"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (vehicle.phoneNumber) {
@@ -124,11 +123,11 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
                   }
                 }}
               >
-                <Phone className="w-4 h-4 mr-1 text-gray-400" />
+                <Phone className="mr-1 h-4 w-4 shrink-0 opacity-70" aria-hidden />
                 {vehicle.phoneNumber ? (
-                  <a 
+                  <a
                     href={`tel:${vehicle.phoneNumber}`}
-                    className="text-blue-600 hover:text-blue-800"
+                    className="truncate text-primary underline-offset-2 hover:underline"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {formattedPhone}
@@ -137,8 +136,8 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
                   <span>-</span>
                 )}
               </div>
-              <div className="flex items-center text-gray-700 col-span-2">
-                <Clock className="w-4 h-4 mr-1 text-gray-400" />
+              <div className="col-span-2 flex items-center">
+                <Clock className="mr-1 h-4 w-4 shrink-0 opacity-70" aria-hidden />
                 {formatTime(vehicle.timeParked)}
               </div>
             </div>

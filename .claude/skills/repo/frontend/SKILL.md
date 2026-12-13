@@ -2,21 +2,38 @@
 
 ---
 
-## C3 Look & Feel Guidelines
+## Mandatory UX defaults (read first)
 
-The application uses the **C3 Design System** — a set of CSS custom properties (tokens) exposed via Tailwind utility classes. All new UI must use these tokens instead of hardcoded colors, radii, or spacing values.
+Apply these on **every new screen, form, and button** without waiting for design review. ParkSmart is **Clinical Calm**: neutral surfaces, minimal color noise, one form language.
 
-### Design Token Files
+| Rule | Do | Never |
+| ---- | -- | ----- |
+| **CTAs** | `neutralCtaButtonClassName` / `neutralCtaButtonLargeClassName` (`ps-neutral-cta`) for Save, Register, Record, Close, Cancel | `bg-accent`, `bg-brand-*`, MUI `variant="contained"` `color="primary"`, Konsta filled brand, green/red filled actions (except map/status semantics) |
+| **Segments / tabs / chips** | Konsta `Segmented` + `neutralSegmentedColors` (`ParkingLotTabs.tsx`); filters use chip classes | Konsta `Segmented` defaults without `colors` override (brand/indigo pill) |
+| **Destructive** | `destructiveOutlinedButtonClassName` (`ps-destructive-outlined`) — outline + danger text | Solid `bg-danger` + `text-inverse` on buttons |
+| **Accent / brand** | Focus rings only: `focus:border-accent`, `focus:ring-accent/30`, MUI outlined focus | Accent fills on buttons, tab bar icon capsules, settings CTAs |
+| **Forms** | One column: `AppFormStack` + `AppFormTextField` / `AppFormSelect` (mobile + login); `desktopFieldClassName` where native inputs remain | Split Konsta lists, mixed field styles per breakpoint, 2-column mobile forms |
+| **Settings / admin** | Neutral cards, chips, outlined actions; color only for status dots / validation | Rainbow chips, accent toolbars, filled primary rows |
+| **Konsta + Tailwind collision** | Button/chip classes use **`ps-neutral-cta`** or `border-[var(--color-border-weak)]` + semantic vars — Konsta maps TW `primary` to **brand indigo** | Bare `bg-primary` / `text-primary` on `<button>` without `ps-*` or semantic `!important` utilities |
 
-| File                                 | Purpose                                                                                                   |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `src/c3ui/c3FoundationTokens.css`    | Primitive palette: gray-05→100, blue, green, red, yellow, decorative colors, shadows, spacing, typography |
-| `src/c3ui/c3SemanticTokensLight.css` | Light-mode semantic tokens (mapped to `:root`)                                                            |
-| `src/c3ui/c3SemanticTokensDark.css`  | Dark-mode semantic tokens (mapped to `.dark`)                                                             |
-| `src/tailwind/c3TailwindTheme.css`   | Tailwind v4 `@theme` block — maps all C3 tokens to Tailwind utility class names (not imported in v3 builds) |
-| `src/tailwind/c3CustomUtilities.css` | Tailwind v4 `@utility` definitions (not imported in v3 builds)                                            |
-| `src/c3ui/c3RootSemanticMapping.css` | v3 bridge: same mappings as `@theme`, declared on `:root` so PostCSS accepts them                          |
-| `src/c3ui/c3UtilitiesV3.css`         | v3 `@layer` utilities + base form styles, generated from the v4 custom utilities pattern                   |
+**Definition of done for UI work:** neutral default actions, one form stack, Playwright UI gate green, no accent-filled buttons in grep audit.
+
+---
+
+## Mobile UI (Konsta + Tailwind 4)
+
+The app is **mobile-first** with **Konsta UI v5 (Material theme)** for shell (tab bar, navbars, sheets), **MUI (`@mui/material`) outlined fields** for forms/login, **Tailwind CSS v4**, and **React 19**. Tab roots use `KonstaTabScreen`; task routes use `KonstaTaskNavbar`; shell nav is `KonstaMobileTabbar`. Typography: **Roboto**.
+
+**Brand palette (slate + indigo, neutral-first):** surfaces **`#F8FAFC`**, text **`#0F172A`**, focus accent **`#4F46E5`** (rings/outline focus only). **`--color-brand-primary`** maps to focus — not filled buttons.
+
+**No accent-filled primary buttons:** Save/default CTAs use `neutralCtaButtonClassName` / `ps-neutral-cta`. Destructive = `destructiveOutlinedButtonClassName`. Selected chips = `chipSelectedClassName`. Tab bar active = semibold text, transparent icon bg. Never `bg-accent`, `k-color-brand-primary`, or MUI `contained` accent on actions.
+
+### Styling entrypoints
+
+| File | Purpose |
+| ---- | ------- |
+| `src/index.css` | `@import 'tailwindcss'`, Konsta theme, `@theme` brand colors |
+| `src/styles/semantic-utilities.css` | Legacy-friendly classes (`bg-primary`, `border-weak`, `text-secondary`, …) for existing pages |
 
 **Reference implementation (Tailwind v4, full pipeline):** `c3genesis` — `repo/genesis/ui/react/src/globals.css` (imports, `@custom-variant dark`, scrollbar/button defaults, mobile type scale). On this machine that tree often lives at `/Users/tonycho/C3/c3genesis`.
 
@@ -68,7 +85,7 @@ The **standard card** in this app is:
 <div className="bg-primary border border-weak rounded-sm p-4">{/* content */}</div>
 ```
 
-- **Always** use `rounded-sm` for C3 surfaces — avoid `rounded-lg` on cards. In this repo, `tailwind.config.js` maps **`rounded-md` to the same `--radius-sm` token** as `rounded-sm`, so older `rounded-md` controls still match C3 corner radius.
+- Prefer `rounded-sm` on desktop cards; Material mobile lists/search use Konsta/M3 patterns (`rounded-full` search bars, etc.).
 - **Card outlines:** prefer **`border-gray-100`** (core gray-20) for a light edge on white cards; reserve **`border-weak`** for stronger separation (still semantic, not raw hex).
 - **Never** use inline `style={{ backgroundColor: ... }}` for card backgrounds — use token classes
 
@@ -204,24 +221,9 @@ This applies to every interactive element: buttons, `<input>`, `<select>`, `<tex
 
 Valid fill classes: `bg-accent`, `bg-success`, `bg-warning`, `bg-danger`
 
-### Segmented Period / Tab Controls
+### Segmented controls
 
-Use `SlidingSegmentedControl` instead of raw `<select>` for short option sets (≤6 items):
-
-```tsx
-import {
-  SlidingSegmentedControl,
-  SlidingSegmentedControlOption,
-} from '../../components/SlidingSegmentedControl/SlidingSegmentedControl';
-
-const OPTIONS: SlidingSegmentedControlOption<string>[] = [
-  { value: '7d', label: '7 days' },
-  { value: '30d', label: '30 days' },
-  { value: '90d', label: '90 days' },
-];
-
-<SlidingSegmentedControl options={OPTIONS} value={period} onChange={setPeriod} />;
-```
+Use Konsta **`Segmented` + `SegmentedButton`** with **`neutralSegmentedColors`** from `ParkingLotTabs.tsx` (neutral highlight surface, not brand fill). Add `.parksmart-lot-segmented` CSS if needed for active label weight/color.
 
 For longer lists, use the native `<select>` with C3 styling:
 
@@ -229,15 +231,29 @@ For longer lists, use the native `<select>` with C3 styling:
 <select className="h-[28px] pl-3 pr-8 text-sm border border-weak rounded-xs bg-primary text-primary focus:outline-none focus:border-accent cursor-pointer">
 ```
 
+### Forms (MUI outlined + single column)
+
+**Mobile task forms and login** use **one** `AppFormStack` per form — no split Konsta lists or arbitrary 2-field groupings.
+
+| Piece | Rule |
+| ----- | ---- |
+| Wrapper | `AppFormStack` from `components/mui/AppForm.tsx` |
+| Text | `AppFormTextField` (outlined, `data-testid="app-form-field"`) |
+| Select | `AppFormSelect` + `AppFormMenuItem` |
+| Theme | `MuiAppProvider` in `main.tsx` |
+| Desktop / modals | `desktopFieldClassName` from `components/form/formFieldStyles.ts` where native inputs remain |
+| Legacy | `KonstaMobileFormList` deprecated for new work |
+
+**Filters & toggles:** `chipSelectedClassName` / `chipUnselectedClassName` in `formFieldStyles.ts`.
+
 ### Buttons
 
 | Variant              | Classes                                                                                                     |
 | -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Primary (filled)     | `px-4 py-2 text-sm font-medium text-inverse bg-accent rounded-xs hover:opacity-80 transition-opacity`       |
-| Small primary        | `px-3 py-1.5 text-xs font-medium text-inverse bg-accent rounded-xs hover:opacity-80 transition-opacity`     |
-| Secondary (outlined) | `px-4 py-2 text-sm font-medium text-primary border border-weak rounded-xs hover:bg-hover transition-colors` |
-| Danger               | `px-4 py-2 text-sm font-medium text-inverse bg-danger rounded-xs hover:opacity-80 transition-opacity`       |
-| Ghost / link         | `text-xs font-medium text-accent hover:text-accent-hover`                                                   |
+| Primary (save/default) | `neutralCtaButtonClassName` / `neutralCtaButtonLargeClassName` (`ps-neutral-cta`) — never `bg-accent` |
+| Secondary (outlined) | `desktopSecondaryButtonClassName` (`ps-neutral-cta`)                                                        |
+| Danger (confirm)     | `destructiveOutlinedButtonClassName` (`ps-destructive-outlined`) — never solid danger fill on buttons       |
+| Ghost / link         | `text-secondary` + `hover:text-primary` (toolbar); not brand-filled links                                   |
 | Icon button          | `p-1.5 rounded-xs text-secondary hover:bg-hover hover:text-primary transition-colors`                       |
 
 - Border radius: always `rounded-xs` on buttons (not `rounded-md`, `rounded-lg`)
@@ -267,7 +283,7 @@ Using `Modal` gives you for free: Esc key dismiss, backdrop click dismiss, `Focu
 
 ```tsx
 <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-weak">
-  <SlidingSegmentedControl ... />
+  <Segmented>...</Segmented>
   <SearchableMultiSelect ... />
   <SearchableMultiSelect ... />
 </div>
@@ -384,7 +400,8 @@ Never use a full-page centered spinner. Use inline `animate-pulse` placeholders:
 | `StatCard`                           | `components/StatCard/`                           | Metric / KPI cards                                                  |
 | `Modal`                              | `components/Modal/`                              | All dialogs — gets Esc, backdrop click, FocusTrap, consistent title |
 | `AppCard`                            | `components/Card/`                               | Entity card with thumbnail                                          |
-| `SlidingSegmentedControl`            | `components/SlidingSegmentedControl/`            | Tab/option pickers (≤6 items)                                       |
+| `KonstaTabScreen`, `KonstaMobileTabbar` | `components/konsta/`                          | Tab-root chrome and bottom navigation                               |
+| `ParkingLotTabs`                       | `components/ParkingLotTabs.tsx`                  | Konsta Segmented lot switcher (neutral `colors` override)             |
 | `SearchableMultiSelect`              | `components/SearchableMultiSelect/`              | Multi-select filter dropdowns                                       |
 | `SearchableSelect`                   | `components/SearchableSelect/`                   | Single-select filter dropdowns                                      |
 | `SearchInput`                        | `components/SearchInput/`                        | Text search input                                                   |

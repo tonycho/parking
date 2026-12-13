@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { Violation } from '../types';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
+import { isUuid } from '../lib/isUuid';
 
 interface ViolationInsert {
   licensePlate: string;
@@ -19,60 +20,117 @@ interface ViolationWithCount extends Violation {
   violationCount?: number;
 }
 
-export function useViolations(parkingLotId: string | null) {
-  const [violations, setViolations] = useState<Violation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+/** Shared across tab pages — avoids refetch flash on Map ↔ Vehicles ↔ Violations. */
+const violationsByLot = new Map<string, Violation[]>();
 
-  const fetchViolations = async () => {
-    if (!parkingLotId) {
+export function clearViolationsCache(): void {
+  violationsByLot.clear();
+}
+
+export function useViolations(parkingLotId: string | null) {
+  const cached =
+    parkingLotId && isUuid(parkingLotId) ? violationsByLot.get(parkingLotId) : undefined;
+
+  const [violations, setViolations] = useState<Violation[]>(cached ?? []);
+  const [loading, setLoading] = useState(() => Boolean(parkingLotId && isUuid(parkingLotId) && !cached));
+  const [error, setError] = useState<string | null>(null);
+  const fetchGenerationRef = useRef(0);
+
+  useEffect(() => {
+    if (!parkingLotId || !isUuid(parkingLotId)) {
       setViolations([]);
       setLoading(false);
       return;
     }
 
-    try {
-      setLoading(true);
-      const { data, error: fetchError } = await supabase
-        .from('violations')
-        .select('*')
-        .eq('parking_lot_id', parkingLotId)
-        .order('violation_time', { ascending: false });
-
-      if (fetchError) throw fetchError;
-
-      const formattedViolations: Violation[] = (data || []).map(v => ({
-        id: v.id,
-        licensePlate: formatLicensePlate(v.license_plate),
-        make: v.make,
-        model: v.model,
-        color: v.color,
-        contact: v.contact,
-        phoneNumber: v.phone_number,
-        violationTime: v.violation_time,
-        notes: v.notes,
-        parkingLotId: v.parking_lot_id,
-        recordedBy: v.recorded_by,
-        createdAt: v.created_at,
-      }));
-
-      setViolations(formattedViolations);
-      setError(null);
-    } catch (err) {
-      console.error('Error fetching violations:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch violations');
-    } finally {
+    const hit = violationsByLot.get(parkingLotId);
+    if (hit) {
+      setViolations(hit);
       setLoading(false);
+      return;
     }
-  };
 
-  useEffect(() => {
-    fetchViolations();
+    const generation = ++fetchGenerationRef.current;
+
+    const fetchViolations = async () => {
+      try {
+        setLoading(true);
+        const { data, error: fetchError } = await supabase
+          .from('violations')
+          .select('*')
+          .eq('parking_lot_id', parkingLotId)
+          .order('violation_time', { ascending: false });
+
+        if (fetchError) throw fetchError;
+
+        const formattedViolations: Violation[] = (data || []).map((v) => ({
+          id: v.id,
+          licensePlate: formatLicensePlate(v.license_plate),
+          make: v.make,
+          model: v.model,
+          color: v.color,
+          contact: v.contact,
+          phoneNumber: v.phone_number,
+          violationTime: v.violation_time,
+          notes: v.notes,
+          parkingLotId: v.parking_lot_id,
+          recordedBy: v.recorded_by,
+          createdAt: v.created_at,
+        }));
+
+        if (generation !== fetchGenerationRef.current) return;
+
+        violationsByLot.set(parkingLotId, formattedViolations);
+        setViolations(formattedViolations);
+        setError(null);
+      } catch (err) {
+        if (generation !== fetchGenerationRef.current) return;
+        console.error('Error fetching violations:', err);
+        setError(err instanceof Error ? err.message : 'Failed to fetch violations');
+      } finally {
+        if (generation === fetchGenerationRef.current) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchViolations();
   }, [parkingLotId]);
+
+  const refetchForLot = async (lotId: string) => {
+    const { data, error: fetchError } = await supabase
+      .from('violations')
+      .select('*')
+      .eq('parking_lot_id', lotId)
+      .order('violation_time', { ascending: false });
+
+    if (fetchError) throw fetchError;
+
+    const formattedViolations: Violation[] = (data || []).map((v) => ({
+      id: v.id,
+      licensePlate: formatLicensePlate(v.license_plate),
+      make: v.make,
+      model: v.model,
+      color: v.color,
+      contact: v.contact,
+      phoneNumber: v.phone_number,
+      violationTime: v.violation_time,
+      notes: v.notes,
+      parkingLotId: v.parking_lot_id,
+      recordedBy: v.recorded_by,
+      createdAt: v.created_at,
+    }));
+
+    violationsByLot.set(lotId, formattedViolations);
+    setViolations(formattedViolations);
+    setError(null);
+  };
 
   const recordViolation = async (violationData: ViolationInsert): Promise<Violation | null> => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated');
 
       const { data, error: insertError } = await supabase
@@ -109,7 +167,13 @@ export function useViolations(parkingLotId: string | null) {
         createdAt: data.created_at,
       };
 
-      setViolations(prev => [newViolation, ...prev]);
+      setViolations((prev) => {
+        const next = [newViolation, ...prev];
+        if (parkingLotId && isUuid(parkingLotId)) {
+          violationsByLot.set(parkingLotId, next);
+        }
+        return next;
+      });
       return newViolation;
     } catch (err) {
       console.error('Error recording violation:', err);
@@ -131,7 +195,7 @@ export function useViolations(parkingLotId: string | null) {
 
       if (fetchError) throw fetchError;
 
-      return (data || []).map(v => ({
+      return (data || []).map((v) => ({
         id: v.id,
         licensePlate: formatLicensePlate(v.license_plate),
         make: v.make,
@@ -171,19 +235,35 @@ export function useViolations(parkingLotId: string | null) {
 
   const deleteViolation = async (id: string): Promise<boolean> => {
     try {
-      const { error: deleteError } = await supabase
-        .from('violations')
-        .delete()
-        .eq('id', id);
+      const { error: deleteError } = await supabase.from('violations').delete().eq('id', id);
 
       if (deleteError) throw deleteError;
 
-      setViolations(prev => prev.filter(v => v.id !== id));
+      setViolations((prev) => {
+        const next = prev.filter((v) => v.id !== id);
+        if (parkingLotId && isUuid(parkingLotId)) {
+          violationsByLot.set(parkingLotId, next);
+        }
+        return next;
+      });
       return true;
     } catch (err) {
       console.error('Error deleting violation:', err);
       setError(err instanceof Error ? err.message : 'Failed to delete violation');
       return false;
+    }
+  };
+
+  const refreshViolations = async () => {
+    if (!parkingLotId || !isUuid(parkingLotId)) return;
+    try {
+      setLoading(true);
+      await refetchForLot(parkingLotId);
+    } catch (err) {
+      console.error('Error fetching violations:', err);
+      setError(err instanceof Error ? err.message : 'Failed to fetch violations');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -195,6 +275,6 @@ export function useViolations(parkingLotId: string | null) {
     getViolationsByLicensePlate,
     getViolationCount,
     deleteViolation,
-    refreshViolations: fetchViolations,
+    refreshViolations,
   };
 }

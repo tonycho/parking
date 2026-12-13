@@ -1,9 +1,10 @@
-/** Horizontal + vertical inset for full-screen mobile forms below {@link MobileNavBar}. */
+import { desktopFieldClassName } from '../form/formFieldStyles';
+
+/** Horizontal + vertical inset for full-screen mobile task forms below the Konsta navbar. */
 export const mobileFormPaddingClassName = 'px-4 pt-4 pb-4';
 
-/** Shared mobile form field styling (16px+, C3 tokens, iOS zoom-safe). */
-export const mobileFieldClassName =
-  'w-full min-h-11 rounded-sm border border-weak bg-tertiary px-3 text-base text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent';
+/** Native `<select>` / fallback fields when not using Konsta {@link ListInput}. */
+export const mobileFieldClassName = `${desktopFieldClassName} text-base py-2.5`;
 
 export const mobilePlateInputProps = {
   inputMode: 'text' as const,

@@ -2,7 +2,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import VehicleForm from '../../components/VehicleForm';
-import { MobileNavBar } from '../../components/mobile/MobileNavBar';
+import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
+import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { useParking } from '../../hooks/useParking';
 import { useI18n } from '../../i18n/I18nProvider';
 
@@ -22,8 +23,8 @@ export function VehicleNewPage() {
   const { knownVehicles, updateVehicle } = useParking();
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileNavBar title={t('vehiclesPage.addVehicle')} onBack={() => navigate(-1)} />
+    <KonstaTaskPage>
+      <KonstaTaskNavbar title={t('vehiclesPage.addVehicle')} onBack={() => navigate(-1)} />
       <VehicleForm
           variant="mobile"
           showChrome={false}
@@ -36,6 +37,6 @@ export function VehicleNewPage() {
             navigate('/vehicles', { replace: true });
           }}
         />
-    </div>
+    </KonstaTaskPage>
   );
 }

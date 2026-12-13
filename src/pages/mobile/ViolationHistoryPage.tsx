@@ -3,7 +3,8 @@ import { Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { MobileListRow, MobileListSection } from '../../components/mobile/MobileGroupedList';
-import { MobileNavBar } from '../../components/mobile/MobileNavBar';
+import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
+import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { useParking } from '../../hooks/useParking';
 import { useViolations } from '../../hooks/useViolations';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -45,11 +46,8 @@ export function ViolationHistoryPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileNavBar
-        title={t('violationsPage.historyTitle')}
-        onBack={() => navigate(-1)}
-      />
+    <KonstaTaskPage>
+      <KonstaTaskNavbar title={t('violationsPage.historyTitle')} onBack={() => navigate(-1)} />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0 py-4">
         <p className="mb-4 px-4 text-sm text-secondary">
           {t('violationsPage.historyPlate', { plate: plateLabel })}
@@ -105,6 +103,6 @@ export function ViolationHistoryPage() {
           ))}
         </MobileListSection>
       </div>
-    </div>
+    </KonstaTaskPage>
   );
 }

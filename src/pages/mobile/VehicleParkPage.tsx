@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { ParkingSpotPicker } from '../../components/ParkingSpotPicker';
-import { MobileNavBar } from '../../components/mobile/MobileNavBar';
+import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
+import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { formatLicensePlate } from '../../lib/formatLicensePlate';
 import { useParking } from '../../hooks/useParking';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -32,7 +33,7 @@ export function VehicleParkPage() {
         <p className="text-sm">{t('vehiclesPage.notFound')}</p>
         <button
           type="button"
-          className="mt-4 min-h-11 rounded-sm bg-accent px-4 text-inverse"
+          className="mt-4 min-h-11 rounded-xs border border-weak bg-primary px-4 font-medium text-primary hover:bg-hover"
           onClick={() => navigate('/vehicles')}
         >
           {t('nav.vehicles')}
@@ -54,8 +55,8 @@ export function VehicleParkPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileNavBar title={t('vehiclesPage.selectSpotTitle')} onBack={() => navigate(-1)} />
+    <KonstaTaskPage>
+      <KonstaTaskNavbar title={t('vehiclesPage.selectSpotTitle')} onBack={() => navigate(-1)} />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
         <p className="mb-4 text-sm text-secondary">
           {t('vehiclesPage.selectSpotVehicle', {
@@ -64,13 +65,15 @@ export function VehicleParkPage() {
             plate: formatLicensePlate(vehicle.licensePlate),
           })}
         </p>
-        <ParkingSpotPicker
-          spots={spots}
-          selectedLicensePlate={vehicle.licensePlate}
-          getVehicleBySpotId={getVehicleBySpotId}
-          onSelectSpot={(id) => void handleSelect(id)}
-        />
+        <div className="rounded-sm border border-weak bg-primary p-3">
+          <ParkingSpotPicker
+            spots={spots}
+            selectedLicensePlate={vehicle.licensePlate}
+            getVehicleBySpotId={getVehicleBySpotId}
+            onSelectSpot={(id) => void handleSelect(id)}
+          />
+        </div>
       </div>
-    </div>
+    </KonstaTaskPage>
   );
 }

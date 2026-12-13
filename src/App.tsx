@@ -5,13 +5,13 @@ import { RouteFallback } from './components/RouteFallback';
 import { AuthenticatedLayout } from './layouts/AuthenticatedLayout';
 import { useI18n } from './i18n/I18nProvider';
 import { useParking } from './hooks/useParking';
+import Dashboard from './pages/Dashboard';
+import Vehicles from './pages/Vehicles';
+import Violations from './pages/Violations';
+import NotificationSettings from './pages/NotificationSettings';
+import Users from './pages/Users';
 
-const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Login = lazy(() => import('./pages/Login'));
-const Vehicles = lazy(() => import('./pages/Vehicles'));
-const Violations = lazy(() => import('./pages/Violations'));
-const NotificationSettings = lazy(() => import('./pages/NotificationSettings'));
-const Users = lazy(() => import('./pages/Users'));
 
 const SpotVehiclePage = lazy(() =>
   import('./pages/mobile/SpotVehiclePage').then((m) => ({ default: m.SpotVehiclePage })),
@@ -56,25 +56,23 @@ function App() {
   }
 
   return (
-    <Suspense fallback={<RouteFallback />}>
-      <Routes>
-        <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route element={<AuthenticatedLayout />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/vehicles" element={<Vehicles />} />
-          <Route path="/violations" element={<Violations />} />
-          <Route path="/violations/new" element={<ViolationNewPage />} />
-          <Route path="/violations/history/:licensePlate" element={<ViolationHistoryPage />} />
-          <Route path="/vehicles/new" element={<VehicleNewPage />} />
-          <Route path="/vehicles/edit/:licensePlate" element={<VehicleEditPage />} />
-          <Route path="/vehicles/park/:licensePlate" element={<VehicleParkPage />} />
-          <Route path="/spot/:spotId" element={<SpotVehiclePage />} />
-          <Route path="/settings/notifications" element={<NotificationSettings />} />
-          <Route path="/users" element={<Users />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+    <Routes>
+      <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route element={<AuthenticatedLayout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/vehicles" element={<Vehicles />} />
+        <Route path="/violations" element={<Violations />} />
+        <Route path="/violations/new" element={<ViolationNewPage />} />
+        <Route path="/violations/history/:licensePlate" element={<ViolationHistoryPage />} />
+        <Route path="/vehicles/new" element={<VehicleNewPage />} />
+        <Route path="/vehicles/edit/:licensePlate" element={<VehicleEditPage />} />
+        <Route path="/vehicles/park/:licensePlate" element={<VehicleParkPage />} />
+        <Route path="/spot/:spotId" element={<SpotVehiclePage />} />
+        <Route path="/settings/notifications" element={<NotificationSettings />} />
+        <Route path="/users" element={<Users />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

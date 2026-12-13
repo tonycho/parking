@@ -1,11 +1,10 @@
-import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 
 // https://vitejs.dev/config/
-// Proxy /api to the local API server so the root `api/` folder is not served as ESM to the browser.
-// Run: `npm run dev:api` (default http://127.0.0.1:3000) or `npx vercel dev` on that port, alongside `npm run dev`.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
     proxy: {
       '/api': {

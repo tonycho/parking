@@ -12,6 +12,10 @@ import { ParkingSpot as ParkingSpotType } from '../types';
 
 const MIN_TOUCH_PX = 44;
 
+/** Neutral map chrome — explicit CSS vars (Konsta/TW `primary` is brand-colored). */
+const mapZoomButtonClassName =
+  'flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--color-border-weak)] bg-[var(--color-primary-bg)] p-2 text-[var(--color-text-secondary)] shadow-sm hover:bg-[var(--color-tertiary)] hover:text-[var(--color-text-primary)] active:opacity-90';
+
 interface ParkingMapProps {
   spots: ParkingSpotType[];
   onSpotClick: (spot: ParkingSpotType) => void;
@@ -228,7 +232,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={zoomIn}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-xs border border-weak bg-primary/95 text-primary shadow-sm backdrop-blur-sm"
+              className={mapZoomButtonClassName}
               aria-label={t('dashboard.mapZoomIn')}
             >
               <Plus className="h-5 w-5" aria-hidden />
@@ -237,7 +241,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={zoomOut}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-xs border border-weak bg-primary/95 text-primary shadow-sm backdrop-blur-sm"
+              className={mapZoomButtonClassName}
               aria-label={t('dashboard.mapZoomOut')}
             >
               <Minus className="h-5 w-5" aria-hidden />
@@ -246,7 +250,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={reset}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-xs border border-weak bg-primary/95 text-primary shadow-sm backdrop-blur-sm"
+              className={mapZoomButtonClassName}
               aria-label={t('dashboard.mapZoomReset')}
             >
               <RotateCcw className="h-4 w-4" aria-hidden />

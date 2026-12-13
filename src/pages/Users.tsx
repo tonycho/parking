@@ -1,11 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { HeartHandshake, Loader2, MessageSquare, Pencil, Phone, X } from 'lucide-react';
-import {
-  PageHeader,
-  pageBodyScrollClassName,
-  pageBodyScrollInnerClassName,
-} from '../components/PageHeader/PageHeader';
-import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import { pageBodyScrollInnerClassName } from '../components/PageHeader/PageHeader';
+import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
 import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
 import { MobileSortSheet } from '../components/mobile/MobileSortSheet';
@@ -26,6 +22,11 @@ import {
 } from '../lib/formatCardDateTime';
 import { useI18n } from '../i18n/I18nProvider';
 import { AppUser } from '../types';
+import {
+  desktopCompactSelectClassName,
+  desktopFieldClassName,
+  neutralCtaButtonClassName,
+} from '../components/form/formFieldStyles';
 
 type ArrivalAlertLog = {
   id: string;
@@ -53,8 +54,7 @@ function mapUserRow(row: Record<string, unknown>): AppUser {
   };
 }
 
-const selectClass =
-  'h-[28px] pl-3 pr-8 text-sm border border-weak rounded-xs bg-primary text-primary focus:outline-none focus:border-accent cursor-pointer disabled:opacity-50';
+const selectClass = desktopCompactSelectClassName;
 
 function formatPhone(digits: string | null): string {
   if (!digits) return '-';
@@ -268,25 +268,26 @@ function Users() {
     userSortOptions.find((o) => o.key === sort.key)?.label ?? t('common.sortBy');
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileLargeTitle title={t('usersPage.title')} subtitle={t('usersPage.subtitle')} />
-      <PageHeader className="hidden lg:block" title={t('usersPage.title')} subtitle={t('usersPage.subtitle')} />
-
-      <div className={pageBodyScrollClassName}>
-        <div className={pageBodyScrollInnerClassName}>
-        <MobileListToolbar
-          searchValue={searchQuery}
-          onSearchChange={setSearchQuery}
-          searchPlaceholder={t('usersPage.searchPlaceholder')}
-          sortLabel={userSortLabel}
-          onSortPress={() => setSortSheetOpen(true)}
-        />
-
+    <>
+      <KonstaTabScreen
+        title={t('usersPage.title')}
+        subtitle={t('usersPage.subtitle')}
+        toolbar={
+          <MobileListToolbar
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder={t('usersPage.searchPlaceholder')}
+            sortLabel={userSortLabel}
+            onSortPress={() => setSortSheetOpen(true)}
+          />
+        }
+      >
+        <div className={`${pageBodyScrollInnerClassName} !pt-1 max-lg:!px-0 max-lg:!pb-4`}>
         {loadError && (
           <div className="mb-4 rounded-sm border border-weak bg-danger-weak p-3 text-sm text-danger">{loadError}</div>
         )}
 
-        <div className="overflow-hidden rounded-sm border border-weak bg-primary lg:border lg:bg-primary max-lg:border-0 max-lg:bg-transparent">
+        <div className="overflow-hidden lg:rounded-sm lg:border lg:border-weak lg:bg-primary">
           {loading ? (
             <div className="space-y-2 p-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -493,7 +494,7 @@ function Users() {
           )}
         </MobileCollapsibleSection>
         </div>
-      </div>
+      </KonstaTabScreen>
 
       {editingUser && (
         <EditUserModal
@@ -519,7 +520,7 @@ function Users() {
         direction={sort.direction}
         onChange={(key, direction) => setSort({ key, direction })}
       />
-    </div>
+    </>
   );
 }
 
@@ -576,8 +577,7 @@ function EditUserModal({
     }
   };
 
-  const inputClass =
-    'w-full min-h-11 rounded-sm border border-weak bg-tertiary px-3 py-2 text-base text-primary placeholder:text-secondary focus:border-accent focus:outline-none';
+  const inputClass = `${desktopFieldClassName} text-base`;
 
   const isBusy = busyUserId === user.id;
   const status = rowStatus?.userId === user.id ? rowStatus : null;
@@ -652,8 +652,8 @@ function EditUserModal({
         <button
           type="submit"
           disabled={saving || phoneInvalid}
-          className={`inline-flex min-h-11 items-center justify-center font-medium text-inverse bg-accent rounded-xs transition-opacity hover:opacity-80 disabled:opacity-50 ${
-            isPhoneUi ? 'w-full text-base' : 'px-4 py-2 text-sm'
+          className={`inline-flex min-h-11 items-center justify-center ${
+            isPhoneUi ? `w-full text-base ${neutralCtaButtonClassName}` : `px-4 py-2 text-sm ${neutralCtaButtonClassName}`
           }`}
         >
           {saving && <Loader2 className="mr-2 animate-spin" size={16} />}

@@ -2,8 +2,13 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import ViolationRecordForm from '../../components/ViolationRecordForm';
-import { MobileNavBar } from '../../components/mobile/MobileNavBar';
+import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
+import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { MobileStickyFooter } from '../../components/mobile/MobileStickyFooter';
+import {
+  neutralCtaButtonClassName,
+  neutralCtaButtonLargeClassName,
+} from '../../components/form/formFieldStyles';
 import { useParking } from '../../hooks/useParking';
 import { useViolations } from '../../hooks/useViolations';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -32,10 +37,13 @@ export function ViolationNewPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileNavBar title={t('violationForm.title')} onBack={() => navigate(-1)} />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <p className="px-4 pt-4 pb-3 text-sm text-secondary">{t('violationForm.subtitle')}</p>
+    <KonstaTaskPage>
+      <KonstaTaskNavbar
+        title={t('violationForm.title')}
+        subtitle={t('violationForm.subtitle')}
+        onBack={() => navigate(-1)}
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
         <ViolationRecordForm
           variant="mobile"
           formId={FORM_ID}
@@ -51,19 +59,19 @@ export function ViolationNewPage() {
           <button
             type="submit"
             form={FORM_ID}
-            className="min-h-11 w-full rounded-sm bg-red-600 text-base font-semibold text-white active:bg-red-700"
+            className={`w-full ${neutralCtaButtonLargeClassName}`}
           >
             {t('violationForm.record')}
           </button>
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="min-h-11 w-full rounded-sm text-base font-medium text-secondary"
+            className={`w-full ${neutralCtaButtonClassName}`}
           >
             {t('common.cancel')}
           </button>
         </div>
       </MobileStickyFooter>
-    </div>
+    </KonstaTaskPage>
   );
 }

@@ -5,6 +5,26 @@ import { formatLicensePlate } from '../lib/formatLicensePlate';
 import { useI18n } from '../i18n/I18nProvider';
 import { translateColorName } from '../i18n/translateColor';
 import { useSuppressGhostClick } from '../hooks/useSuppressGhostClick';
+import {
+  AppFormMenuItem,
+  AppFormSelect,
+  AppFormStack,
+  AppFormTextField,
+} from './mui/AppForm';
+import { mobileFieldClassName } from './mobile/mobileFormStyles';
+import {
+  desktopDropdownItemClassName,
+  desktopDropdownPanelClassName,
+  desktopDropdownSearchClassName,
+  desktopFieldClassName,
+  desktopLabelClassName,
+  desktopPickerDisabledClassName,
+  desktopPickerTriggerClassName,
+  destructiveOutlinedButtonClassName,
+  desktopSecondaryButtonClassName,
+  desktopSuggestionPanelClassName,
+  neutralCtaButtonLargeClassName,
+} from './form/formFieldStyles';
 
 const carManufacturers = [
   'Acura', 'Audi', 'BMW', 'Chevrolet', 'Chrysler', 'Dodge', 'Ford', 'Honda', 'Hyundai',
@@ -44,8 +64,7 @@ const carColors = [
   'Beige', 'Gold', 'Orange', 'Yellow', 'Purple', 'Other'
 ];
 
-const mobileFieldClass =
-  'w-full min-h-11 rounded-sm border-0 bg-tertiary px-3 text-base text-primary placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-accent';
+const mobileFieldClass = mobileFieldClassName;
 
 interface ViolationRecordFormProps {
   onSubmit: (violationData: {
@@ -74,7 +93,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   showActions = true,
 }) => {
   const { t } = useI18n();
-  const isGhostClick = useSuppressGhostClick();
+  const { isGhostClick } = useSuppressGhostClick();
   const [formData, setFormData] = useState({
     licensePlate: '',
     make: '',
@@ -103,7 +122,9 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   const [filteredModels, setFilteredModels] = useState<string[]>([]);
   const [filteredColors, setFilteredColors] = useState(carColors);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.FormEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
 
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -257,14 +278,12 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
 
   const isFormValid = formData.licensePlate.trim() !== '';
   const isMobile = variant === 'mobile';
-  const fieldClass = isMobile
-    ? mobileFieldClass
-    : 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500';
+  const fieldClass = isMobile ? mobileFieldClass : desktopFieldClassName;
 
   return (
     <div className={isMobile ? 'bg-secondary' : 'bg-primary'}>
       {!isMobile ? (
-        <div className="bg-accent border-b border-weak px-4 py-4 text-inverse">
+        <div className="border-b border-weak bg-primary px-4 py-4 text-primary">
           <h3 className="text-lg font-semibold flex items-center">
             <AlertTriangle className="mr-2 shrink-0" size={20} aria-hidden />
             {t('violationForm.title')}
@@ -275,8 +294,113 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
 
       <form id={formId} onSubmit={handleSubmit} className={isMobile ? 'space-y-5 px-4 pb-4' : 'p-4'}>
         <div className="space-y-4">
+          {isMobile ? (
+            <div className="relative">
+              <AppFormStack>
+                <AppFormTextField
+                  id="violation-license-plate"
+                  name="licensePlate"
+                  label={t('violationForm.licensePlateRequired')}
+                  value={formData.licensePlate}
+                  onChange={handleChange}
+                  placeholder={t('violationForm.licensePlatePlaceholder')}
+                  required
+                  slotProps={{ htmlInput: { style: { textTransform: 'uppercase' } } }}
+                />
+                <AppFormSelect
+                  id="violation-make"
+                  name="make"
+                  label={t('vehicleForm.make')}
+                  value={formData.make}
+                  onChange={(e) => {
+                    const make = e.target.value;
+                    const models = carModels[make] || [];
+                    setAvailableModels(models);
+                    setFilteredModels(models);
+                    setFormData((prev) => ({ ...prev, make, model: '' }));
+                  }}
+                >
+                  <AppFormMenuItem value="">{t('violationForm.selectMake')}</AppFormMenuItem>
+                  {carManufacturers.map((make) => (
+                    <AppFormMenuItem key={make} value={make}>
+                      {make}
+                    </AppFormMenuItem>
+                  ))}
+                </AppFormSelect>
+                <AppFormSelect
+                  id="violation-model"
+                  name="model"
+                  label={t('vehicleForm.model')}
+                  value={formData.model}
+                  disabled={!formData.make}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, model: e.target.value }))}
+                >
+                  <AppFormMenuItem value="">
+                    {formData.make ? t('violationForm.selectModel') : t('violationForm.selectMakeFirst')}
+                  </AppFormMenuItem>
+                  {filteredModels.map((model) => (
+                    <AppFormMenuItem key={model} value={model}>
+                      {model}
+                    </AppFormMenuItem>
+                  ))}
+                </AppFormSelect>
+                <AppFormSelect
+                  id="violation-color"
+                  name="color"
+                  label={t('vehicleForm.color')}
+                  value={formData.color}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, color: e.target.value }))}
+                >
+                  <AppFormMenuItem value="">{t('violationForm.selectColor')}</AppFormMenuItem>
+                  {carColors.map((color) => (
+                    <AppFormMenuItem key={color} value={color}>
+                      {translateColorName(t, color)}
+                    </AppFormMenuItem>
+                  ))}
+                </AppFormSelect>
+                <AppFormTextField
+                  id="violation-notes"
+                  name="notes"
+                  label={t('common.notes')}
+                  value={formData.notes}
+                  onChange={handleChange}
+                  placeholder={t('violationForm.notesPlaceholder')}
+                  multiline
+                  minRows={3}
+                />
+              </AppFormStack>
+              {suggestions.length > 0 ? (
+                <div className={`${desktopSuggestionPanelClassName} mt-1`}>
+                  {suggestions.map((suggestion, index) => (
+                    <div
+                      key={index}
+                      className="cursor-pointer p-2 active:bg-black/5 dark:active:bg-white/10"
+                      onClick={() => handleSuggestionClick(suggestion)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="font-medium text-primary">
+                          {formatLicensePlate(suggestion.licensePlate)}
+                        </div>
+                        <span className="rounded bg-tertiary px-2 py-0.5 text-xs text-secondary">
+                          {suggestion.source === 'vehicle'
+                            ? t('violationForm.sourceRegistered')
+                            : t('violationForm.sourceViolation')}
+                        </span>
+                      </div>
+                      {(suggestion.make || suggestion.model) && (
+                        <div className="text-sm text-secondary">
+                          {suggestion.make} {suggestion.model}{' '}
+                          {suggestion.color && `(${suggestion.color})`}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : (
           <div className="relative">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className={desktopLabelClassName}>
               <Tag className="mr-2 inline" size={16} />
               {t('violationForm.licensePlateRequired')}
             </label>
@@ -286,29 +410,30 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               value={formData.licensePlate}
               onChange={handleChange}
               className={fieldClass}
+              data-testid="app-form-field"
               placeholder={t('violationForm.licensePlatePlaceholder')}
               required
             />
             {suggestions.length > 0 && (
-              <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-48 overflow-y-auto">
+              <div className={desktopSuggestionPanelClassName}>
                 {suggestions.map((suggestion, index) => (
                   <div
                     key={index}
-                    className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                    className={desktopDropdownItemClassName}
                     onClick={() => handleSuggestionClick(suggestion)}
                   >
                     <div className="flex items-center justify-between">
-                      <div className="font-medium text-gray-900 dark:text-gray-100">
+                      <div className="font-medium text-primary">
                         {formatLicensePlate(suggestion.licensePlate)}
                       </div>
-                      <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">
+                      <span className="rounded bg-tertiary px-2 py-0.5 text-xs text-secondary">
                         {suggestion.source === 'vehicle'
                           ? t('violationForm.sourceRegistered')
                           : t('violationForm.sourceViolation')}
                       </span>
                     </div>
                     {(suggestion.make || suggestion.model) && (
-                      <div className="text-sm text-gray-600 dark:text-gray-400">
+                      <div className="text-sm text-secondary">
                         {suggestion.make} {suggestion.model} {suggestion.color && `(${suggestion.color})`}
                       </div>
                     )}
@@ -317,48 +442,27 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               </div>
             )}
           </div>
+          )}
 
-          <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {!isMobile ? (
+          <>
+          <div className="grid grid-cols-2 gap-4">
             <div className="relative">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className={desktopLabelClassName}>
                 <CarFront className="mr-2 inline" size={16} />
                 {t('vehicleForm.make')}
               </label>
-              {isMobile ? (
-                <select
-                  value={formData.make}
-                  onChange={(e) => {
-                    const make = e.target.value;
-                    const models = carModels[make] || [];
-                    setAvailableModels(models);
-                    setFilteredModels(models);
-                    setFormData((prev) => ({ ...prev, make, model: '' }));
-                  }}
-                  className={fieldClass}
-                >
-                  <option value="">{t('violationForm.selectMake')}</option>
-                  {carManufacturers.map((make) => (
-                    <option key={make} value={make}>
-                      {make}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-              <div
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                onClick={handleMakeClick}
-              >
+              <div className={desktopPickerTriggerClassName} onClick={handleMakeClick}>
                 {formData.make || t('violationForm.selectMake')}
               </div>
-              )}
-              {!isMobile && showMakeDropdown && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50 max-h-60">
-                  <div className="p-2 border-b border-gray-300 dark:border-gray-600">
+              {showMakeDropdown && (
+                <div className={`${desktopDropdownPanelClassName} top-full`}>
+                  <div className="border-b border-weak p-2">
                     <input
                       type="text"
                       value={makeSearch}
                       onChange={(e) => setMakeSearch(e.target.value)}
-                      className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className={desktopDropdownSearchClassName}
                       placeholder={t('violationForm.searchMake')}
                       autoFocus
                       onClick={(e) => e.stopPropagation()}
@@ -368,7 +472,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                     {filteredMakes.map((make) => (
                       <div
                         key={make}
-                        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-gray-900 dark:text-gray-100"
+                        className={desktopDropdownItemClassName}
                         onClick={() => handleMakeSelect(make)}
                       >
                         {make}
@@ -380,42 +484,22 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
             </div>
 
             <div className="relative">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {t('vehicleForm.model')}
-              </label>
-              {isMobile ? (
-                <select
-                  value={formData.model}
-                  disabled={!formData.make}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, model: e.target.value }))}
-                  className={fieldClass}
-                >
-                  <option value="">
-                    {formData.make ? t('violationForm.selectModel') : t('violationForm.selectMakeFirst')}
-                  </option>
-                  {filteredModels.map((model) => (
-                    <option key={model} value={model}>
-                      {model}
-                    </option>
-                  ))}
-                </select>
-              ) : (
+              <label className={desktopLabelClassName}>{t('vehicleForm.model')}</label>
               <div
-                className={`w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md ${formData.make ? 'cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-500'}`}
+                className={formData.make ? desktopPickerTriggerClassName : desktopPickerDisabledClassName}
                 onClick={handleModelClick}
               >
                 {formData.model ||
                   (formData.make ? t('violationForm.selectModel') : t('violationForm.selectMakeFirst'))}
               </div>
-              )}
-              {!isMobile && showModelDropdown && formData.make && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50 max-h-60">
-                  <div className="p-2 border-b border-gray-300 dark:border-gray-600">
+              {showModelDropdown && formData.make && (
+                <div className={`${desktopDropdownPanelClassName} top-full`}>
+                  <div className="border-b border-weak p-2">
                     <input
                       type="text"
                       value={modelSearch}
                       onChange={(e) => setModelSearch(e.target.value)}
-                      className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      className={desktopDropdownSearchClassName}
                       placeholder={t('violationForm.searchModel')}
                       autoFocus
                       onClick={(e) => e.stopPropagation()}
@@ -425,7 +509,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                     {filteredModels.map((model) => (
                       <div
                         key={model}
-                        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-gray-900 dark:text-gray-100"
+                        className={desktopDropdownItemClassName}
                         onClick={() => handleModelSelect(model)}
                       >
                         {model}
@@ -438,41 +522,23 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
           </div>
 
           <div className="relative">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className={desktopLabelClassName}>
               <Palette className="mr-2 inline" size={16} />
               {t('vehicleForm.color')}
             </label>
-            {isMobile ? (
-              <select
-                value={formData.color}
-                onChange={(e) => setFormData((prev) => ({ ...prev, color: e.target.value }))}
-                className={fieldClass}
-              >
-                <option value="">{t('violationForm.selectColor')}</option>
-                {carColors.map((color) => (
-                  <option key={color} value={color}>
-                    {translateColorName(t, color)}
-                  </option>
-                ))}
-              </select>
-            ) : (
-            <div
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md cursor-pointer bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              onClick={handleColorClick}
-            >
+            <div className={desktopPickerTriggerClassName} onClick={handleColorClick}>
               {formData.color ? translateColorName(t, formData.color) : t('violationForm.selectColor')}
             </div>
-            )}
-            {!isMobile && showColorDropdown && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50 max-h-60">
-                <div className="p-2 border-b border-gray-300 dark:border-gray-600">
+            {showColorDropdown && (
+              <div className={`${desktopDropdownPanelClassName} top-full`}>
+                <div className="border-b border-weak p-2">
                   <input
                     type="text"
                     value={colorSearch}
                     onChange={(e) => setColorSearch(e.target.value)}
-                    className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className={desktopDropdownSearchClassName}
                     placeholder={t('violationForm.searchColor')}
-                    autoFocus={!isMobile}
+                    autoFocus
                     onClick={(e) => e.stopPropagation()}
                   />
                 </div>
@@ -480,7 +546,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                   {filteredColors.map((color) => (
                     <div
                       key={color}
-                      className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer text-gray-900 dark:text-gray-100"
+                      className={desktopDropdownItemClassName}
                       onClick={() => handleColorSelect(color)}
                     >
                       {translateColorName(t, color)}
@@ -492,7 +558,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className={desktopLabelClassName}>
               <FileText className="mr-2 inline" size={16} />
               {t('common.notes')}
             </label>
@@ -502,10 +568,13 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               onChange={handleChange}
               rows={3}
               className={fieldClass}
+              data-testid="app-form-field"
               placeholder={t('violationForm.notesPlaceholder')}
             />
           </div>
-        </div>
+            </>
+          ) : null}
+          </div>
         
         {showActions ? (
           <div
@@ -521,7 +590,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               className={
                 isMobile
                   ? 'mb-2 w-full min-h-11 rounded-sm text-base font-medium text-secondary'
-                  : 'rounded-md border border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700'
+                  : desktopSecondaryButtonClassName
               }
               disabled={isSubmitting}
             >
@@ -532,16 +601,14 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               disabled={!isFormValid || isSubmitting}
               className={
                 isMobile
-                  ? `w-full min-h-11 rounded-sm text-base font-semibold transition-colors ${
+                  ? `w-full text-base ${
                       isFormValid && !isSubmitting
-                        ? 'bg-red-600 text-white active:bg-red-700'
-                        : 'cursor-not-allowed bg-tertiary text-secondary'
+                        ? destructiveOutlinedButtonClassName
+                        : 'min-h-11 cursor-not-allowed rounded-xs border border-weak bg-tertiary text-secondary'
                     }`
-                  : `rounded-md px-4 py-2 transition-colors ${
-                      isFormValid && !isSubmitting
-                        ? 'bg-red-600 text-white hover:bg-red-700'
-                        : 'cursor-not-allowed bg-gray-300 text-gray-500'
-                    }`
+                  : isFormValid && !isSubmitting
+                    ? destructiveOutlinedButtonClassName
+                    : 'cursor-not-allowed rounded-xs border border-weak bg-tertiary px-4 py-2 text-sm text-secondary'
               }
             >
               {isSubmitting ? t('violationForm.recording') : t('violationForm.record')}

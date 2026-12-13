@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -11,6 +12,14 @@ import { ParkingLot, ParkingSpot, Vehicle } from '../types';
 import { supabase } from '../lib/supabase';
 import { apiFetchJson } from '../lib/apiFetch';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
+import {
+  getParkingBootstrapPromise,
+  getParkingRealtimeChannel,
+  resetParkingSession,
+  setParkingBootstrapPromise,
+  setParkingRealtimeChannel,
+} from '../lib/parkingSession';
+import { clearViolationsCache } from '../hooks/useViolations';
 
 type ArrivalFlags = Pick<Vehicle, 'notifyOnArrival' | 'arrivalNote'>;
 
@@ -99,6 +108,16 @@ type ParkingContextValue = {
 const ParkingContext = createContext<ParkingContextValue | null>(null);
 
 const REALTIME_RELOAD_MS = 250;
+const REALTIME_GRACE_MS = 4_000;
+
+function sameLicensePlates(
+  a: { licensePlate: string }[],
+  b: { licensePlate: string }[],
+): boolean {
+  if (a.length !== b.length) return false;
+  const setB = new Set(b.map((v) => v.licensePlate.toLowerCase()));
+  return a.every((v) => setB.has(v.licensePlate.toLowerCase()));
+}
 
 export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const [parkingLots, setParkingLots] = useState<ParkingLot[]>([initialParkingLot]);
@@ -113,9 +132,15 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
 
   const loadParkingDataRef = useRef<() => Promise<void>>(async () => {});
+  const loadParkingDataInFlightRef = useRef<Promise<void> | null>(null);
   const realtimeReloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const realtimeSubscribedAtRef = useRef<number | null>(null);
 
   const scheduleRealtimeReload = useCallback(() => {
+    const subscribedAt = realtimeSubscribedAtRef.current;
+    if (subscribedAt != null && Date.now() - subscribedAt < REALTIME_GRACE_MS) {
+      return;
+    }
     if (realtimeReloadTimerRef.current != null) {
       clearTimeout(realtimeReloadTimerRef.current);
     }
@@ -126,6 +151,11 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loadParkingData = useCallback(async () => {
+    if (loadParkingDataInFlightRef.current) {
+      return loadParkingDataInFlightRef.current;
+    }
+
+    const run = (async () => {
     try {
       let { data: lotRows, error: parkingLotError } = await supabase
         .from('parking_lots')
@@ -178,7 +208,18 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
         ),
       );
 
-      setParkingLots(mappedLots);
+      setParkingLots((prev) => {
+        const prevId = prev[0]?.id;
+        const nextId = mappedLots[0]?.id;
+        if (
+          prev.length === mappedLots.length &&
+          prevId === nextId &&
+          prev.every((lot, i) => lot.spots.length === mappedLots[i]?.spots.length)
+        ) {
+          return prev;
+        }
+        return mappedLots;
+      });
 
       const spotIds = (allSpots || []).map((s: { id: string }) => s.id);
 
@@ -224,7 +265,9 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
         }
       );
 
-      setVehicles(mappedVehicles);
+      setVehicles((prev) =>
+        sameLicensePlates(prev, mappedVehicles) ? prev : mappedVehicles,
+      );
 
       const knownVehiclesMap = new Map<
         string,
@@ -259,16 +302,42 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
         }
       });
 
-      setKnownVehicles(Array.from(knownVehiclesMap.values()));
+      const nextKnown = Array.from(knownVehiclesMap.values());
+      setKnownVehicles((prev) =>
+        sameLicensePlates(prev, nextKnown) ? prev : nextKnown,
+      );
     } catch (error) {
       console.error('Error loading parking data:', error);
       throw error;
+    }
+    })();
+
+    loadParkingDataInFlightRef.current = run;
+    try {
+      await run;
+    } finally {
+      if (loadParkingDataInFlightRef.current === run) {
+        loadParkingDataInFlightRef.current = null;
+      }
     }
   }, []);
 
   loadParkingDataRef.current = loadParkingData;
 
   useEffect(() => {
+    const applySession = (session: { user: unknown } | null, redirectIfMissing: boolean) => {
+      if (session) {
+        setIsAuthenticated(true);
+        setIsLoading(false);
+        return;
+      }
+      setIsAuthenticated(false);
+      setIsLoading(false);
+      if (redirectIfMissing) {
+        navigate('/login');
+      }
+    };
+
     const checkAuth = async () => {
       try {
         const {
@@ -276,23 +345,32 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
           error: sessionError,
         } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
-        if (!session) {
-          setIsAuthenticated(false);
-          navigate('/login');
-          return;
-        }
-
-        setIsAuthenticated(true);
+        applySession(session, !session);
       } catch (error) {
         console.error('Error checking auth:', error);
-        setIsAuthenticated(false);
-        navigate('/login');
-      } finally {
-        setIsLoading(false);
+        applySession(null, true);
       }
     };
 
     void checkAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        setIsAuthenticated(true);
+        setIsLoading(false);
+      } else if (event === 'SIGNED_OUT') {
+        applySession(null, true);
+      } else if (event === 'TOKEN_REFRESHED' && session) {
+        setIsAuthenticated(true);
+        setIsLoading(false);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [navigate]);
 
   useEffect(() => {
@@ -300,45 +378,58 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    void loadParkingData();
-
-    const channel = supabase
-      .channel('db-changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'parking_spots' },
-        () => {
-          scheduleRealtimeReload();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'vehicle_parking_spot' },
-        () => {
-          scheduleRealtimeReload();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'vehicles' },
-        () => {
-          scheduleRealtimeReload();
-        }
-      )
-      .subscribe((status, error) => {
-        if (error) {
-          console.error('Subscription error:', error);
-          return;
-        }
-        console.log('Subscription status:', status);
+    let existingBootstrap = getParkingBootstrapPromise();
+    if (!existingBootstrap) {
+      existingBootstrap = loadParkingData().catch((err) => {
+        setParkingBootstrapPromise(null);
+        throw err;
       });
+      setParkingBootstrapPromise(existingBootstrap);
+    }
+    void existingBootstrap;
+
+    let channel = getParkingRealtimeChannel();
+    if (!channel) {
+      channel = supabase
+        .channel('db-changes')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'parking_spots' },
+          () => {
+            scheduleRealtimeReload();
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'vehicle_parking_spot' },
+          () => {
+            scheduleRealtimeReload();
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'vehicles' },
+          () => {
+            scheduleRealtimeReload();
+          },
+        )
+        .subscribe((status, error) => {
+          if (error) {
+            console.error('Subscription error:', error);
+            return;
+          }
+          if (status === 'SUBSCRIBED') {
+            realtimeSubscribedAtRef.current = Date.now();
+          }
+        });
+      setParkingRealtimeChannel(channel);
+    }
 
     return () => {
       if (realtimeReloadTimerRef.current != null) {
         clearTimeout(realtimeReloadTimerRef.current);
         realtimeReloadTimerRef.current = null;
       }
-      void channel.unsubscribe();
     };
   }, [isAuthenticated, loadParkingData, scheduleRealtimeReload]);
 
@@ -684,6 +775,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const handleLogout = useCallback(async () => {
     try {
       await supabase.auth.signOut();
+      resetParkingSession();
+      clearViolationsCache();
       setIsAuthenticated(false);
       setVehicles([]);
       setParkingLots([initialParkingLot]);
@@ -693,6 +786,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       navigate('/login');
     } catch (error) {
       console.error('Error logging out:', error);
+      resetParkingSession();
       setIsAuthenticated(false);
       navigate('/login');
     }
@@ -700,27 +794,48 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
 
   const parkingLot = parkingLots[0] ?? initialParkingLot;
 
-  const value: ParkingContextValue = {
-    parkingLots,
-    parkingLot,
-    vehicles,
-    selectedSpot,
-    setSelectedSpot,
-    updateVehicle,
-    removeVehicle,
-    getVehicleBySpotId,
-    searchQuery,
-    setSearchQuery,
-    filteredResultsForLot,
-    availableSpotsForLot,
-    occupiedSpotsForLot,
-    resetParking,
-    knownVehicles,
-    isAuthenticated,
-    isLoading,
-    handleLogout,
-    deleteVehicle,
-  };
+  const value: ParkingContextValue = useMemo(
+    () => ({
+      parkingLots,
+      parkingLot,
+      vehicles,
+      selectedSpot,
+      setSelectedSpot,
+      updateVehicle,
+      removeVehicle,
+      getVehicleBySpotId,
+      searchQuery,
+      setSearchQuery,
+      filteredResultsForLot,
+      availableSpotsForLot,
+      occupiedSpotsForLot,
+      resetParking,
+      knownVehicles,
+      isAuthenticated,
+      isLoading,
+      handleLogout,
+      deleteVehicle,
+    }),
+    [
+      parkingLots,
+      parkingLot,
+      vehicles,
+      selectedSpot,
+      updateVehicle,
+      removeVehicle,
+      getVehicleBySpotId,
+      searchQuery,
+      filteredResultsForLot,
+      availableSpotsForLot,
+      occupiedSpotsForLot,
+      resetParking,
+      knownVehicles,
+      isAuthenticated,
+      isLoading,
+      handleLogout,
+      deleteVehicle,
+    ],
+  );
 
   return <ParkingContext.Provider value={value}>{children}</ParkingContext.Provider>;
 }

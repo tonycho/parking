@@ -1,5 +1,6 @@
 import React from 'react';
-import { ChevronRight, MoreVertical } from 'lucide-react';
+import { List, ListItem } from 'konsta/react';
+import { MoreVertical } from 'lucide-react';
 
 import { useI18n } from '../../i18n/I18nProvider';
 
@@ -11,13 +12,15 @@ type MobileListSectionProps = {
 
 export function MobileListSection({ title, children, className = '' }: MobileListSectionProps) {
   return (
-    <section className={`mb-5 ${className}`}>
+    <section className={className}>
       {title ? (
-        <h2 className="mb-1.5 px-4 text-xs font-semibold uppercase tracking-wide text-secondary">
+        <h2 className="mb-1.5 px-5 text-xs font-normal uppercase tracking-wide text-secondary">
           {title}
         </h2>
       ) : null}
-      <div className="overflow-hidden rounded-sm bg-primary">{children}</div>
+      <List strong inset className="!my-0">
+        {children}
+      </List>
     </section>
   );
 }
@@ -43,51 +46,49 @@ export function MobileListRow({
 }: MobileListRowProps) {
   const { t } = useI18n();
   const resolvedShowChevron = showChevron ?? (Boolean(onClick) && !onActions);
-  const Tag = onClick ? 'button' : 'div';
-  return (
-    <div className="flex items-center border-b border-weak last:border-b-0">
-    <Tag
-      type={onClick ? 'button' : undefined}
-      onClick={onClick}
-      className={`flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 text-left active:bg-hover ${
-        onClick ? 'cursor-pointer' : ''
-      }`}
-    >
-      <div className="min-w-0 flex-1">
-        <div
-          className={`text-base font-medium leading-snug ${
-            destructive ? 'text-danger' : 'text-primary'
-          }`}
+
+  if (onActions) {
+    return (
+      <div className="flex items-stretch">
+        <ListItem
+          className="min-w-0 flex-1"
+          link={Boolean(onClick)}
+          chevron={resolvedShowChevron}
+          title={
+            <span className={destructive ? 'text-danger' : undefined}>{primary}</span>
+          }
+          subtitle={secondary}
+          after={meta}
+          onClick={onClick}
+        />
+        <button
+          type="button"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onActions();
+          }}
+          className="flex min-h-11 min-w-12 shrink-0 items-center justify-center border-l border-weak bg-primary text-secondary active:bg-black/5 dark:active:bg-white/10"
+          aria-label={t('common.actions')}
         >
-          {primary}
-        </div>
-        {secondary ? (
-          <div className="mt-0.5 text-sm leading-snug text-secondary">{secondary}</div>
-        ) : null}
+          <MoreVertical className="h-5 w-5 opacity-70" aria-hidden />
+        </button>
       </div>
-      {meta ? <div className="shrink-0">{meta}</div> : null}
-      {resolvedShowChevron && onClick ? (
-        <ChevronRight className="h-5 w-5 shrink-0 text-secondary opacity-60" aria-hidden />
-      ) : null}
-    </Tag>
-    {onActions ? (
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onActions();
-        }}
-        className="flex min-h-12 min-w-12 shrink-0 items-center justify-center text-secondary active:bg-hover"
-        aria-label={t('common.actions')}
-      >
-        <MoreVertical className="h-5 w-5" aria-hidden />
-      </button>
-    ) : null}
-    </div>
+    );
+  }
+
+  return (
+    <ListItem
+      link={Boolean(onClick)}
+      chevron={resolvedShowChevron}
+      title={<span className={destructive ? 'text-danger' : undefined}>{primary}</span>}
+      subtitle={secondary}
+      after={meta}
+      onClick={onClick}
+    />
   );
 }

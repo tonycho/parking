@@ -1,78 +1,73 @@
-/*
- * C3 reference UI (Tailwind v4, @theme, dark variant): when upgrading parking, compare
- * file:///Users/tonycho/C3/c3genesis/repo/genesis/ui/react/src/globals.css
- */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+@import 'tailwindcss';
+@import 'konsta/react/theme.css';
+@import './styles/semantic-utilities.css';
 
-@import './c3ui/c3FoundationTokens.css';
-@import './c3ui/c3SemanticTokensLight.css';
-@import './c3ui/c3SemanticTokensDark.css';
-@import './c3ui/c3RootSemanticMapping.css';
-@import './c3ui/c3Animations.css';
-@import './c3ui/c3UtilitiesV3.css';
+@source "../index.html";
+@source "../src/**/*.{js,ts,jsx,tsx}";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@custom-variant dark (&:where(.dark, .dark *));
 
-/* Base parity with c3genesis (v3-safe flat rules; genesis uses Tailwind v4 + nested CSS). */
+/* Konsta brand tokens — clinical calm slate/black accent (no indigo) */
+@theme {
+  --color-brand-primary: #0f172a;
+  --color-brand-red: #dc2626;
+  --color-brand-green: #16a34a;
+  --color-brand-orange: #d97706;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetSlideOut {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
 @layer base {
-  *,
-  ::after,
-  ::before {
-    /* Theme-aware chrome: gray-100 maps to physical gray-20 and reads “white” on dark surfaces. */
-    border-color: var(--color-border-weak);
+  html,
+  body,
+  #root {
+    height: 100%;
   }
 
-  ::-webkit-scrollbar {
-    width: 12px;
-    height: 12px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: var(--color-bg-secondary);
-    border-radius: 6px;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-border);
-    border-radius: 6px;
-    border: 2px solid var(--color-bg-secondary);
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-border-strong);
-  }
-
-  ::-webkit-scrollbar-corner {
-    background: var(--color-bg-secondary);
-  }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-border) var(--color-bg-secondary);
-  }
-
-  button {
-    cursor: pointer;
-  }
-
-  button:disabled {
-    cursor: not-allowed;
+  body {
+    background-color: var(--color-secondary-bg);
+    color: var(--color-text-primary);
+    -webkit-font-smoothing: antialiased;
+    font-family: Roboto, system-ui, sans-serif;
   }
 }
 
 @layer utilities {
-  /**
-   * Main authenticated content: slightly longer than C3’s default `animate-fade-in`
-   * (0.2s) so the entrance is perceptible; `both` applies opacity 0 before first paint.
-   * Uses the same `fadeIn` keyframes from c3Animations.css.
-   */
-  .animate-fade-in-page {
-    /* Avoid `both` — with reduced motion or a render error, backwards fill can leave opacity at 0. */
-    animation: fadeIn 0.45s ease-out forwards;
-  }
-
   .animate-sheet-slide-up {
     animation: slideUp 0.32s cubic-bezier(0.32, 0.72, 0, 1) forwards;
   }
@@ -90,13 +85,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .animate-fade-in,
-    .animate-fade-in-page,
-    .animate-fade-out,
-    .animate-slide-up,
-    .animate-slide-down,
-    .animate-scale-in,
-    .animate-scale-out,
     .animate-sheet-slide-up,
     .animate-sheet-slide-out,
     .animate-backdrop-fade-in,
@@ -108,11 +96,53 @@
   }
 }
 
-/*
- * iOS Safari zooms the viewport when focusing inputs with computed font-size < 16px.
- * Unlayered + !important so this wins over Tailwind `text-sm` / `text-xs` on controls.
- * Narrow viewports only so desktop typography is unchanged.
- */
+@layer components {
+  /* Konsta Material form lists — 8dp rhythm, Clinical Calm surfaces */
+  .k-list.inset {
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .k-list-input input,
+  .k-list-input select,
+  .k-list-input textarea {
+    font-family: Roboto, system-ui, sans-serif;
+  }
+
+  /* Tab bar: no accent-filled active icon capsule */
+  .k-tabbar-link-active .k-tabbar-link-icon-bg {
+    background: transparent !important;
+  }
+
+  /* Konsta Navbar: flat chrome overrides (legacy iOS glass if theme ever flips) */
+  .konsta-flat-navbar.k-navbar > :first-child {
+    display: none;
+  }
+
+  .konsta-flat-navbar .k-glass {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    transform: none !important;
+  }
+
+  .konsta-flat-navbar .k-navbar .relative.flex.items-center.w-full {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
+  /* Dashboard lot switcher — Konsta Segmented, neutral active pill */
+  .parksmart-lot-segmented.k-segmented-strong .k-button {
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+  .parksmart-lot-segmented.k-segmented-strong .k-segmented-strong-button-active {
+    color: var(--color-text-primary) !important;
+    font-weight: 600;
+  }
+}
+
 @media screen and (max-width: 640px) {
   textarea,
   select,

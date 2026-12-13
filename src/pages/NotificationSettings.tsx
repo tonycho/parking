@@ -16,14 +16,21 @@ import { supabase } from '../lib/supabase';
 import { apiFetchJson } from '../lib/apiFetch';
 import type { NotificationJobLogRow, NotificationSettingsRow, RecurrenceType } from '../types';
 import {
-  PageHeader,
-  pageBodyScrollClassName,
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
-import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MobileInlineAccordion } from '../components/mobile/MobileInlineAccordion';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n/I18nProvider';
+import {
+  desktopFieldClassName,
+  chipSelectedClassName,
+  chipUnselectedClassName,
+  desktopSecondaryButtonClassName,
+  desktopSelectClassName,
+  neutralCtaButtonClassName,
+  destructiveOutlinedButtonClassName,
+} from '../components/form/formFieldStyles';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -54,6 +61,32 @@ function toSendTime(hhmm: string): string {
 }
 
 type RingCentralUiStatus = 'loading' | 'not_configured' | 'checking' | 'verified' | 'invalid';
+
+function ringCentralStatusCardClass(status: RingCentralUiStatus): string {
+  const base = 'rounded-sm border p-4 mb-4';
+  if (status === 'invalid') {
+    return `${base} border-danger bg-danger-weak`;
+  }
+  if (status === 'verified') {
+    return `${base} border-strong bg-tertiary`;
+  }
+  return `${base} border-weak bg-tertiary`;
+}
+
+function ringCentralStatusIcon(status: RingCentralUiStatus) {
+  if (status === 'verified') {
+    return <CheckCircle2 className="h-6 w-6 shrink-0 text-primary" aria-hidden />;
+  }
+  if (status === 'invalid') {
+    return <XCircle className="h-6 w-6 shrink-0 text-danger" aria-hidden />;
+  }
+  if (status === 'checking' || status === 'loading') {
+    return <Loader2 className="h-6 w-6 shrink-0 animate-spin text-secondary" aria-hidden />;
+  }
+  return <AlertCircle className="h-6 w-6 shrink-0 text-secondary" aria-hidden />;
+}
+
+const dayChipBase = 'rounded-xs border px-3 py-1.5 text-sm transition-colors';
 
 function NotificationSettings() {
   const { t } = useI18n();
@@ -342,30 +375,23 @@ function NotificationSettings() {
   if (loading) {
     return (
       <div className="flex flex-1 min-h-0 items-center justify-center bg-secondary">
-        <Loader2 className="h-8 w-8 animate-spin text-accent" />
+        <Loader2 className="h-8 w-8 animate-spin text-secondary" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileLargeTitle
+    <>
+      <KonstaTabScreen
         title={t('notificationsPage.title')}
         subtitle={t('notificationsPage.subtitle')}
-      />
-      <PageHeader
-        className="hidden lg:block"
-        title={t('notificationsPage.title')}
-        subtitle={t('notificationsPage.subtitle')}
-      />
-
-      <main className={pageBodyScrollClassName}>
+      >
         <div className={`${pageBodyScrollInnerClassName} space-y-6`}>
         {banner && (
           <div
             className={`rounded-sm border px-4 py-3 text-sm ${
               banner.type === 'success'
-                ? 'border-success bg-success-weak text-success'
+                ? 'border-weak bg-primary text-primary'
                 : 'border-danger bg-danger-weak text-danger'
             }`}
           >
@@ -379,66 +405,47 @@ function NotificationSettings() {
           defaultOpen
         >
           <div className="mb-4 flex items-center gap-2 lg:hidden">
-            <ShieldCheck className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+            <ShieldCheck className="h-5 w-5 shrink-0 text-secondary" aria-hidden />
           </div>
 
-          <div
-            className={`rounded-lg border p-4 mb-4 ${
-              rcUiStatus === 'verified'
-                ? 'border-green-200 bg-green-50'
-                : rcUiStatus === 'invalid'
-                  ? 'border-red-200 bg-red-50'
-                  : rcUiStatus === 'not_configured'
-                    ? 'border-amber-200 bg-amber-50'
-                    : rcUiStatus === 'checking'
-                      ? 'border-blue-200 bg-blue-50'
-                      : 'border-gray-200 bg-gray-50'
-            }`}
-          >
+          <div className={ringCentralStatusCardClass(rcUiStatus)}>
             <div className="flex gap-3">
-              {rcUiStatus === 'verified' ? (
-                <CheckCircle2 className="w-6 h-6 shrink-0 text-green-600" aria-hidden />
-              ) : rcUiStatus === 'invalid' ? (
-                <XCircle className="w-6 h-6 shrink-0 text-red-600" aria-hidden />
-              ) : rcUiStatus === 'not_configured' ? (
-                <AlertCircle className="w-6 h-6 shrink-0 text-amber-600" aria-hidden />
-              ) : rcUiStatus === 'checking' ? (
-                <Loader2 className="w-6 h-6 shrink-0 text-blue-600 animate-spin" aria-hidden />
-              ) : (
-                <Loader2 className="w-6 h-6 shrink-0 text-gray-400 animate-spin" aria-hidden />
-              )}
+              {ringCentralStatusIcon(rcUiStatus)}
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-gray-900 text-sm">
+                <p className="text-sm font-medium text-primary">
                   {rcUiStatus === 'verified' && t('notificationsPage.rcVerifiedTitle')}
                   {rcUiStatus === 'invalid' && t('notificationsPage.rcInvalidTitle')}
                   {rcUiStatus === 'not_configured' && t('notificationsPage.rcNotConfiguredTitle')}
                   {rcUiStatus === 'checking' && t('notificationsPage.rcCheckingTitle')}
                   {rcUiStatus === 'loading' && t('notificationsPage.rcLoadingTitle')}
                 </p>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="mt-1 text-sm text-secondary">
                   {rcUiStatus === 'verified' && t('notificationsPage.rcVerifiedDetail')}
                   {rcUiStatus === 'invalid' && t('notificationsPage.rcInvalidDetail')}
                   {rcUiStatus === 'not_configured' && t('notificationsPage.rcNotConfiguredDetail')}
                   {rcUiStatus === 'checking' && t('notificationsPage.rcCheckingDetail')}
                   {rcUiStatus === 'loading' && t('notificationsPage.rcLoadingDetail')}
                 </p>
-                {rcUiDetail && rcUiStatus === 'invalid' && (
-                  <p className="text-xs text-red-800 mt-2 font-mono break-words">{rcUiDetail}</p>
-                )}
-                {rcUiDetail && rcUiStatus === 'not_configured' && (
-                  <p className="text-xs text-amber-900 mt-2">{rcUiDetail}</p>
-                )}
+                {rcUiDetail ? (
+                  <p
+                    className={`mt-2 break-words text-xs font-mono ${
+                      rcUiStatus === 'invalid' ? 'text-danger' : 'text-secondary'
+                    }`}
+                  >
+                    {rcUiDetail}
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
 
-          <p className="text-xs text-gray-500 mb-4">
+          <p className="mb-4 text-xs text-secondary">
             {t('notificationsPage.credentialsLabel')}{' '}
             {connected ? (
-              <span className="text-gray-700">
+              <span className="text-primary">
                 {usingJwtEnv ? (
                   <>
-                    <code className="bg-gray-100 px-1 rounded">RINGCENTRAL_JWT</code>{' '}
+                    <code className="rounded-xs bg-tertiary px-1">RINGCENTRAL_JWT</code>{' '}
                     {t('notificationsPage.jwtOnServer')}
                   </>
                 ) : (
@@ -446,7 +453,7 @@ function NotificationSettings() {
                 )}
               </span>
             ) : (
-              <span className="text-amber-800 font-medium">{t('notificationsPage.noneDetected')}</span>
+              <span className="font-medium text-primary">{t('notificationsPage.noneDetected')}</span>
             )}
           </p>
 
@@ -455,7 +462,7 @@ function NotificationSettings() {
               type="button"
               onClick={() => void validateRc()}
               disabled={busy !== null}
-              className="inline-flex items-center px-4 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className={`inline-flex items-center px-4 py-2 disabled:opacity-50 ${desktopSecondaryButtonClassName}`}
             >
               {busy === 'validate' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {t('notificationsPage.validateConnection')}
@@ -463,9 +470,11 @@ function NotificationSettings() {
           </div>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="w-full min-w-0 sm:w-auto">
-              <label className="block text-xs font-medium text-gray-500 mb-1">{t('notificationsPage.testPhone')}</label>
+              <label className="mb-1 block text-xs font-medium text-secondary">
+                {t('notificationsPage.testPhone')}
+              </label>
               <input
-                className="w-full min-h-11 max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm sm:w-44"
+                className={`w-full max-w-xs sm:w-44 ${desktopFieldClassName}`}
                 value={testPhone}
                 onChange={(e) => setTestPhone(e.target.value)}
                 placeholder={t('notificationsPage.testPhonePlaceholder')}
@@ -475,13 +484,13 @@ function NotificationSettings() {
               type="button"
               onClick={() => void testSms()}
               disabled={busy !== null}
-              className="inline-flex items-center px-4 py-2 rounded-md bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+              className={`inline-flex items-center px-4 py-2 disabled:opacity-50 ${desktopSecondaryButtonClassName}`}
             >
               {busy === 'test' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
               {t('notificationsPage.sendTestSms')}
             </button>
           </div>
-          <p className="text-xs text-gray-500 mt-3 max-w-xl leading-relaxed">
+          <p className="mt-3 max-w-xl text-xs leading-relaxed text-secondary">
             {t('notificationsPage.smsDeliveryHint')}
           </p>
         </MobileInlineAccordion>
@@ -493,7 +502,7 @@ function NotificationSettings() {
         >
           <div className="space-y-4">
           <div className="mb-2 flex items-center gap-2 lg:hidden">
-            <Bell className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+            <Bell className="h-5 w-5 shrink-0 text-secondary" aria-hidden />
           </div>
 
           <label className="flex items-center gap-2 cursor-pointer">
@@ -501,15 +510,15 @@ function NotificationSettings() {
               type="checkbox"
               checked={form.enabled}
               onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              className="rounded-xs border-weak accent-[var(--color-text-primary)]"
             />
-            <span className="text-sm font-medium text-gray-800">{t('notificationsPage.enableJob')}</span>
+            <span className="text-sm font-medium text-primary">{t('notificationsPage.enableJob')}</span>
           </label>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t('notificationsPage.spotPrefix')}</label>
+            <label className="mb-1 block text-sm font-medium text-primary">{t('notificationsPage.spotPrefix')}</label>
             <input
-              className="w-full max-w-xs border border-gray-300 rounded-md px-3 py-2 text-sm"
+              className={`w-full max-w-xs ${desktopFieldClassName}`}
               value={form.spot_prefix}
               onChange={(e) => setForm((f) => ({ ...f, spot_prefix: e.target.value }))}
               maxLength={8}
@@ -517,34 +526,36 @@ function NotificationSettings() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t('notificationsPage.messageTemplate')}</label>
+            <label className="mb-1 block text-sm font-medium text-primary">
+              {t('notificationsPage.messageTemplate')}
+            </label>
             <textarea
-              className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm min-h-[100px]"
+              className={`w-full min-h-[100px] ${desktopFieldClassName}`}
               value={form.message_template}
               onChange={(e) => setForm((f) => ({ ...f, message_template: e.target.value }))}
             />
-            <p className="text-xs text-gray-500 mt-1">{t('notificationsPage.templatePlaceholders')}</p>
+            <p className="mt-1 text-xs text-secondary">{t('notificationsPage.templatePlaceholders')}</p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
-              <Clock className="w-4 h-4" />
+            <label className="mb-1 flex items-center gap-1 text-sm font-medium text-primary">
+              <Clock className="h-4 w-4 text-secondary" />
               {t('notificationsPage.sendTimePacific')}
             </label>
             <input
               type="time"
-              className="w-full max-w-xs border border-gray-300 rounded-md px-3 py-2 text-sm"
+              className={`w-full max-w-xs ${desktopFieldClassName}`}
               value={timeValue}
               onChange={(e) => setForm((f) => ({ ...f, send_time: toSendTime(e.target.value) }))}
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="mt-1 text-xs text-secondary">
               {t('notificationsPage.sendTimePacificHint', { tz: CHURCH_NOTIFICATION_TIMEZONE })}
             </p>
           </div>
 
           <div>
-            <span className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-1">
-              <Calendar className="w-4 h-4" />
+            <span className="mb-2 flex items-center gap-1 text-sm font-medium text-primary">
+              <Calendar className="h-4 w-4 text-secondary" />
               {t('notificationsPage.daysOfWeekWeekly')}
             </span>
             <div className="flex flex-wrap gap-2">
@@ -553,10 +564,8 @@ function NotificationSettings() {
                   key={WEEKDAY_KEYS[i]}
                   type="button"
                   onClick={() => toggleDay(i)}
-                  className={`px-3 py-1.5 rounded-md text-sm font-medium border ${
-                    form.days_of_week.includes(i)
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                  className={`${dayChipBase} ${
+                    form.days_of_week.includes(i) ? chipSelectedClassName : chipUnselectedClassName
                   }`}
                 >
                   {label}
@@ -567,9 +576,11 @@ function NotificationSettings() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t('notificationsPage.recurrence')}</label>
+              <label className="mb-1 block text-sm font-medium text-primary">
+                {t('notificationsPage.recurrence')}
+              </label>
               <select
-                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
+                className={`w-full ${desktopSelectClassName}`}
                 value={form.recurrence_type}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, recurrence_type: e.target.value as RecurrenceType }))
@@ -584,9 +595,11 @@ function NotificationSettings() {
 
           {form.recurrence_type === 'cron' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t('notificationsPage.cronExpression')}</label>
+              <label className="mb-1 block text-sm font-medium text-primary">
+                {t('notificationsPage.cronExpression')}
+              </label>
               <input
-                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono"
+                className={`w-full font-mono ${desktopFieldClassName}`}
                 value={form.cron_expression || ''}
                 onChange={(e) => setForm((f) => ({ ...f, cron_expression: e.target.value || null }))}
                 placeholder={t('notificationsPage.cronPlaceholder')}
@@ -599,7 +612,7 @@ function NotificationSettings() {
               type="button"
               onClick={() => void save()}
               disabled={saving}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
+              className={`inline-flex min-h-11 w-full items-center justify-center sm:w-auto ${neutralCtaButtonClassName}`}
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {t('notificationsPage.saveSettings')}
@@ -608,12 +621,12 @@ function NotificationSettings() {
               type="button"
               onClick={() => void runPreview()}
               disabled={busy !== null}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
+              className={`inline-flex min-h-11 w-full items-center justify-center sm:w-auto ${desktopSecondaryButtonClassName}`}
             >
               {t('notificationsPage.previewRecipients')}
             </button>
             {preview !== null && (
-              <span className="text-sm text-gray-600 self-center">
+              <span className="self-center text-sm text-secondary">
                 {t('notificationsPage.currentPreview', { count: preview.count })}
               </span>
             )}
@@ -621,7 +634,7 @@ function NotificationSettings() {
               type="button"
               onClick={() => void runJob(true)}
               disabled={busy !== null}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 sm:w-auto"
+              className={`inline-flex min-h-11 w-full items-center justify-center sm:w-auto ${desktopSecondaryButtonClassName}`}
             >
               {busy === 'dry' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {t('notificationsPage.dryRun')}
@@ -630,7 +643,7 @@ function NotificationSettings() {
               type="button"
               onClick={() => void runJob(false)}
               disabled={busy !== null}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 sm:w-auto"
+              className={`inline-flex min-h-11 w-full items-center justify-center sm:w-auto disabled:opacity-50 ${destructiveOutlinedButtonClassName}`}
             >
               {busy === 'run' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <RefreshCw className="w-4 h-4 mr-2" />}
               {t('notificationsPage.runNow')}
@@ -655,11 +668,7 @@ function NotificationSettings() {
                     <p className="flex flex-wrap items-center gap-2 text-xs">
                       <span
                         className={
-                          log.status === 'success'
-                            ? 'text-success'
-                            : log.status === 'error'
-                              ? 'text-danger'
-                              : 'text-secondary'
+                          log.status === 'error' ? 'text-danger' : 'text-secondary'
                         }
                       >
                         {log.status}
@@ -680,23 +689,23 @@ function NotificationSettings() {
                 <table className="min-w-full divide-y divide-border-weak">
                   <thead>
                     <tr>
-                      <th className="py-2 pr-4 text-left font-medium text-gray-500">{t('notificationsPage.colTime')}</th>
-                      <th className="py-2 pr-4 text-left font-medium text-gray-500">{t('notificationsPage.colPhone')}</th>
-                      <th className="py-2 pr-4 text-left font-medium text-gray-500">{t('notificationsPage.colSpot')}</th>
-                      <th className="py-2 pr-4 text-left font-medium text-gray-500">{t('notificationsPage.colStatus')}</th>
-                      <th className="py-2 text-left font-medium text-gray-500">{t('notificationsPage.colError')}</th>
+                      <th className="py-2 pr-4 text-left font-medium text-secondary">{t('notificationsPage.colTime')}</th>
+                      <th className="py-2 pr-4 text-left font-medium text-secondary">{t('notificationsPage.colPhone')}</th>
+                      <th className="py-2 pr-4 text-left font-medium text-secondary">{t('notificationsPage.colSpot')}</th>
+                      <th className="py-2 pr-4 text-left font-medium text-secondary">{t('notificationsPage.colStatus')}</th>
+                      <th className="py-2 text-left font-medium text-secondary">{t('notificationsPage.colError')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-weak">
                     {logs.map((log) => (
                       <tr key={log.id}>
-                        <td className="whitespace-nowrap py-2 pr-4 text-gray-800">
+                        <td className="whitespace-nowrap py-2 pr-4 text-primary">
                           {new Date(log.created_at).toLocaleString()}
                         </td>
                         <td className="py-2 pr-4">{log.recipient_phone}</td>
                         <td className="py-2 pr-4">{log.spot_name || '—'}</td>
                         <td className="py-2 pr-4">{log.status}</td>
-                        <td className="max-w-xs truncate py-2 text-red-600">{log.error_message || '—'}</td>
+                        <td className="max-w-xs truncate py-2 text-danger">{log.error_message || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -706,8 +715,8 @@ function NotificationSettings() {
           )}
         </MobileInlineAccordion>
         </div>
-      </main>
-    </div>
+      </KonstaTabScreen>
+    </>
   );
 }
 

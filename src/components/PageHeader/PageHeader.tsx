@@ -24,7 +24,7 @@ export type PageHeaderProps = {
 
 /**
  * Page title row — API and layout aligned with c3genesis
- * `repo/genesis/ui/react/src/components/PageHeader/PageHeader.tsx` (this app stays on Tailwind v3).
+ * Scroll/layout helpers for tab screens; title chrome is {@link KonstaTabScreen}.
  */
 export function PageHeader({
   title,

@@ -4,13 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { useParking } from '../hooks/useParking';
 import { useViolations } from '../hooks/useViolations';
 import {
-  PageHeader,
-  pageBodyScrollClassName,
   pageBodyScrollInnerClassName,
 } from '../components/PageHeader/PageHeader';
 import ViolationRecordForm from '../components/ViolationRecordForm';
 import { OverlayPortal } from '../components/OverlayPortal';
-import { MobileLargeTitle } from '../components/mobile/MobileLargeTitle';
+import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
@@ -216,39 +214,21 @@ function Violations() {
     .sort((a, b) => new Date(b.violationTime).getTime() - new Date(a.violationTime).getTime());
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
-      <MobileLargeTitle
+    <>
+      <KonstaTabScreen
         title={t('violationsPage.title')}
         subtitle={t('violationsPage.subtitle')}
         trailing={
           <button
             type="button"
             onClick={openRecordViolation}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-red-600 text-white shadow-sm active:bg-red-700"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-danger active:opacity-60"
             aria-label={t('violationsPage.recordViolation')}
           >
-            <Plus className="h-6 w-6" aria-hidden />
+            <Plus className="h-6 w-6" strokeWidth={2.25} aria-hidden />
           </button>
         }
-      />
-      <PageHeader
-        className="hidden lg:block"
-        title={t('violationsPage.title')}
-        subtitle={t('violationsPage.subtitle')}
-        rightContent={
-          <button
-            type="button"
-            onClick={openRecordViolation}
-            className="inline-flex items-center rounded-sm border border-weak bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            {t('violationsPage.recordViolation')}
-          </button>
-        }
-      />
-
-      <div className={pageBodyScrollClassName}>
-        <div className={pageBodyScrollInnerClassName}>
+        toolbar={
           <MobileListToolbar
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
@@ -256,8 +236,10 @@ function Violations() {
             sortLabel={violationSortLabel}
             onSortPress={() => setSortSheetOpen(true)}
           />
-
-          <div className="overflow-hidden rounded-sm border border-weak bg-primary md:border md:bg-primary max-md:border-0 max-md:bg-transparent">
+        }
+      >
+        <div className={`${pageBodyScrollInnerClassName} !pt-1 max-lg:!px-0 max-lg:!pb-4`}>
+          <div className="overflow-hidden lg:rounded-sm lg:border lg:border-weak lg:bg-primary">
             {loading ? (
               <div className="space-y-2 p-4">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -433,7 +415,7 @@ function Violations() {
             )}
           </div>
         </div>
-      </div>
+      </KonstaTabScreen>
 
       {showRecordModal && (
         <OverlayPortal>
@@ -467,7 +449,7 @@ function Violations() {
             </div>
 
             <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none transform overflow-hidden rounded-sm border border-weak bg-primary text-left align-bottom transition-all sm:my-8 sm:w-full sm:max-w-2xl sm:align-middle">
-              <div className="border-b border-weak bg-accent px-4 py-4 text-inverse">
+              <div className="border-b border-weak bg-primary px-4 py-4 text-primary">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="flex items-center text-lg font-semibold">
@@ -481,7 +463,7 @@ function Violations() {
                   <button
                     type="button"
                     onClick={() => setShowHistoryModal(false)}
-                    className="rounded-sm p-1 text-inverse hover:opacity-80"
+                    className="rounded-sm p-1 text-secondary hover:bg-hover hover:text-primary"
                   >
                     <X className="h-6 w-6" />
                   </button>
@@ -578,7 +560,7 @@ function Violations() {
         direction={sort.direction}
         onChange={(key, direction) => setSort({ key, direction })}
       />
-    </div>
+    </>
   );
 }
 

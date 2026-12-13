@@ -25,7 +25,9 @@ export function MobileActionSheet({ open, onClose, title, actions }: MobileActio
             <button
               type="button"
               className={`flex min-h-12 w-full items-center px-4 text-left text-base font-medium active:bg-hover ${
-                action.destructive ? 'text-danger' : 'text-primary'
+                action.destructive
+                  ? 'text-[var(--color-text-danger)]'
+                  : 'text-[var(--color-text-primary)]'
               }`}
               onClick={() => {
                 onClose();
