@@ -11,6 +11,8 @@ type SlideUpSheetHeaderProps = {
   onClose: () => void;
   titleId?: string;
   showClose?: boolean;
+  /** Defaults to `common.close`. Use e.g. onboarding skip label. */
+  closeLabel?: string;
   className?: string;
 };
 
@@ -20,9 +22,11 @@ export function SlideUpSheetHeader({
   onClose,
   titleId,
   showClose = true,
+  closeLabel,
   className = '',
 }: SlideUpSheetHeaderProps) {
   const { t } = useI18n();
+  const resolvedCloseLabel = closeLabel ?? t('common.close');
 
   return (
     <div className={`${slideUpSheetHeaderClassName} ${className}`.trim()}>
@@ -36,7 +40,7 @@ export function SlideUpSheetHeader({
           onPointerDown={(e) => e.stopPropagation()}
           onClick={onClose}
         >
-          {t('common.close')}
+          {resolvedCloseLabel}
         </button>
       ) : null}
     </div>

@@ -16,7 +16,8 @@
     "test:unit": "node --import tsx --test src/lib/parkingLotsState.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "capture:onboarding": "node scripts/capture-onboarding-previews.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

@@ -11,6 +11,39 @@ export const en = {
     notNow: 'Not now',
     iosHint: 'In Safari, tap Share (□↑) at the bottom, then choose Add to Home Screen.',
   },
+  onboarding: {
+    skip: 'Skip',
+    next: 'Next',
+    back: 'Back',
+    getStarted: 'Get started',
+    progress: 'Step {{current}} of {{total}}',
+    steps: {
+      map: {
+        title: 'Parking map',
+        body: 'Choose a lot, then tap a spot to park a vehicle or update who is there. Use search to jump to a plate.',
+      },
+      vehicles: {
+        title: 'Vehicles',
+        body: 'The vehicle directory lists everyone registered. Park, change spot, or remove a vehicle from the lot when they leave.',
+      },
+      violations: {
+        title: 'Violations',
+        body: 'Record a loading-zone violation by license plate. Past violations stay grouped by plate for quick lookup.',
+      },
+      welcomeTeam: {
+        title: 'Welcome team texts',
+        body: 'You are on the welcome team. When a vehicle is marked to notify welcome team and is parked, you receive an arrival text on the phone number your admin keeps on file.',
+      },
+      admin: {
+        title: 'Admin tools',
+        body: 'As an admin you can reset a lot on the map, send move reminders by text, manage users and welcome team, and configure scheduled alerts under More → Alerts.',
+      },
+      done: {
+        title: 'You are ready',
+        body: 'Open the map and park the first vehicle when guests arrive. You can change language and theme anytime from More.',
+      },
+    },
+  },
   language: {
     label: 'Language',
     english: 'English',

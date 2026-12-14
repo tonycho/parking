@@ -29,6 +29,8 @@ export type BottomSheetProps = {
   snapExpand?: boolean;
   /** Children manage scroll (e.g. pinned footer). Sheet body does not scroll. */
   embedBodyScroll?: boolean;
+  /** Header close button label (default Close). */
+  headerCloseLabel?: string;
 };
 
 export function BottomSheet({
@@ -44,6 +46,7 @@ export function BottomSheet({
   minTopScrimPx = 56,
   snapExpand = false,
   embedBodyScroll = false,
+  headerCloseLabel,
 }: BottomSheetProps) {
   const { t } = useI18n();
   const titleId = useId();
@@ -200,6 +203,7 @@ export function BottomSheet({
                   onClose={onClose}
                   titleId={titleId}
                   showClose={resolvedShowClose}
+                  closeLabel={headerCloseLabel}
                   className={subtitle ? 'border-b-0' : ''}
                 />
               ) : null}

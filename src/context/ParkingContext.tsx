@@ -105,6 +105,9 @@ type ParkingContextValue = {
   isLoading: boolean;
   appRole: AppRole | null;
   isAdmin: boolean;
+  isWelcomeTeam: boolean;
+  onboardingComplete: boolean;
+  completeOnboarding: () => Promise<void>;
   refreshAppRole: () => Promise<void>;
   handleLogout: () => Promise<void>;
   deleteVehicle: (licensePlate: string) => Promise<void>;
@@ -135,6 +138,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [appRole, setAppRole] = useState<AppRole | null>(null);
+  const [isWelcomeTeam, setIsWelcomeTeam] = useState(false);
+  const [onboardingComplete, setOnboardingComplete] = useState(true);
   const [roleResolved, setRoleResolved] = useState(false);
   const navigate = useNavigate();
 
@@ -142,17 +147,41 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     try {
       const { data, error } = await supabase
         .from('users')
-        .select('app_role')
+        .select('app_role, is_welcome_team, onboarding_completed_at')
         .eq('id', userId)
         .maybeSingle();
       if (error) throw error;
       setAppRole(parseAppRole(data?.app_role));
+      setIsWelcomeTeam(Boolean(data?.is_welcome_team));
+      setOnboardingComplete(data?.onboarding_completed_at != null);
     } catch (error) {
       console.error('Error loading app role:', error);
       setAppRole('user');
+      setIsWelcomeTeam(false);
+      setOnboardingComplete(false);
     } finally {
       setRoleResolved(true);
     }
+  }, []);
+
+  const completeOnboarding = useCallback(async () => {
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+    if (userError || !user) {
+      setOnboardingComplete(true);
+      return;
+    }
+    const completedAt = new Date().toISOString();
+    const { error } = await supabase
+      .from('users')
+      .update({ onboarding_completed_at: completedAt })
+      .eq('id', user.id);
+    if (error) {
+      console.error('Error completing onboarding:', error);
+    }
+    setOnboardingComplete(true);
   }, []);
 
   const refreshAppRole = useCallback(async () => {
@@ -826,6 +855,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       setSearchQuery('');
       setKnownVehicles([]);
       setAppRole(null);
+      setIsWelcomeTeam(false);
+      setOnboardingComplete(true);
       setRoleResolved(true);
       navigate('/login');
     } catch (error) {
@@ -833,6 +864,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       resetParkingSession();
       setIsAuthenticated(false);
       setAppRole(null);
+      setIsWelcomeTeam(false);
+      setOnboardingComplete(true);
       setRoleResolved(true);
       navigate('/login');
     }
@@ -863,6 +896,9 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       isLoading: loading,
       appRole,
       isAdmin,
+      isWelcomeTeam,
+      onboardingComplete,
+      completeOnboarding,
       refreshAppRole,
       handleLogout,
       deleteVehicle,
@@ -885,6 +921,9 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       loading,
       appRole,
       isAdmin,
+      isWelcomeTeam,
+      onboardingComplete,
+      completeOnboarding,
       refreshAppRole,
       handleLogout,
       deleteVehicle,

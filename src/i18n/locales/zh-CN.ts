@@ -13,6 +13,39 @@ export const zhCN: TranslationTree = {
     notNow: '暂时不要',
     iosHint: '在 Safari 中点击底部分享（□↑），然后选择「添加到主屏幕」。',
   },
+  onboarding: {
+    skip: '跳过',
+    next: '下一步',
+    back: '上一步',
+    getStarted: '开始使用',
+    progress: '第 {{current}} 步，共 {{total}} 步',
+    steps: {
+      map: {
+        title: '停车地图',
+        body: '选择停车场后，点击车位即可停车或更新车辆信息。可用搜索快速定位车牌。',
+      },
+      vehicles: {
+        title: '车辆',
+        body: '车辆目录列出已登记的车辆。可停车、更换车位，或在车辆离开后从车位移除。',
+      },
+      violations: {
+        title: '违规',
+        body: '按车牌记录禁停区违规。历史记录按车牌分组，便于查阅。',
+      },
+      welcomeTeam: {
+        title: '接待团队短信',
+        body: '您属于接待团队。当车辆标记为通知接待团队并已停车时，系统会向管理员为您登记的手机号发送抵达短信。',
+      },
+      admin: {
+        title: '管理员功能',
+        body: '管理员可在地图上重置整场车位、发送挪车提醒短信、管理用户与接待团队，并在「更多 → 提醒」中配置定时通知。',
+      },
+      done: {
+        title: '准备就绪',
+        body: '来宾到达后即可打开地图停车。可随时在「更多」中切换语言和主题。',
+      },
+    },
+  },
   language: {
     label: '语言',
     english: 'English',

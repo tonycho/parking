@@ -2,6 +2,7 @@ import React, { Suspense, useCallback, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 
 import { AddToHomeScreenBanner } from '../components/AddToHomeScreenBanner';
+import { OnboardingGuide } from '../components/onboarding/OnboardingGuide';
 import { TabRouteFallback } from '../components/TabRouteFallback';
 import { KonstaMobileTabbar } from '../components/konsta/KonstaMobileTabbar';
 import { MobilePage } from '../components/konsta/MobilePage';
@@ -18,7 +19,14 @@ function preloadTabRoutes() {
 
 export function AuthenticatedLayout() {
   const { pathname } = useLocation();
-  const { handleLogout } = useParking();
+  const {
+    handleLogout,
+    isLoading,
+    isAdmin,
+    isWelcomeTeam,
+    onboardingComplete,
+    completeOnboarding,
+  } = useParking();
 
   useEffect(() => {
     preloadTabRoutes();
@@ -35,9 +43,17 @@ export function AuthenticatedLayout() {
 
   const taskScreen = isMobileTaskRoute(pathname);
 
+  const showOnboarding = !isLoading && !onboardingComplete;
+
   return (
     <div className="flex h-[100dvh] max-w-full flex-col overflow-hidden bg-primary">
-      <AddToHomeScreenBanner />
+      <OnboardingGuide
+        open={showOnboarding}
+        isAdmin={isAdmin}
+        isWelcomeTeam={isWelcomeTeam}
+        onComplete={completeOnboarding}
+      />
+      {showOnboarding ? null : <AddToHomeScreenBanner />}
       {taskScreen ? (
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-primary">
           <Suspense fallback={<TabRouteFallback />}>

@@ -13,6 +13,39 @@ export const zhTW: TranslationTree = {
     notNow: '暫時不要',
     iosHint: '在 Safari 點選底部的分享（□↑），再選擇「加入主畫面」。',
   },
+  onboarding: {
+    skip: '略過',
+    next: '下一步',
+    back: '上一步',
+    getStarted: '開始使用',
+    progress: '第 {{current}} 步，共 {{total}} 步',
+    steps: {
+      map: {
+        title: '停車地圖',
+        body: '選擇停車場後，點選車位即可停車或更新車輛資訊。可用搜尋快速找到車牌。',
+      },
+      vehicles: {
+        title: '車輛',
+        body: '車輛目錄列出已登記的車輛。可停車、更換車位，或在車輛離開後從車位移除。',
+      },
+      violations: {
+        title: '違規',
+        body: '依車牌記錄禁停區違規。歷史記錄依車牌分組，方便查閱。',
+      },
+      welcomeTeam: {
+        title: '接待團隊簡訊',
+        body: '您屬於接待團隊。當車輛標記為通知接待團隊且已停車時，系統會向管理員為您登記的手機號碼發送抵達簡訊。',
+      },
+      admin: {
+        title: '管理員功能',
+        body: '管理員可在地圖上重設整場車位、發送挪車提醒簡訊、管理使用者與接待團隊，並在「更多 → 提醒」中設定排程通知。',
+      },
+      done: {
+        title: '一切就緒',
+        body: '來賓抵達後即可開啟地圖停車。可隨時在「更多」中切換語言與主題。',
+      },
+    },
+  },
   language: {
     label: '語言',
     english: 'English',
