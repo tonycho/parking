@@ -35,13 +35,6 @@ export function useMapPanZoom(
     setTransform({ scale: 1, x: 0, y: 0 });
   }, []);
 
-  const zoomBy = useCallback((delta: number) => {
-    setTransform((prev) => {
-      const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale + delta));
-      return { ...prev, scale: nextScale };
-    });
-  }, []);
-
   const onPointerDown = useCallback(
     (event: React.PointerEvent) => {
       if (!enabled) return;
@@ -164,8 +157,6 @@ export function useMapPanZoom(
   return {
     transform,
     reset,
-    zoomIn: () => zoomBy(0.35),
-    zoomOut: () => zoomBy(-0.35),
     handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
     consumeDragFlag,
   };

@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo, useRef } from 'react';
-import { Minus, Plus, RotateCcw } from 'lucide-react';
 import {
   parkingSpotMapGreenClass,
   parkingSpotMapOrangeClass,
@@ -11,10 +10,6 @@ import type { HorizontalSwipeDirection } from '../hooks/useHorizontalSwipe';
 import { ParkingSpot as ParkingSpotType } from '../types';
 
 const MIN_TOUCH_PX = 44;
-
-/** Neutral map chrome — explicit CSS vars (Konsta/TW `primary` is brand-colored). */
-const mapZoomButtonClassName =
-  'flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--color-border-weak)] bg-[var(--color-primary-bg)] p-2 text-[var(--color-text-secondary)] shadow-sm hover:bg-[var(--color-tertiary)] hover:text-[var(--color-text-primary)] active:opacity-90';
 
 interface ParkingMapProps {
   spots: ParkingSpotType[];
@@ -88,7 +83,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
   const compactLabels = simpleLegend;
   const viewportRef = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(viewportRef);
-  const { transform, reset, zoomIn, zoomOut, handlers, consumeDragFlag } =
+  const { transform, handlers, consumeDragFlag } =
     useMapPanZoom(panZoomEnabled, onSwipeBetweenLots);
 
   const getSpotColor = useCallback(
@@ -225,38 +220,6 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
             );
           })}
         </div>
-
-        {panZoomEnabled ? (
-          <div className="pointer-events-auto absolute bottom-2 right-2 flex flex-col gap-1 lg:hidden">
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={zoomIn}
-              className={mapZoomButtonClassName}
-              aria-label={t('dashboard.mapZoomIn')}
-            >
-              <Plus className="h-5 w-5" aria-hidden />
-            </button>
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={zoomOut}
-              className={mapZoomButtonClassName}
-              aria-label={t('dashboard.mapZoomOut')}
-            >
-              <Minus className="h-5 w-5" aria-hidden />
-            </button>
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={reset}
-              className={mapZoomButtonClassName}
-              aria-label={t('dashboard.mapZoomReset')}
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden />
-            </button>
-          </div>
-        ) : null}
       </div>
 
       <div className="mt-2 flex shrink-0 flex-wrap justify-center gap-x-3 gap-y-1 px-1 py-2 lg:gap-x-4 lg:gap-y-2">
