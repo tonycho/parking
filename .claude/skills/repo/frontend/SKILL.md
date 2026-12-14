@@ -8,7 +8,7 @@ Apply these on **every new screen, form, and button** without waiting for design
 
 | Rule | Do | Never |
 | ---- | -- | ----- |
-| **CTAs** | `neutralCtaButtonClassName` / `neutralCtaButtonLargeClassName` (`ps-neutral-cta`) for Save, Register, Record, Close, Cancel | `bg-accent`, `bg-brand-*`, MUI `variant="contained"` `color="primary"`, Konsta filled brand, green/red filled actions (except map/status semantics) |
+| **CTAs** | **One primary action per form/sheet**: `neutralCtaButtonClassName` / `slideUpActionButtonClassName` (`ps-neutral-cta`: `--color-cta-bg` fill, a step darker than tertiary, + strong border) for Save, Update, Register, Record, Next. Cancel, Close, Back, Send test/reminder use `desktopSecondaryButtonClassName` / `slideUpSecondaryActionButtonClassName` | `bg-accent`, `bg-brand-*`, MUI `variant="contained"` `color="primary"`, Konsta filled brand, green/red filled actions (except map/status semantics) |
 | **Segments / tabs / chips** | Konsta `Segmented` + `neutralSegmentedColors` (`ParkingLotTabs.tsx`); filters use chip classes | Konsta `Segmented` defaults without `colors` override (brand/indigo pill) |
 | **Destructive** | `destructiveOutlinedButtonClassName` (`ps-destructive-outlined`) — outline + danger text | Solid `bg-danger` + `text-inverse` on buttons |
 | **Accent / brand** | Focus rings only: `focus:border-accent`, `focus:ring-accent/30`, MUI outlined focus | Accent fills on buttons, tab bar icon capsules, settings CTAs |

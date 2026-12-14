@@ -40,15 +40,19 @@ export const formFieldSuggestionPanelClassName =
 export const spotBadgeClassName =
   'inline-flex max-w-[40%] shrink-0 items-center truncate rounded-full border border-weak bg-tertiary px-2.5 py-0.5 text-xs font-medium text-primary';
 
+/** Cancel / Close — white surface, weak border (not primary Save/Register). */
 export const desktopSecondaryButtonClassName =
-  'ps-neutral-cta rounded-xs px-4 py-2 text-sm font-medium transition-colors';
+  'ps-chip-unselected rounded-xs px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Default save / primary action — neutral surface (`ps-neutral-cta` beats Konsta brand `primary`). */
+export const neutralSecondaryButtonLargeClassName =
+  'ps-chip-unselected min-h-11 rounded-xs px-4 py-2 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+
+/** Default save / primary action — tertiary fill + strong border (`ps-neutral-cta`). */
 export const neutralCtaButtonClassName =
-  'ps-neutral-cta rounded-xs px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'ps-neutral-cta rounded-xs px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
 export const neutralCtaButtonLargeClassName =
-  'ps-neutral-cta min-h-11 rounded-xs px-4 py-2 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'ps-neutral-cta min-h-11 rounded-xs px-4 py-2 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
 export const chipSelectedClassName = 'ps-chip-selected rounded-xs font-medium';
 export const chipUnselectedClassName =
@@ -61,8 +65,11 @@ export const destructiveOutlinedButtonClassName =
 export const destructiveOutlinedButtonLargeClassName =
   'ps-destructive-outlined min-h-11 rounded-xs px-4 py-2 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Outlined / neutral actions in bottom sheets and sticky footers (16px). */
+/** Primary actions in bottom sheets and sticky footers (16px). */
 export const slideUpActionButtonClassName = neutralCtaButtonLargeClassName;
+
+/** Secondary actions in bottom sheets (Cancel, Close). */
+export const slideUpSecondaryActionButtonClassName = neutralSecondaryButtonLargeClassName;
 
 /** Destructive actions in bottom sheets and sticky footers (16px). */
 export const slideUpDestructiveActionButtonClassName = destructiveOutlinedButtonLargeClassName;

@@ -32,6 +32,7 @@ import {
   desktopPickerTriggerClassName,
   desktopSuggestionPanelClassName,
   slideUpActionButtonClassName,
+  slideUpSecondaryActionButtonClassName,
   slideUpDestructiveActionButtonClassName,
 } from './form/formFieldStyles';
 
@@ -523,6 +524,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
   const footerWidth = isMobile ? 'w-full' : 'w-full sm:w-auto';
   const footerActionButtonClass = `${footerWidth} ${slideUpActionButtonClassName}`;
+  const footerSecondaryButtonClass = `${footerWidth} ${slideUpSecondaryActionButtonClassName}`;
   const footerDestructiveButtonClass = `${footerWidth} ${slideUpDestructiveActionButtonClassName}`;
 
   const actionBar = (
@@ -536,7 +538,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       }
     >
       {!isMobile ? (
-        <button type="button" onClick={onCancel} className={`shrink-0 ${footerActionButtonClass}`}>
+        <button type="button" onClick={onCancel} className={`shrink-0 ${footerSecondaryButtonClass}`}>
           {t('common.cancel')}
         </button>
       ) : null}
@@ -553,7 +555,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             type="button"
             onClick={handleSendReminder}
             disabled={isSendingReminder}
-            className={`inline-flex min-w-0 items-center justify-center ${footerActionButtonClass}`}
+            className={`inline-flex min-w-0 items-center justify-center ${footerSecondaryButtonClass}`}
           >
             {isSendingReminder ? (
               <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
@@ -586,7 +588,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
         </button>
       </div>
       {isMobile ? (
-        <button type="button" onClick={onCancel} className={footerActionButtonClass}>
+        <button type="button" onClick={onCancel} className={footerSecondaryButtonClass}>
           {t('common.cancel')}
         </button>
       ) : null}

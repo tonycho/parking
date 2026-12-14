@@ -19,7 +19,7 @@ import {
 } from '../hooks/useHorizontalSwipe';
 import {
   destructiveOutlinedButtonClassName,
-  slideUpActionButtonClassName,
+  slideUpSecondaryActionButtonClassName,
   slideUpDestructiveActionButtonClassName,
 } from '../components/form/formFieldStyles';
 
@@ -341,7 +341,7 @@ function Dashboard() {
             <button
               type="button"
               onClick={() => setShowResetConfirm(false)}
-              className={`w-full ${slideUpActionButtonClassName}`}
+              className={`w-full ${slideUpSecondaryActionButtonClassName}`}
             >
               {t('common.cancel')}
             </button>

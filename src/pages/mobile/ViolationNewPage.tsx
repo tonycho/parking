@@ -7,6 +7,7 @@ import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { MobileStickyFooter } from '../../components/mobile/MobileStickyFooter';
 import {
   slideUpActionButtonClassName,
+  slideUpSecondaryActionButtonClassName,
 } from '../../components/form/formFieldStyles';
 import { useParking } from '../../hooks/useParking';
 import { useViolations } from '../../hooks/useViolations';
@@ -65,7 +66,7 @@ export function ViolationNewPage() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className={`w-full ${slideUpActionButtonClassName}`}
+            className={`w-full ${slideUpSecondaryActionButtonClassName}`}
           >
             {t('common.cancel')}
           </button>

@@ -28,8 +28,10 @@ import { AppUser } from '../types';
 import {
   desktopCompactSelectClassName,
   desktopFieldClassName,
+  desktopSecondaryButtonClassName,
   neutralCtaButtonClassName,
   slideUpActionButtonClassName,
+  slideUpSecondaryActionButtonClassName,
 } from '../components/form/formFieldStyles';
 import {
   AppFormMenuItem,
@@ -825,7 +827,7 @@ function EditUserModal({
             type="button"
             onClick={() => void onSendTest(user)}
             disabled={isBusy}
-            className={`inline-flex w-full items-center justify-center ${slideUpActionButtonClassName} disabled:opacity-50`}
+            className={`inline-flex w-full items-center justify-center ${slideUpSecondaryActionButtonClassName} disabled:opacity-50`}
           >
             {isBusy ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
@@ -864,7 +866,7 @@ function EditUserModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xs border border-weak px-4 py-2 text-sm font-medium text-primary hover:bg-hover"
+            className={desktopSecondaryButtonClassName}
           >
             {t('common.cancel')}
           </button>

@@ -2,12 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import { BottomSheet } from '../BottomSheet';
 import {
-  chipSelectedClassName,
   slideUpActionButtonClassName,
+  slideUpSecondaryActionButtonClassName,
 } from '../form/formFieldStyles';
-
-const onboardingBackButtonClassName =
-  'min-h-11 shrink-0 rounded-xs border border-weak bg-primary px-4 text-base font-medium text-secondary transition-colors hover:bg-tertiary hover:text-primary';
 import { useI18n } from '../../i18n/I18nProvider';
 import {
   buildOnboardingSteps,
@@ -109,7 +106,7 @@ export function OnboardingGuide({
           {stepIndex > 0 ? (
             <button
               type="button"
-              className={onboardingBackButtonClassName}
+              className={`shrink-0 ${slideUpSecondaryActionButtonClassName}`}
               onClick={goBack}
             >
               {t('onboarding.back')}
@@ -117,7 +114,7 @@ export function OnboardingGuide({
           ) : null}
           <button
             type="button"
-            className={`flex-1 font-semibold ${slideUpActionButtonClassName} ${chipSelectedClassName}`}
+            className={`flex-1 ${slideUpActionButtonClassName}`}
             onClick={goNext}
           >
             {isLast ? t('onboarding.getStarted') : t('onboarding.next')}

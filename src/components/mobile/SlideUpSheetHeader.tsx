@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useI18n } from '../../i18n/I18nProvider';
-import { slideUpActionButtonClassName } from '../form/formFieldStyles';
+import { slideUpSecondaryActionButtonClassName } from '../form/formFieldStyles';
 
 export const slideUpSheetHeaderClassName =
   'flex shrink-0 items-center justify-between gap-3 border-b border-weak px-4 py-3';
@@ -36,7 +36,7 @@ export function SlideUpSheetHeader({
       {showClose ? (
         <button
           type="button"
-          className={`shrink-0 ${slideUpActionButtonClassName}`}
+          className={`shrink-0 ${slideUpSecondaryActionButtonClassName}`}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={onClose}
         >

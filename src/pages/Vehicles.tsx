@@ -39,7 +39,6 @@ import { translateColorName } from '../i18n/translateColor';
 import {
   destructiveOutlinedButtonClassName,
   desktopSecondaryButtonClassName,
-  neutralCtaButtonClassName,
 } from '../components/form/formFieldStyles';
 
 type VehicleSortKey = 'licensePlate' | 'vehicle' | 'contact' | 'phone' | 'spot' | 'violations';
@@ -753,7 +752,7 @@ function Vehicles() {
                 <button
                   type="button"
                   onClick={() => setShowDeleteConfirm(null)}
-                  className={`mt-3 w-full sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm ${neutralCtaButtonClassName}`}
+                  className={`mt-3 w-full sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm ${desktopSecondaryButtonClassName}`}
                 >
                   {t('common.cancel')}
                 </button>

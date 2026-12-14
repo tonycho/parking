@@ -32,6 +32,11 @@
   --color-border-danger: #dc2626;
   --color-bg-hover: rgba(15, 23, 42, 0.04);
   --color-bg-card: #ffffff;
+  /* Primary CTA fill — one step darker than tertiary so it reads on tertiary action bars */
+  --color-cta-bg: #3b8dbd;
+  --color-cta-bg-hover: #327aa4;
+  --color-cta-border: #2f7199;
+  --color-cta-text: #ffffff;
 }
 
 .dark {
@@ -44,6 +49,10 @@
   --color-border: #475569;
   --color-bg-card: #0f172a;
   --color-bg-hover: rgba(255, 255, 255, 0.06);
+  --color-cta-bg: #3b8dbd;
+  --color-cta-bg-hover: #4a9bcb;
+  --color-cta-border: #5aa6d3;
+  --color-cta-text: #ffffff;
   --color-accent-weak: rgba(241, 245, 249, 0.12);
   --color-bg-accent: #e2e8f0;
   --color-text-accent: #f1f5f9;
@@ -169,18 +178,18 @@
    * Always pair with tokens from formFieldStyles.ts (`ps-neutral-cta`, chips, destructive).
    */
   .ps-neutral-cta {
-    background-color: var(--color-primary-bg) !important;
-    color: var(--color-text-primary) !important;
-    border: 1px solid var(--color-border-weak) !important;
+    background-color: var(--color-cta-bg) !important;
+    color: var(--color-cta-text) !important;
+    border: 1px solid var(--color-cta-border) !important;
   }
   .ps-neutral-cta:hover:not(:disabled) {
-    background-color: var(--color-tertiary) !important;
+    background-color: var(--color-cta-bg-hover) !important;
   }
   .ps-neutral-cta:active:not(:disabled) {
-    background-color: var(--color-tertiary) !important;
+    background-color: var(--color-cta-bg-hover) !important;
   }
   .ps-neutral-cta:focus-visible:not(:disabled) {
-    background-color: var(--color-tertiary) !important;
+    background-color: var(--color-cta-bg) !important;
     outline: 2px solid var(--color-border-accent);
     outline-offset: 2px;
   }

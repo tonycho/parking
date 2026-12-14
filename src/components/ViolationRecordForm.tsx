@@ -23,7 +23,7 @@ import {
   destructiveOutlinedButtonClassName,
   desktopSecondaryButtonClassName,
   desktopSuggestionPanelClassName,
-  slideUpActionButtonClassName,
+  slideUpSecondaryActionButtonClassName,
   slideUpDestructiveActionButtonClassName,
 } from './form/formFieldStyles';
 
@@ -590,7 +590,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               onClick={onCancel}
               className={
                 isMobile
-                  ? `mb-2 w-full ${slideUpActionButtonClassName}`
+                  ? `mb-2 w-full ${slideUpSecondaryActionButtonClassName}`
                   : desktopSecondaryButtonClassName
               }
               disabled={isSubmitting}
