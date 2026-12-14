@@ -1,13 +1,10 @@
 import React from 'react';
-import { Sheet } from 'konsta/react';
 
-import { SlideUpSheetHeader } from '../mobile/SlideUpSheetHeader';
-
+import { BottomSheet } from '../BottomSheet';
 import SearchBar from '../SearchBar';
 import VehicleList from '../VehicleList';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { ParkingSpot, Vehicle } from '../../types';
-import { KONSTA_SHEET_COLORS } from './konstaMaterialColors';
 
 type DashboardVehicleListPopupProps = {
   open: boolean;
@@ -19,7 +16,7 @@ type DashboardVehicleListPopupProps = {
   onVehicleClick: (spotId: string) => void;
 };
 
-/** Bottom sheet — Konsta `Sheet` (not centered `Popup`, which breaks with full-screen overrides). */
+/** Full-height bottom sheet (5% top scrim) — same chrome as edit user. */
 export function DashboardVehicleListPopup({
   open,
   onClose,
@@ -32,14 +29,15 @@ export function DashboardVehicleListPopup({
   const { t } = useI18n();
 
   return (
-    <Sheet
-      opened={open}
-      onBackdropClick={onClose}
-      className="!z-[100] flex max-h-[min(82dvh,32rem)] w-full flex-col overflow-hidden pb-safe text-primary"
-      colors={KONSTA_SHEET_COLORS}
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title={t('dashboard.vehicleList')}
+      size="full"
+      swipeToDismiss
+      embedBodyScroll
     >
-      <SlideUpSheetHeader title={t('dashboard.vehicleList')} onClose={onClose} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="shrink-0 border-b border-weak px-4 py-3">
           <SearchBar variant="material" value={searchQuery} onChange={onSearchChange} />
         </div>
@@ -47,6 +45,6 @@ export function DashboardVehicleListPopup({
           <VehicleList vehicles={vehicles} spots={spots} onVehicleClick={onVehicleClick} />
         </div>
       </div>
-    </Sheet>
+    </BottomSheet>
   );
 }
