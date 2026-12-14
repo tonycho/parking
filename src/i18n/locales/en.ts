@@ -283,6 +283,7 @@ export const en = {
     mobilePhone: 'Mobile phone',
     phoneInvalid: 'Phone number must be 10 digits',
     welcomeTeamMember: 'Welcome team member',
+    adminMember: 'Admin — can reset lots and manage alerts',
     notWelcomeTeam: 'Not on welcome team',
     welcomeTeamReceives: 'Welcome team — receives arrival texts',
     welcomeTeamNeedsPhone: 'Welcome team — add a phone number to receive texts',
@@ -390,7 +391,6 @@ export const en = {
   violationForm: {
     title: 'Record Loading Zone Violation',
     subtitle: 'Document illegal parking in loading zone',
-    licensePlateRequired: 'License Plate *',
     licensePlatePlaceholder: 'Enter license plate',
     searchMake: 'Search make...',
     searchModel: 'Search model...',

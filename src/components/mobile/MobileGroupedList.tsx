@@ -3,6 +3,7 @@ import { List, ListItem } from 'konsta/react';
 import { MoreVertical } from 'lucide-react';
 
 import { useI18n } from '../../i18n/I18nProvider';
+import { KONSTA_LIST_COLORS, KONSTA_LIST_ITEM_COLORS } from '../konsta/konstaMaterialColors';
 
 type MobileListSectionProps = {
   title?: string;
@@ -18,7 +19,7 @@ export function MobileListSection({ title, children, className = '' }: MobileLis
           {title}
         </h2>
       ) : null}
-      <List strong inset className="!my-0">
+      <List strong inset className="!my-0" colors={KONSTA_LIST_COLORS}>
         {children}
       </List>
     </section>
@@ -52,6 +53,7 @@ export function MobileListRow({
       <div className="flex items-stretch">
         <ListItem
           className="min-w-0 flex-1"
+          colors={KONSTA_LIST_ITEM_COLORS}
           link={Boolean(onClick)}
           chevron={resolvedShowChevron}
           title={
@@ -83,6 +85,7 @@ export function MobileListRow({
 
   return (
     <ListItem
+      colors={KONSTA_LIST_ITEM_COLORS}
       link={Boolean(onClick)}
       chevron={resolvedShowChevron}
       title={<span className={destructive ? 'text-danger' : undefined}>{primary}</span>}

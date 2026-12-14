@@ -70,6 +70,9 @@
   .bg-tertiary {
     background-color: var(--color-tertiary) !important;
   }
+  .bg-tertiary-inverse {
+    background-color: var(--color-tertiary-inverse) !important;
+  }
   .bg-accent {
     background-color: var(--color-bg-accent);
   }
@@ -102,6 +105,9 @@
   }
   .hover\:bg-tertiary:hover {
     background-color: var(--color-tertiary);
+  }
+  .active\:bg-tertiary:active {
+    background-color: var(--color-tertiary) !important;
   }
   .hover\:bg-danger:hover {
     background-color: var(--color-bg-danger);
@@ -168,10 +174,15 @@
     border: 1px solid var(--color-border-weak) !important;
   }
   .ps-neutral-cta:hover:not(:disabled) {
-    background-color: var(--color-bg-hover) !important;
+    background-color: var(--color-tertiary) !important;
   }
   .ps-neutral-cta:active:not(:disabled) {
-    background-color: var(--color-bg-hover) !important;
+    background-color: var(--color-tertiary) !important;
+  }
+  .ps-neutral-cta:focus-visible:not(:disabled) {
+    background-color: var(--color-tertiary) !important;
+    outline: 2px solid var(--color-border-accent);
+    outline-offset: 2px;
   }
   .ps-chip-selected {
     background-color: var(--color-tertiary) !important;
@@ -194,5 +205,13 @@
   }
   .ps-destructive-outlined:hover:not(:disabled) {
     background-color: var(--color-danger-weak) !important;
+  }
+  .ps-destructive-outlined:active:not(:disabled) {
+    background-color: var(--color-danger-weak) !important;
+  }
+  .ps-destructive-outlined:focus-visible:not(:disabled) {
+    background-color: var(--color-danger-weak) !important;
+    outline: 2px solid var(--color-border-danger);
+    outline-offset: 2px;
   }
 }

@@ -6,6 +6,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { bottomNavPrimaryIds, moreNavIds, navigationForRole } from '../../config/navigation';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useParking } from '../../hooks/useParking';
+import { KONSTA_TOOLBAR_COLORS } from './konstaMaterialColors';
 import { KonstaMoreSheet } from './KonstaMoreSheet';
 
 /** Neutral active tab — weight only, no accent pill behind icon */
@@ -55,7 +56,12 @@ export function KonstaMobileTabbar({ onLogout }: KonstaMobileTabbarProps) {
 
   return (
     <>
-      <Tabbar labels icons className="fixed bottom-0 left-0 right-0 z-40 !border-t-0">
+      <Tabbar
+        labels
+        icons
+        colors={KONSTA_TOOLBAR_COLORS}
+        className="fixed bottom-0 left-0 right-0 z-40 !border-t-0 bg-primary"
+      >
         <ToolbarPane>
           {primaryItems.map((item) => (
             <TabbarLink

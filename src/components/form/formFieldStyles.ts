@@ -57,6 +57,20 @@ export const chipUnselectedClassName =
 export const destructiveOutlinedButtonClassName =
   'ps-destructive-outlined rounded-xs px-4 py-2 text-sm font-medium transition-colors';
 
+/** Form footers (sheets, pinned bars) — match {@link neutralCtaButtonLargeClassName} type size. */
+export const destructiveOutlinedButtonLargeClassName =
+  'ps-destructive-outlined min-h-11 rounded-xs px-4 py-2 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+
+/** Outlined / neutral actions in bottom sheets and sticky footers (16px). */
+export const slideUpActionButtonClassName = neutralCtaButtonLargeClassName;
+
+/** Destructive actions in bottom sheets and sticky footers (16px). */
+export const slideUpDestructiveActionButtonClassName = destructiveOutlinedButtonLargeClassName;
+
+/** Full-width list rows in {@link MobileActionSheet} (16px, no outline). */
+export const slideUpListActionClassName =
+  'flex min-h-11 w-full items-center rounded-xs px-4 text-left text-base font-medium active:bg-tertiary';
+
 /** Konsta Material {@link ListInput} — outlined fields aligned to ParkSmart tokens. */
 export const konstaListInputColors = {
   bgMaterial: 'bg-tertiary dark:bg-tertiary',

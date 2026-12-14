@@ -75,7 +75,7 @@ const Login = () => {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-secondary">
+    <div className="flex min-h-[100dvh] flex-col bg-primary">
       <AddToHomeScreenBanner />
       <Navbar
         className={FLAT_NAVBAR_CLASS}

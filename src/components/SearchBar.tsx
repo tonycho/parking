@@ -20,10 +20,13 @@ const SearchBar: React.FC<SearchBarProps> = ({
   const { t } = useI18n();
   const resolvedPlaceholder = placeholder ?? t('search.placeholder');
 
+  const searchFieldClassName =
+    'block w-full rounded-xs border border-weak bg-tertiary p-2 text-base text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30';
+
   const inputClassName =
     variant === 'material'
-      ? 'block min-h-12 w-full rounded-full border border-weak bg-tertiary p-2 pl-11 pr-11 text-base text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30'
-      : 'block min-h-11 w-full rounded-xs border border-weak bg-tertiary p-2 pl-10 pr-10 text-base text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent';
+      ? `${searchFieldClassName} min-h-12 pl-11 pr-11`
+      : `${searchFieldClassName} min-h-11 pl-10 pr-10`;
 
   return (
     <div className="relative">

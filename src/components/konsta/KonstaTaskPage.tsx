@@ -9,7 +9,7 @@ type KonstaTaskPageProps = {
 export function KonstaTaskPage({ children, className = '' }: KonstaTaskPageProps) {
   return (
     <div
-      className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-secondary text-primary ${className}`}
+      className={`flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-primary text-primary ${className}`}
     >
       {children}
     </div>

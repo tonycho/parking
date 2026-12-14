@@ -19,7 +19,8 @@ import {
 } from '../hooks/useHorizontalSwipe';
 import {
   destructiveOutlinedButtonClassName,
-  neutralCtaButtonClassName,
+  slideUpActionButtonClassName,
+  slideUpDestructiveActionButtonClassName,
 } from '../components/form/formFieldStyles';
 
 function Dashboard() {
@@ -333,14 +334,14 @@ function Dashboard() {
             <button
               type="button"
               onClick={handleReset}
-              className={`min-h-11 w-full text-base ${destructiveOutlinedButtonClassName}`}
+              className={`w-full ${slideUpDestructiveActionButtonClassName}`}
             >
               {t('common.reset')}
             </button>
             <button
               type="button"
               onClick={() => setShowResetConfirm(false)}
-              className={`min-h-11 w-full text-base ${neutralCtaButtonClassName}`}
+              className={`w-full ${slideUpActionButtonClassName}`}
             >
               {t('common.cancel')}
             </button>

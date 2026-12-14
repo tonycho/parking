@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { HeartHandshake, Loader2, MessageSquare, Pencil, Phone, X } from 'lucide-react';
+import { HeartHandshake, Loader2, MessageSquare, Pencil, Phone, ShieldCheck } from 'lucide-react';
 import { pageBodyScrollInnerClassName } from '../components/PageHeader/PageHeader';
 import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
@@ -7,6 +7,7 @@ import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
 import { MobileSortSheet } from '../components/mobile/MobileSortSheet';
 import { MobileCollapsibleSection } from '../components/mobile/MobileCollapsibleSection';
 import { BottomSheet } from '../components/BottomSheet';
+import { SlideUpSheetHeader } from '../components/mobile/SlideUpSheetHeader';
 import { OverlayPortal } from '../components/OverlayPortal';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
@@ -21,13 +22,14 @@ import {
   formatCardDateTime,
 } from '../lib/formatCardDateTime';
 import { useI18n } from '../i18n/I18nProvider';
-import { parseAppRole } from '../lib/appRole';
+import { isAppAdmin, parseAppRole } from '../lib/appRole';
 import { useParking } from '../hooks/useParking';
 import { AppUser } from '../types';
 import {
   desktopCompactSelectClassName,
   desktopFieldClassName,
   neutralCtaButtonClassName,
+  slideUpActionButtonClassName,
 } from '../components/form/formFieldStyles';
 import {
   AppFormMenuItem,
@@ -87,10 +89,16 @@ function UserNameDisplay({
       ? t('usersPage.welcomeTeamReceives')
       : t('usersPage.welcomeTeamNeedsPhone')
     : undefined;
+  const adminTitle = isAppAdmin(user.appRole) ? t('usersPage.adminMember') : undefined;
 
   return (
     <span className="inline-flex items-center gap-1.5">
       {user.name || <span className="text-secondary">-</span>}
+      {adminTitle ? (
+        <span className="inline-flex" role="img" aria-label={adminTitle} title={adminTitle}>
+          <ShieldCheck className="h-4 w-4 shrink-0 text-secondary" aria-hidden />
+        </span>
+      ) : null}
       {user.isWelcomeTeam && welcomeTeamTitle ? (
         <span className="inline-flex" role="img" aria-label={welcomeTeamTitle} title={welcomeTeamTitle}>
           <HeartHandshake
@@ -319,12 +327,14 @@ function Users() {
           />
         }
       >
-        <div className={`${pageBodyScrollInnerClassName} !pt-1 max-lg:!px-0 max-lg:!pb-4`}>
+        <div
+          className={`${pageBodyScrollInnerClassName} min-h-min !pt-1 max-lg:!px-0 max-lg:!pb-[max(6rem,env(safe-area-inset-bottom))]`}
+        >
         {loadError && (
           <div className="mb-4 rounded-sm border border-weak bg-danger-weak p-3 text-sm text-danger">{loadError}</div>
         )}
 
-        <div className="overflow-hidden lg:rounded-sm lg:border lg:border-weak lg:bg-primary">
+        <div className="max-lg:overflow-visible lg:overflow-hidden lg:rounded-sm lg:border lg:border-weak lg:bg-primary">
           {loading ? (
             <div className="space-y-2 p-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -798,7 +808,7 @@ function EditUserModal({
             type="button"
             onClick={() => void onSendTest(user)}
             disabled={isBusy}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-sm border border-weak text-base font-medium text-primary active:bg-hover disabled:opacity-50"
+            className={`inline-flex w-full items-center justify-center ${slideUpActionButtonClassName} disabled:opacity-50`}
           >
             {isBusy ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
@@ -818,30 +828,30 @@ function EditUserModal({
 
       <div
         className={`flex gap-2 border-t border-weak px-4 py-3 ${
-          isPhoneUi ? 'sticky bottom-0 flex-col bg-primary' : 'justify-end'
+          isPhoneUi ? 'shrink-0 flex-col bg-primary' : 'justify-end'
         }`}
       >
         <button
           type="submit"
           disabled={saving || phoneInvalid}
-          className={`inline-flex min-h-11 items-center justify-center ${
-            isPhoneUi ? `w-full text-base ${neutralCtaButtonClassName}` : `px-4 py-2 text-sm ${neutralCtaButtonClassName}`
+          className={`inline-flex items-center justify-center ${
+            isPhoneUi
+              ? `w-full ${slideUpActionButtonClassName}`
+              : `px-4 py-2 text-sm ${neutralCtaButtonClassName}`
           }`}
         >
           {saving && <Loader2 className="mr-2 animate-spin" size={16} />}
           {t('common.save')}
         </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className={`font-medium text-primary transition-colors ${
-            isPhoneUi
-              ? 'min-h-11 w-full text-base text-secondary'
-              : 'rounded-xs border border-weak px-4 py-2 text-sm hover:bg-hover'
-          }`}
-        >
-          {t('common.cancel')}
-        </button>
+        {!isPhoneUi ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xs border border-weak px-4 py-2 text-sm font-medium text-primary hover:bg-hover"
+          >
+            {t('common.cancel')}
+          </button>
+        ) : null}
       </div>
     </>
   );
@@ -852,9 +862,12 @@ function EditUserModal({
         open={true}
         onClose={onClose}
         title={t('usersPage.editUser')}
-        maxHeightClass="max-h-[min(92dvh,36rem)]"
+        size="full"
+        swipeToDismiss
       >
-        <form onSubmit={handleSubmit}>{formBody}</form>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
+          {formBody}
+        </form>
       </BottomSheet>
     );
   }
@@ -868,17 +881,7 @@ function EditUserModal({
             onSubmit={handleSubmit}
             className="relative w-[calc(100vw-1rem)] rounded-sm border border-weak bg-primary sm:w-full sm:max-w-md"
           >
-            <div className="flex items-center justify-between border-b border-weak px-4 py-4">
-              <h3 className="text-xl font-semibold text-primary">{t('usersPage.editUser')}</h3>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xs p-1.5 text-secondary transition-colors hover:bg-hover hover:text-primary"
-                aria-label={t('common.close')}
-              >
-                <X size={16} />
-              </button>
-            </div>
+            <SlideUpSheetHeader title={t('usersPage.editUser')} onClose={onClose} />
             {formBody}
           </form>
         </div>

@@ -31,16 +31,22 @@ export function MobileSortSheet<K extends string>({
   const { t } = useI18n();
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={title} maxHeightClass="max-h-[min(70dvh,24rem)]">
-      <div className="px-2 pb-4">
-        <ul className="divide-y divide-border-weak">
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title={title}
+      maxHeightClass="max-h-[min(70dvh,24rem)]"
+      embedBodyScroll
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2">
           {options.map((opt) => {
             const active = opt.key === sortKey;
             return (
-              <li key={opt.key}>
+              <li key={opt.key} className="border-b border-weak last:border-b-0">
                 <button
                   type="button"
-                  className="flex min-h-12 w-full items-center justify-between px-4 text-left text-base text-primary active:bg-hover"
+                  className="flex min-h-12 w-full items-center justify-between px-4 text-left text-base text-primary active:bg-tertiary"
                   onClick={() => {
                     onChange(opt.key, direction);
                     onClose();
@@ -53,10 +59,10 @@ export function MobileSortSheet<K extends string>({
             );
           })}
         </ul>
-        <div className="mt-4 flex gap-2 px-2">
+        <div className="flex shrink-0 gap-2 border-t border-weak bg-primary px-4 py-3">
           <button
             type="button"
-            className={`min-h-11 flex-1 rounded-sm border text-base font-medium ${
+            className={`min-h-11 flex-1 rounded-xs border text-base font-medium ${
               direction === 'asc'
                 ? 'border-strong bg-tertiary font-medium text-primary'
                 : 'border-weak bg-primary text-primary'
@@ -67,7 +73,7 @@ export function MobileSortSheet<K extends string>({
           </button>
           <button
             type="button"
-            className={`min-h-11 flex-1 rounded-sm border text-base font-medium ${
+            className={`min-h-11 flex-1 rounded-xs border text-base font-medium ${
               direction === 'desc'
                 ? 'border-strong bg-tertiary font-medium text-primary'
                 : 'border-weak bg-primary text-primary'

@@ -27,7 +27,7 @@ export function KonstaTabScreen({
 }: KonstaTabScreenProps) {
   return (
     <div
-      className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-secondary ${className}`}
+      className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-primary ${className}`}
     >
       <header className="shrink-0 px-4 pb-2 pt-2">
         <div className="flex items-start justify-between gap-3">
@@ -46,7 +46,7 @@ export function KonstaTabScreen({
       </header>
       {toolbar ? (
         <div
-          className={`shrink-0 bg-secondary px-4 pb-3 ${
+          className={`shrink-0 bg-primary px-4 pb-3 ${
             toolbarDivider ? 'border-b border-weak/80' : ''
           }`}
         >
@@ -54,9 +54,9 @@ export function KonstaTabScreen({
         </div>
       ) : null}
       <div
-        className={`relative min-h-0 min-w-0 flex-1 ${
+        className={`konsta-tab-screen-scroll relative min-h-0 min-w-0 flex-1 ${
           scrollBody
-            ? 'overflow-x-hidden overflow-y-auto overscroll-contain'
+            ? 'touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain'
             : 'flex flex-col overflow-hidden'
         }`}
       >

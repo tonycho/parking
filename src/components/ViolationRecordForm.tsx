@@ -23,7 +23,8 @@ import {
   destructiveOutlinedButtonClassName,
   desktopSecondaryButtonClassName,
   desktopSuggestionPanelClassName,
-  neutralCtaButtonLargeClassName,
+  slideUpActionButtonClassName,
+  slideUpDestructiveActionButtonClassName,
 } from './form/formFieldStyles';
 
 const carManufacturers = [
@@ -281,7 +282,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   const fieldClass = isMobile ? mobileFieldClass : desktopFieldClassName;
 
   return (
-    <div className={isMobile ? 'bg-secondary' : 'bg-primary'}>
+    <div className="bg-primary">
       {!isMobile ? (
         <div className="border-b border-weak bg-primary px-4 py-4 text-primary">
           <h3 className="text-lg font-semibold flex items-center">
@@ -300,7 +301,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                 <AppFormTextField
                   id="violation-license-plate"
                   name="licensePlate"
-                  label={t('violationForm.licensePlateRequired')}
+                  label={t('violationForm.licensePlate')}
                   value={formData.licensePlate}
                   onChange={handleChange}
                   placeholder={t('violationForm.licensePlatePlaceholder')}
@@ -402,7 +403,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
           <div className="relative">
             <label className={desktopLabelClassName}>
               <Tag className="mr-2 inline" size={16} />
-              {t('violationForm.licensePlateRequired')}
+              {t('violationForm.licensePlate')} *
             </label>
             <input
               type="text"
@@ -589,7 +590,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               onClick={onCancel}
               className={
                 isMobile
-                  ? 'mb-2 w-full min-h-11 rounded-sm text-base font-medium text-secondary'
+                  ? `mb-2 w-full ${slideUpActionButtonClassName}`
                   : desktopSecondaryButtonClassName
               }
               disabled={isSubmitting}
@@ -601,10 +602,10 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               disabled={!isFormValid || isSubmitting}
               className={
                 isMobile
-                  ? `w-full text-base ${
+                  ? `w-full ${
                       isFormValid && !isSubmitting
-                        ? destructiveOutlinedButtonClassName
-                        : 'min-h-11 cursor-not-allowed rounded-xs border border-weak bg-tertiary text-secondary'
+                        ? slideUpDestructiveActionButtonClassName
+                        : 'min-h-11 cursor-not-allowed rounded-xs border border-weak bg-tertiary text-base font-medium text-secondary'
                     }`
                   : isFormValid && !isSubmitting
                     ? destructiveOutlinedButtonClassName

@@ -4,7 +4,7 @@ import React from 'react';
 export function TabRouteFallback() {
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col bg-secondary"
+      className="flex min-h-0 flex-1 flex-col bg-primary"
       data-testid="tab-route-fallback"
     >
       <div className="space-y-3 px-4 pt-4">

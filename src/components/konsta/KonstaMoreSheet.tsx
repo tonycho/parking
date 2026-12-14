@@ -1,6 +1,6 @@
 import React from 'react';
 import { LogOut, Moon, Sun } from 'lucide-react';
-import { Block, BlockTitle, List, ListItem, Sheet } from 'konsta/react';
+import { Block, List, ListItem, Sheet } from 'konsta/react';
 import { NavLink } from 'react-router-dom';
 
 import { moreNavIds, navigationForRole } from '../../config/navigation';
@@ -8,6 +8,13 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { useParking } from '../../hooks/useParking';
 import { useTheme } from '../../hooks/useTheme';
 import { LanguageSwitcher } from '../LanguageSwitcher';
+import { SlideUpSheetHeader } from '../mobile/SlideUpSheetHeader';
+import {
+  KONSTA_BLOCK_COLORS,
+  KONSTA_LIST_COLORS,
+  KONSTA_LIST_ITEM_COLORS,
+  KONSTA_SHEET_COLORS,
+} from './konstaMaterialColors';
 
 export type KonstaMoreSheetProps = {
   open: boolean;
@@ -24,34 +31,53 @@ export function KonstaMoreSheet({ open, onClose, onLogout }: KonstaMoreSheetProp
     (moreNavIds as readonly string[]).includes(item.id),
   );
 
+  const sheetListItemColors = {
+    ...KONSTA_LIST_ITEM_COLORS,
+    primaryTextMaterial: '!text-[var(--color-text-primary)]',
+    secondaryTextMaterial: '!text-[var(--color-text-secondary)]',
+  };
+
   return (
     <Sheet
-      className="!h-auto max-h-[min(85dvh,32rem)] pb-safe"
+      className="!h-auto max-h-[min(85dvh,32rem)] bg-primary pb-safe"
       opened={open}
       onBackdropClick={onClose}
+      colors={KONSTA_SHEET_COLORS}
     >
-      <BlockTitle className="text-center">{t('nav.more')}</BlockTitle>
-      <List strong outline>
+      <SlideUpSheetHeader title={t('nav.more')} onClose={onClose} />
+      <List strong outline colors={KONSTA_LIST_COLORS}>
         {moreItems.map((item) => {
           const Icon = item.iconActive ?? item.icon;
           return (
             <ListItem
               key={item.id}
-              component={NavLink}
-              to={item.path}
-              onClick={onClose}
+              link
+              linkComponent={NavLink}
+              linkProps={{
+                to: item.path,
+                onClick: onClose,
+                end: item.path === '/',
+              }}
               title={t(item.labelKey)}
-              media={<Icon className="h-5 w-5 opacity-70" strokeWidth={2} aria-hidden />}
+              titleFontSizeMaterial="text-base"
+              titleFontSizeIos="text-base"
+              colors={sheetListItemColors}
+              media={
+                <Icon className="h-5 w-5 text-[var(--color-text-primary)] opacity-70" strokeWidth={2} aria-hidden />
+              }
             />
           );
         })}
         <ListItem
           title={currentTheme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
+          titleFontSizeMaterial="text-base"
+          titleFontSizeIos="text-base"
+          colors={sheetListItemColors}
           media={
             currentTheme === 'dark' ? (
-              <Sun className="h-5 w-5 opacity-70" aria-hidden />
+              <Sun className="h-5 w-5 text-[var(--color-text-primary)] opacity-70" aria-hidden />
             ) : (
-              <Moon className="h-5 w-5 opacity-70" aria-hidden />
+              <Moon className="h-5 w-5 text-[var(--color-text-primary)] opacity-70" aria-hidden />
             )
           }
           link
@@ -59,12 +85,17 @@ export function KonstaMoreSheet({ open, onClose, onLogout }: KonstaMoreSheetProp
         />
         <ListItem
           title={t('nav.logout')}
-          media={<LogOut className="h-5 w-5 opacity-70" aria-hidden />}
+          titleFontSizeMaterial="text-base"
+          titleFontSizeIos="text-base"
+          colors={sheetListItemColors}
+          media={
+            <LogOut className="h-5 w-5 text-[var(--color-text-primary)] opacity-70" aria-hidden />
+          }
           link
           onClick={() => void onLogout()}
         />
       </List>
-      <Block strong inset className="mt-2">
+      <Block strong inset className="mt-2" colors={KONSTA_BLOCK_COLORS}>
         <p className="mb-2 text-xs font-medium uppercase tracking-wide text-black/45 dark:text-white/45">
           {t('language.label')}
         </p>

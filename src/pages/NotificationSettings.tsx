@@ -374,7 +374,7 @@ function NotificationSettings() {
 
   if (loading) {
     return (
-      <div className="flex flex-1 min-h-0 items-center justify-center bg-secondary">
+      <div className="flex flex-1 min-h-0 items-center justify-center bg-primary">
         <Loader2 className="h-8 w-8 animate-spin text-secondary" />
       </div>
     );

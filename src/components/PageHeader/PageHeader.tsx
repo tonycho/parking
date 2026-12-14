@@ -34,7 +34,7 @@ export function PageHeader({
   contentWrapperClassName = pageHeaderContentWrapperClassName,
 }: PageHeaderProps) {
   return (
-    <div className={`bg-secondary py-4 min-w-0 shrink-0 sm:py-6 ${className}`}>
+    <div className={`bg-primary py-4 min-w-0 shrink-0 sm:py-6 ${className}`}>
       <div className={contentWrapperClassName}>
         <div className="flex min-w-0 flex-col items-stretch gap-4 text-left md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">

@@ -6,8 +6,7 @@ import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
 import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { MobileStickyFooter } from '../../components/mobile/MobileStickyFooter';
 import {
-  neutralCtaButtonClassName,
-  neutralCtaButtonLargeClassName,
+  slideUpActionButtonClassName,
 } from '../../components/form/formFieldStyles';
 import { useParking } from '../../hooks/useParking';
 import { useViolations } from '../../hooks/useViolations';
@@ -59,14 +58,14 @@ export function ViolationNewPage() {
           <button
             type="submit"
             form={FORM_ID}
-            className={`w-full ${neutralCtaButtonLargeClassName}`}
+            className={`w-full ${slideUpActionButtonClassName}`}
           >
             {t('violationForm.record')}
           </button>
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className={`w-full ${neutralCtaButtonClassName}`}
+            className={`w-full ${slideUpActionButtonClassName}`}
           >
             {t('common.cancel')}
           </button>

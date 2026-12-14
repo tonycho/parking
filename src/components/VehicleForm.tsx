@@ -30,10 +30,9 @@ import {
   desktopLabelClassName,
   desktopPickerDisabledClassName,
   desktopPickerTriggerClassName,
-  desktopSecondaryButtonClassName,
   desktopSuggestionPanelClassName,
-  destructiveOutlinedButtonClassName,
-  neutralCtaButtonLargeClassName,
+  slideUpActionButtonClassName,
+  slideUpDestructiveActionButtonClassName,
 } from './form/formFieldStyles';
 
 const carManufacturers = [
@@ -522,9 +521,9 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
   const showHeader = showChrome && !isMobile;
 
-  const footerActionButtonClass = `w-full ${neutralCtaButtonLargeClassName}${
-    isMobile ? '' : ' sm:w-auto'
-  }`;
+  const footerWidth = isMobile ? 'w-full' : 'w-full sm:w-auto';
+  const footerActionButtonClass = `${footerWidth} ${slideUpActionButtonClassName}`;
+  const footerDestructiveButtonClass = `${footerWidth} ${slideUpDestructiveActionButtonClassName}`;
 
   const actionBar = (
     <div
@@ -554,11 +553,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             type="button"
             onClick={handleSendReminder}
             disabled={isSendingReminder}
-            className={`flex w-full min-w-0 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50 ${
-              isMobile
-                ? `min-h-11 text-base ${desktopSecondaryButtonClassName}`
-                : `sm:w-auto ${desktopSecondaryButtonClassName}`
-            }`}
+            className={`inline-flex min-w-0 items-center justify-center ${footerActionButtonClass}`}
           >
             {isSendingReminder ? (
               <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
@@ -575,11 +570,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
           <button
             type="button"
             onClick={handleRemove}
-            className={`w-full ${
-              isMobile
-                ? `min-h-11 text-base ${destructiveOutlinedButtonClassName}`
-                : `sm:w-auto ${destructiveOutlinedButtonClassName}`
-            }`}
+            className={footerDestructiveButtonClass}
           >
             {t('common.remove')}
           </button>
@@ -605,8 +596,8 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   return (
     <div
       className={`${
-        usePinnedFooter ? 'flex min-h-0 flex-1 flex-col overflow-hidden bg-secondary' : 'overflow-visible'
-      } ${isMobile && !usePinnedFooter ? 'bg-secondary' : !usePinnedFooter ? 'bg-primary' : ''}`}
+        usePinnedFooter ? 'flex min-h-0 flex-1 flex-col overflow-hidden bg-primary' : 'overflow-visible'
+      } ${isMobile && !usePinnedFooter ? 'bg-primary' : !usePinnedFooter ? 'bg-primary' : ''}`}
     >
       {showHeader ? (
         <div className="border-b border-weak bg-primary px-4 py-4 text-primary">

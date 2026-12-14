@@ -1,0 +1,36 @@
+/*
+ * Remap Konsta Material / iOS surface tokens to ParkSmart semantic backgrounds.
+ * Konsta derives tinted md-light-surface-* from brand-primary; we use neutral shells instead.
+ */
+
+:root,
+.k-color-brand-primary {
+  --k-color-md-light-surface: var(--color-primary-bg);
+  --k-color-md-light-surface-1: var(--color-primary-bg);
+  --k-color-md-light-surface-2: var(--color-primary-bg);
+  --k-color-md-light-surface-3: var(--color-primary-bg);
+  --k-color-md-light-surface-4: var(--color-primary-bg);
+  --k-color-md-light-surface-5: var(--color-tertiary);
+  --k-color-md-light-surface-variant: var(--color-tertiary);
+  --k-color-md-light-secondary-container: var(--color-tertiary);
+  --k-color-md-light-on-surface: var(--color-text-primary);
+  --k-color-md-light-on-surface-variant: var(--color-text-secondary);
+  --k-color-md-light-outline: var(--color-border-weak);
+  --k-color-md-light-outline-variant: var(--color-border-weak);
+}
+
+.dark,
+.dark .k-color-brand-primary {
+  --k-color-md-dark-surface: var(--color-primary-bg);
+  --k-color-md-dark-surface-1: var(--color-primary-bg);
+  --k-color-md-dark-surface-2: var(--color-primary-bg);
+  --k-color-md-dark-surface-3: var(--color-primary-bg);
+  --k-color-md-dark-surface-4: var(--color-primary-bg);
+  --k-color-md-dark-surface-5: var(--color-tertiary);
+  --k-color-md-dark-surface-variant: var(--color-tertiary);
+  --k-color-md-dark-secondary-container: var(--color-tertiary);
+  --k-color-md-dark-on-surface: var(--color-text-primary);
+  --k-color-md-dark-on-surface-variant: var(--color-text-secondary);
+  --k-color-md-dark-outline: var(--color-border-weak);
+  --k-color-md-dark-outline-variant: var(--color-border-weak);
+}

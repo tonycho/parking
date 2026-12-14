@@ -81,7 +81,7 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
         return (
           <li
             key={vehicle.id}
-            className={`cursor-pointer px-4 py-4 transition-colors hover:bg-hover active:bg-hover ${
+            className={`cursor-pointer px-4 py-4 transition-colors active:bg-tertiary ${
               index > 0 ? 'border-t border-weak' : ''
             }`}
             onClick={() => onVehicleClick(vehicle.parkingSpotId)}

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { X } from 'lucide-react';
 
 import { useI18n } from '../i18n/I18nProvider';
+import { SlideUpSheetHeader } from './mobile/SlideUpSheetHeader';
 import { OverlayPortal } from './OverlayPortal';
 
 const CLOSE_ANIMATION_MS = 280;
@@ -27,6 +27,8 @@ export type BottomSheetProps = {
   minTopScrimPx?: number;
   /** Drag handle: pull up for taller height, down to shrink (half sheets only). */
   snapExpand?: boolean;
+  /** Children manage scroll (e.g. pinned footer). Sheet body does not scroll. */
+  embedBodyScroll?: boolean;
 };
 
 export function BottomSheet({
@@ -41,11 +43,12 @@ export function BottomSheet({
   swipeToDismiss,
   minTopScrimPx = 56,
   snapExpand = false,
+  embedBodyScroll = false,
 }: BottomSheetProps) {
   const { t } = useI18n();
   const titleId = useId();
   const isFull = size === 'full';
-  const resolvedShowClose = showCloseButton ?? isFull;
+  const resolvedShowClose = showCloseButton ?? true;
   const resolvedSwipe = swipeToDismiss ?? isFull;
 
   const [mounted, setMounted] = useState(open);
@@ -86,7 +89,7 @@ export function BottomSheet({
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prev || '';
     };
   }, [mounted, closing]);
 
@@ -183,40 +186,39 @@ export function BottomSheet({
             transition: dragY > 0 ? 'none' : undefined,
           }}
         >
-          <div
-            className="flex shrink-0 touch-none flex-col border-b border-weak px-4 pb-2 pt-2 lg:hidden"
-            onPointerDown={onChromePointerDown}
-            onPointerMove={onChromePointerMove}
-            onPointerUp={onChromePointerUp}
-            onPointerCancel={onChromePointerUp}
-          >
-            <div className="mb-2 grid w-full grid-cols-[2.75rem_1fr_2.75rem] items-center">
-              <div />
-              <div className="mx-auto h-1 w-10 rounded-full bg-tertiary" aria-hidden />
-              {resolvedShowClose ? (
-                <button
-                  type="button"
-                  className="flex min-h-10 min-w-10 items-center justify-center justify-self-end rounded-sm text-secondary active:bg-hover"
-                  aria-label={t('common.close')}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={onClose}
-                >
-                  <X className="h-5 w-5" aria-hidden />
-                </button>
-              ) : (
-                <div />
-              )}
+          {title || subtitle ? (
+            <div
+              className="shrink-0 touch-none"
+              onPointerDown={onChromePointerDown}
+              onPointerMove={onChromePointerMove}
+              onPointerUp={onChromePointerUp}
+              onPointerCancel={onChromePointerUp}
+            >
+              {title ? (
+                <SlideUpSheetHeader
+                  title={title}
+                  onClose={onClose}
+                  titleId={titleId}
+                  showClose={resolvedShowClose}
+                  className={subtitle ? 'border-b-0' : ''}
+                />
+              ) : null}
+              {subtitle ? (
+                <p className="border-b border-weak px-4 pb-3 text-left text-xs leading-snug text-secondary">
+                  {subtitle}
+                </p>
+              ) : null}
             </div>
-            {title ? (
-              <h2 id={titleId} className="w-full text-center text-base font-semibold text-primary">
-                {title}
-              </h2>
-            ) : null}
-            {subtitle ? (
-              <p className="mt-1 w-full text-center text-xs leading-snug text-secondary">{subtitle}</p>
-            ) : null}
+          ) : null}
+          <div
+            className={
+              embedBodyScroll
+                ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+                : 'min-h-0 flex-1 overflow-y-auto overscroll-contain'
+            }
+          >
+            {children}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
         </div>
       </div>
     </OverlayPortal>

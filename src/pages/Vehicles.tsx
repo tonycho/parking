@@ -8,6 +8,7 @@ import {
   compareStrings,
 } from '../components/SortableTableHeader';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
+import { formatPhoneDisplay } from '../lib/formatPhone';
 import {
   Car,
   Phone,
@@ -22,7 +23,7 @@ import {
 } from 'lucide-react';
 import VehicleForm from '../components/VehicleForm';
 import { OverlayPortal } from '../components/OverlayPortal';
-import { ParkingSpotPicker } from '../components/ParkingSpotPicker';
+import { MultiLotParkingSpotPicker } from '../components/MultiLotParkingSpotPicker';
 import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -47,7 +48,7 @@ function Vehicles() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const isPhoneUi = useMediaQuery('(max-width: 1023px)');
-  const { knownVehicles, parkingLot, updateVehicle, removeVehicle, deleteVehicle, vehicles, isAdmin } =
+  const { knownVehicles, parkingLots, parkingLot, updateVehicle, removeVehicle, deleteVehicle, vehicles, isAdmin } =
     useParking();
   const { violations } = useViolations(parkingLot?.id || null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,14 +75,17 @@ function Vehicles() {
   };
 
   const getParkedSpot = (licensePlate: string) => {
-    const parkedVehicle = vehicles.find(v => v.licensePlate === licensePlate);
-    if (parkedVehicle) {
-      const spot = parkingLot.spots.find(s => s.id === parkedVehicle.parkingSpotId);
-      return {
-        label: spot?.label,
-        priority: spot?.priority,
-        id: spot?.id
-      };
+    const parkedVehicle = vehicles.find((v) => v.licensePlate === licensePlate);
+    if (!parkedVehicle) return null;
+    for (const lot of parkingLots) {
+      const spot = lot.spots.find((s) => s.id === parkedVehicle.parkingSpotId);
+      if (spot) {
+        return {
+          label: spot.label,
+          priority: spot.priority,
+          id: spot.id,
+        };
+      }
     }
     return null;
   };
@@ -89,8 +93,6 @@ function Vehicles() {
   const getVehicleBySpotId = (spotId: string) => {
     return vehicles.find(v => v.parkingSpotId === spotId);
   };
-
-  const allSpots = parkingLot.spots.sort((a, b) => a.order - b.order);
 
   const handlePark = (vehicle: typeof knownVehicles[0]) => {
     setActionsVehicle(null);
@@ -360,10 +362,16 @@ function Vehicles() {
                                 {vehicle.make} {vehicle.model} · {vehicle.contact || t('common.none')}
                               </span>
                               <span className="block">
-                                {parkedSpot
-                                  ? t('common.spotLabel', { label: parkedSpot.label })
-                                  : t('vehiclesPage.parkVehicle')}
-                                {vehicle.phoneNumber ? ` · ${vehicle.phoneNumber}` : ''}
+                                {parkedSpot ? (
+                                  <>
+                                    {t('common.spotLabel', { label: parkedSpot.label })}
+                                    {vehicle.phoneNumber
+                                      ? ` · ${formatPhoneDisplay(vehicle.phoneNumber)}`
+                                      : ''}
+                                  </>
+                                ) : vehicle.phoneNumber ? (
+                                  formatPhoneDisplay(vehicle.phoneNumber)
+                                ) : null}
                               </span>
                             </>
                           }
@@ -489,7 +497,7 @@ function Vehicles() {
                                     className="text-blue-600 hover:text-blue-800"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    {vehicle.phoneNumber}
+                                    {formatPhoneDisplay(vehicle.phoneNumber)}
                                   </a>
                                 ) : (
                                   '-'
@@ -693,8 +701,8 @@ function Vehicles() {
                         })}
                       </div>
                       
-                      <ParkingSpotPicker
-                        spots={allSpots}
+                      <MultiLotParkingSpotPicker
+                        lots={parkingLots}
                         selectedLicensePlate={selectedVehicle.licensePlate}
                         getVehicleBySpotId={getVehicleBySpotId}
                         onSelectSpot={(spotId) => void handleSpotSelect(spotId)}

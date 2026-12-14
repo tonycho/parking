@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { ParkingSpotPicker } from '../../components/ParkingSpotPicker';
+import { MultiLotParkingSpotPicker } from '../../components/MultiLotParkingSpotPicker';
 import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
 import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { formatLicensePlate } from '../../lib/formatLicensePlate';
@@ -13,16 +13,11 @@ export function VehicleParkPage() {
   const navigate = useNavigate();
   const { licensePlate: plateParam } = useParams<{ licensePlate: string }>();
   const licensePlate = plateParam ? decodeURIComponent(plateParam) : '';
-  const { knownVehicles, parkingLot, vehicles, updateVehicle } = useParking();
+  const { knownVehicles, parkingLots, vehicles, updateVehicle } = useParking();
 
   const vehicle = useMemo(
     () => knownVehicles.find((v) => v.licensePlate === licensePlate),
     [knownVehicles, licensePlate],
-  );
-
-  const spots = useMemo(
-    () => [...parkingLot.spots].sort((a, b) => a.order - b.order),
-    [parkingLot.spots],
   );
 
   const getVehicleBySpotId = (spotId: string) => vehicles.find((v) => v.parkingSpotId === spotId);
@@ -66,8 +61,8 @@ export function VehicleParkPage() {
           })}
         </p>
         <div className="rounded-sm border border-weak bg-primary p-3">
-          <ParkingSpotPicker
-            spots={spots}
+          <MultiLotParkingSpotPicker
+            lots={parkingLots}
             selectedLicensePlate={vehicle.licensePlate}
             getVehicleBySpotId={getVehicleBySpotId}
             onSelectSpot={(id) => void handleSelect(id)}

@@ -283,6 +283,7 @@ export const zhCN: TranslationTree = {
     mobilePhone: '手机号码',
     phoneInvalid: '电话号码须为 10 位数',
     welcomeTeamMember: '接待团队成员',
+    adminMember: '管理员 — 可重设车位与管理提醒',
     notWelcomeTeam: '非接待团队',
     welcomeTeamReceives: '接待团队 — 接收抵达简讯',
     welcomeTeamNeedsPhone: '接待团队 — 请新增电话以接收简讯',
@@ -389,7 +390,6 @@ export const zhCN: TranslationTree = {
   violationForm: {
     title: '登记上下客区违规',
     subtitle: '记录在上下客区的违规停车',
-    licensePlateRequired: '车牌 *',
     licensePlatePlaceholder: '输入车牌',
     searchMake: '搜寻厂牌…',
     searchModel: '搜寻车型…',

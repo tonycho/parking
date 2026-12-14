@@ -2,6 +2,7 @@
 @import 'tailwindcss';
 @import 'konsta/react/theme.css';
 @import './styles/semantic-utilities.css';
+@import './styles/konsta-surface-overrides.css';
 
 @source "../index.html";
 @source "../src/**/*.{js,ts,jsx,tsx}";
@@ -14,6 +15,18 @@
   --color-brand-red: #dc2626;
   --color-brand-green: #16a34a;
   --color-brand-orange: #d97706;
+
+  /* iOS Konsta surfaces → ParkSmart (Material uses --k-color-* in konsta-surface-overrides.css) */
+  --color-ios-light-surface: var(--color-primary-bg);
+  --color-ios-light-surface-1: var(--color-primary-bg);
+  --color-ios-light-surface-2: var(--color-primary-bg);
+  --color-ios-light-surface-3: var(--color-primary-bg);
+  --color-ios-light-surface-variant: var(--color-tertiary);
+  --color-ios-dark-surface: var(--color-primary-bg);
+  --color-ios-dark-surface-1: var(--color-primary-bg);
+  --color-ios-dark-surface-2: var(--color-primary-bg);
+  --color-ios-dark-surface-3: var(--color-primary-bg);
+  --color-ios-dark-surface-variant: var(--color-tertiary);
 }
 
 @keyframes fadeIn {
@@ -60,7 +73,7 @@
   }
 
   body {
-    background-color: var(--color-secondary-bg);
+    background-color: var(--color-primary-bg);
     color: var(--color-text-primary);
     -webkit-font-smoothing: antialiased;
     font-family: Roboto, system-ui, sans-serif;
@@ -103,13 +116,40 @@
     margin-bottom: 0.5rem;
   }
 
+  /* Let Konsta inset lists grow with the tab screen scroll viewport (mobile). */
+  @media (max-width: 1023px) {
+    .konsta-tab-screen-scroll .k-list,
+    .konsta-tab-screen-scroll .k-list > div {
+      overflow: visible !important;
+    }
+  }
+
   .k-list-input input,
   .k-list-input select,
   .k-list-input textarea {
     font-family: Roboto, system-ui, sans-serif;
   }
 
-  /* Tab bar: no accent-filled active icon capsule */
+  /* Konsta list rows: neutral press highlight only (no Material ripple). */
+  .k-list-item .k-touch-ripple-wave {
+    display: none !important;
+  }
+
+  /* More sheet + bottom sheets: semantic text (Konsta md-light-* fails in dark). */
+  .k-sheet .k-block-title {
+    color: var(--color-text-primary) !important;
+  }
+
+  .k-sheet .k-list-item > a {
+    color: var(--color-text-primary);
+    text-decoration: none;
+  }
+
+  /* Tab bar: neutral shell, no accent-filled active icon capsule */
+  .k-tabbar .k-toolbar {
+    background-color: var(--color-primary-bg) !important;
+  }
+
   .k-tabbar-link-active .k-tabbar-link-icon-bg {
     background: transparent !important;
   }

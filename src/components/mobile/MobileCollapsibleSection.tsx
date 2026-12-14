@@ -48,7 +48,6 @@ export function MobileCollapsibleSection({
         title={title}
         subtitle={description}
         size="full"
-        showCloseButton
         swipeToDismiss
       >
         {children}

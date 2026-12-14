@@ -40,7 +40,7 @@ function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-secondary">
+      <div className="min-h-screen flex items-center justify-center bg-primary">
         <div className="animate-pulse text-secondary">{t('app.loading')}</div>
       </div>
     );

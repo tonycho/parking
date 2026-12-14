@@ -24,6 +24,11 @@ export function AuthenticatedLayout() {
     preloadTabRoutes();
   }, []);
 
+  /** Bottom sheets set `body { overflow: hidden }`; reset when navigating away. */
+  useEffect(() => {
+    document.body.style.removeProperty('overflow');
+  }, [pathname]);
+
   const onLogout = useCallback(async () => {
     await handleLogout();
   }, [handleLogout]);
@@ -31,10 +36,10 @@ export function AuthenticatedLayout() {
   const taskScreen = isMobileTaskRoute(pathname);
 
   return (
-    <div className="flex h-[100dvh] max-w-full flex-col overflow-hidden bg-secondary">
+    <div className="flex h-[100dvh] max-w-full flex-col overflow-hidden bg-primary">
       <AddToHomeScreenBanner />
       {taskScreen ? (
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-secondary">
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-primary">
           <Suspense fallback={<TabRouteFallback />}>
             <Outlet />
           </Suspense>
