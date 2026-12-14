@@ -10,6 +10,8 @@ import { DashboardVehicleListPopup } from '../components/konsta/DashboardVehicle
 import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { OverlayPortal } from '../components/OverlayPortal';
 import { MapVehicleSearch } from '../components/MapVehicleSearch';
+import { MapViewModeToggle } from '../components/MapViewModeToggle';
+import { useMapViewMode } from '../hooks/useMapViewMode';
 import { useI18n } from '../i18n/I18nProvider';
 import { getParkingLotDisplayLabel } from '../i18n/lotLabel';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -48,6 +50,8 @@ function Dashboard() {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showMapImage, setShowMapImage] = useState(false);
   const [highlightSpotId, setHighlightSpotId] = useState<string | undefined>();
+  const [mapViewMode, setMapViewMode] = useMapViewMode();
+  const mapDetailMode = isMapMobile && mapViewMode === 'detail';
 
   useEffect(() => {
     if (!parkingLots.length) return;
@@ -255,6 +259,12 @@ function Dashboard() {
                     activeMapLot?.name === 'Overflow Parking'
                   }
                   panZoomEnabled={isMapMobile}
+                  detailMode={mapDetailMode}
+                  legendAccessory={
+                    isMapMobile ? (
+                      <MapViewModeToggle value={mapViewMode} onChange={setMapViewMode} />
+                    ) : undefined
+                  }
                   onSwipeBetweenLots={canSwipeLots ? swipeToAdjacentLot : undefined}
                 />
               </div>

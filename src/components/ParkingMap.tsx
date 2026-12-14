@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   parkingSpotMapGreenClass,
   parkingSpotMapOrangeClass,
@@ -10,6 +10,9 @@ import type { HorizontalSwipeDirection } from '../hooks/useHorizontalSwipe';
 import { ParkingSpot as ParkingSpotType } from '../types';
 
 const MIN_TOUCH_PX = 44;
+/** Detail mode: smallest spot must be at least this big so label + name fit. */
+const DETAIL_MIN_SPOT_WIDTH_PX = 72;
+const DETAIL_MIN_SPOT_HEIGHT_PX = 88;
 
 interface ParkingMapProps {
   spots: ParkingSpotType[];
@@ -23,6 +26,10 @@ interface ParkingMapProps {
   panZoomEnabled?: boolean;
   /** At default zoom: horizontal swipe switches lots (mobile). */
   onSwipeBetweenLots?: (direction: HorizontalSwipeDirection) => void;
+  /** Enlarge the map past the viewport so names show; scroll natively instead of pan/zoom. */
+  detailMode?: boolean;
+  /** Rendered at the right end of the legend row (e.g. view mode buttons). */
+  legendAccessory?: React.ReactNode;
   className?: string;
 }
 
@@ -77,14 +84,37 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
   tallSpots = false,
   panZoomEnabled = false,
   onSwipeBetweenLots,
+  detailMode = false,
+  legendAccessory,
   className = '',
 }) => {
   const { t } = useI18n();
-  const compactLabels = simpleLegend;
+  const compactLabels = simpleLegend && !detailMode;
   const viewportRef = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(viewportRef);
-  const { transform, handlers, consumeDragFlag } =
-    useMapPanZoom(panZoomEnabled, onSwipeBetweenLots);
+  const gesturesEnabled = panZoomEnabled && !detailMode;
+  const { transform, reset, handlers, consumeDragFlag } = useMapPanZoom(
+    gesturesEnabled,
+    detailMode ? undefined : onSwipeBetweenLots,
+  );
+
+  const detailCanvas = useMemo(() => {
+    if (!detailMode || !width || !height || spots.length === 0) return null;
+    const minWidthPct = Math.min(...spots.map((s) => s.size.width));
+    const minHeightPct = Math.min(...spots.map((s) => s.size.height));
+    return {
+      width: Math.max(width, Math.ceil(DETAIL_MIN_SPOT_WIDTH_PX / (minWidthPct / 100))),
+      height: Math.max(height, Math.ceil(DETAIL_MIN_SPOT_HEIGHT_PX / (minHeightPct / 100))),
+    };
+  }, [detailMode, width, height, spots]);
+
+  useEffect(() => {
+    reset();
+    viewportRef.current?.scrollTo({ left: 0, top: 0 });
+  }, [detailMode, reset]);
+
+  const canvasWidth = detailCanvas?.width ?? width;
+  const canvasHeight = detailCanvas?.height ?? height;
 
   const getSpotColor = useCallback(
     (spot: ParkingSpotType) => {
@@ -127,26 +157,35 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
     onSpotClick(spot);
   };
 
-  const labelClassOccupied = compactLabels
-    ? 'text-[11px] leading-tight min-[375px]:text-xs'
-    : tallSpots
-      ? 'text-xs min-[375px]:text-sm'
-      : 'text-xs sm:text-sm';
-  const labelClassVacant = compactLabels ? 'text-xs sm:text-sm' : tallSpots ? 'text-sm' : 'text-sm';
+  const labelClassOccupied = detailMode
+    ? 'text-sm'
+    : compactLabels
+      ? 'text-[11px] leading-tight min-[375px]:text-xs'
+      : tallSpots
+        ? 'text-xs min-[375px]:text-sm'
+        : 'text-xs sm:text-sm';
+  const labelClassVacant = compactLabels ? 'text-xs sm:text-sm' : 'text-sm';
 
   return (
     <div className={`relative flex h-full min-h-0 w-full flex-col ${className}`}>
       <div
         ref={viewportRef}
-        className="relative min-h-0 flex-1 touch-none overflow-hidden bg-transparent"
-        {...(panZoomEnabled ? handlers : {})}
+        data-testid="parking-map-viewport"
+        className={`relative min-h-0 flex-1 bg-transparent ${
+          detailMode ? 'overflow-auto overscroll-contain' : 'touch-none overflow-hidden'
+        }`}
+        {...(gesturesEnabled ? handlers : {})}
       >
         <div
-          className="absolute inset-0 will-change-transform"
-          style={{
-            transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
-            transformOrigin: 'center center',
-          }}
+          className={detailMode ? 'relative' : 'absolute inset-0 will-change-transform'}
+          style={
+            detailCanvas
+              ? { width: detailCanvas.width, height: detailCanvas.height }
+              : {
+                  transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+                  transformOrigin: 'center center',
+                }
+          }
         >
           {sortedSpots.map((spot) => {
             const driverName = getDriverName(spot.id);
@@ -154,10 +193,10 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
             const isOccupied = spot.status === 'occupied';
             const { touch, visual } = spotTouchTarget(
               spot,
-              width,
-              height,
-              transform.scale,
-              !simpleLegend,
+              canvasWidth,
+              canvasHeight,
+              detailMode ? 1 : transform.scale,
+              !simpleLegend && !detailMode,
             );
             const isSelected = spot.id === selectedSpotId;
             const isHighlighted = spot.id === highlightSpotId;
@@ -222,24 +261,33 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
         </div>
       </div>
 
-      <div className="mt-2 flex shrink-0 flex-wrap justify-center gap-x-3 gap-y-1 px-1 py-2 lg:gap-x-4 lg:gap-y-2">
+      <div
+        className={`mt-2 flex shrink-0 items-center gap-2 py-2 ${
+          legendAccessory ? 'justify-between' : 'px-1'
+        }`}
+      >
+      <div
+        className={`flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 lg:gap-x-4 lg:gap-y-2 ${
+          legendAccessory ? 'justify-start' : 'justify-center'
+        }`}
+      >
         {simpleLegend ? (
-          <div className="flex items-center gap-1.5">
-            <div
-              className={`h-3.5 w-3.5 shrink-0 rounded-xs border-2 ${parkingSpotMapGreenClass}`}
-            />
-            <span className="text-left text-xs leading-snug tabular-nums text-secondary">
-              {legendCounts.total - legendCounts.occupied}/{legendCounts.total}
-            </span>
-          </div>
+          <span className="text-left text-xs leading-snug tabular-nums text-secondary">
+            {t('dashboard.mapLegendMobile', {
+              vacant: legendCounts.total - legendCounts.occupied,
+              total: legendCounts.total,
+            })}
+          </span>
         ) : (
           <>
-            <p className="w-full text-center text-xs tabular-nums text-secondary sm:hidden">
+            <p
+              className={`w-full text-xs tabular-nums text-secondary sm:hidden ${
+                legendAccessory ? 'text-left' : 'text-center'
+              }`}
+            >
               {t('dashboard.mapLegendMobile', {
                 vacant: legendCounts.total - legendCounts.occupied,
                 total: legendCounts.total,
-                occupied: legendCounts.occupied,
-                occupiedLabel: t('map.occupied'),
               })}
             </p>
             <div className="hidden max-w-[min(100%,20rem)] items-center gap-1.5 sm:flex">
@@ -266,6 +314,8 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
             </div>
           </>
         )}
+      </div>
+      {legendAccessory}
       </div>
     </div>
   );

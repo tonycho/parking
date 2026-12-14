@@ -22,7 +22,7 @@ export const zhTW: TranslationTree = {
     steps: {
       map: {
         title: '停車地圖',
-        body: '選擇停車場後，點選車位即可停車或更新車輛資訊。可用搜尋快速找到車牌。',
+        body: '選擇停車場後，點選車位即可停車或更新車輛資訊。可用搜尋快速找到車牌。點選右下角的展開圖示，可在每個車位看到駕駛姓名。',
       },
       vehicles: {
         title: '車輛',
@@ -176,6 +176,7 @@ export const zhTW: TranslationTree = {
   dashboard: {
     title: '停車地圖',
     subtitle: '點選車位以指派或編輯車輛。',
+    mapViewDetail: '在車位上顯示姓名',
     vehicles: '車輛',
     vehicleList: '車輛列表',
     openVehicleList: '開啟車輛列表',
@@ -186,7 +187,7 @@ export const zhTW: TranslationTree = {
       '確定要重設此停車場的所有車位嗎？這會移除此處的車輛，但會保留自動完成用的歷史紀錄。',
     parkingLot: '停車場',
     mapAlt: '{{lot}} 地圖',
-    mapLegendMobile: '{{vacant}}/{{total}} 空位 · {{occupied}} {{occupiedLabel}}',
+    mapLegendMobile: '{{vacant}}/{{total}} 空位',
     spotNotFound: '找不到此停車位。',
   },
   lots: {

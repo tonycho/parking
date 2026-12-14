@@ -20,7 +20,7 @@ export const en = {
     steps: {
       map: {
         title: 'Parking map',
-        body: 'Choose a lot, then tap a spot to park a vehicle or update who is there. Use search to jump to a plate.',
+        body: 'Choose a lot, then tap a spot to park a vehicle or update who is there. Use search to jump to a plate. Tap the expand icon at the bottom right to see driver names on each spot.',
       },
       vehicles: {
         title: 'Vehicles',
@@ -174,6 +174,7 @@ export const en = {
   dashboard: {
     title: 'Parking map',
     subtitle: 'Tap a spot to assign or edit a vehicle.',
+    mapViewDetail: 'Show names on spots',
     vehicles: 'Vehicles',
     vehicleList: 'Vehicle list',
     openVehicleList: 'Open vehicle list',
@@ -184,7 +185,7 @@ export const en = {
       'Are you sure you want to reset all spots in this lot? This will remove current vehicles here but keep vehicle history for autocomplete.',
     parkingLot: 'parking lot',
     mapAlt: '{{lot}} map',
-    mapLegendMobile: '{{vacant}}/{{total}} open · {{occupied}} {{occupiedLabel}}',
+    mapLegendMobile: '{{vacant}}/{{total}} open',
     spotNotFound: 'This parking spot could not be found.',
   },
   lots: {

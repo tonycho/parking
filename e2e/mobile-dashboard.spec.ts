@@ -27,6 +27,43 @@ test('map tab shows map toolbar and single title', async ({ page }) => {
   }
 });
 
+test('map Details view enlarges spots, scrolls, and is remembered', async ({ page }) => {
+  await page.goto('/');
+  await expectAuthenticatedTabShell(page);
+  await page.evaluate(() => localStorage.removeItem('parksmart.mapViewMode'));
+  await page.reload();
+  await expectAuthenticatedTabShell(page);
+
+  const viewport = page.getByTestId('parking-map-viewport');
+  const firstSpot = page.getByRole('button', { name: /parking spot/i }).first();
+  await expect(firstSpot).toBeVisible();
+  const fitWidth = (await firstSpot.boundingBox())?.width ?? 0;
+
+  const viewToggle = page.getByRole('button', { name: /^Show names on spots$/ });
+  await expect(viewToggle).toHaveAttribute('aria-pressed', 'false');
+  await viewToggle.click();
+  await expect(viewToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(async () => (await firstSpot.boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual(Math.max(fitWidth + 1, 70));
+  const scrollable = await viewport.evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(scrollable).toBe(true);
+
+  await page.reload();
+  await expectAuthenticatedTabShell(page);
+  expect(await page.evaluate(() => localStorage.getItem('parksmart.mapViewMode'))).toBe('detail');
+  await expect
+    .poll(async () => viewport.evaluate((el) => el.scrollWidth > el.clientWidth))
+    .toBe(true);
+
+  await expect(viewToggle).toHaveAttribute('aria-pressed', 'true');
+  await viewToggle.click();
+  await expect(viewToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect
+    .poll(async () => (await firstSpot.boundingBox())?.width ?? 0)
+    .toBeLessThanOrEqual(fitWidth + 1);
+});
+
 test('vehicles tab list text is readable in dark mode', async ({ page }) => {
   await page.goto('/');
   await expectAuthenticatedTabShell(page);
