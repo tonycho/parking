@@ -21,12 +21,22 @@ import {
   formatCardDateTime,
 } from '../lib/formatCardDateTime';
 import { useI18n } from '../i18n/I18nProvider';
+import { parseAppRole } from '../lib/appRole';
+import { useParking } from '../hooks/useParking';
 import { AppUser } from '../types';
 import {
   desktopCompactSelectClassName,
   desktopFieldClassName,
   neutralCtaButtonClassName,
 } from '../components/form/formFieldStyles';
+import {
+  AppFormMenuItem,
+  AppFormSelect,
+  AppFormStack,
+  AppFormTextField,
+} from '../components/mui/AppForm';
+import { useSuppressGhostClick } from '../hooks/useSuppressGhostClick';
+import type { SelectChangeEvent } from '@mui/material/Select';
 
 type ArrivalAlertLog = {
   id: string;
@@ -50,6 +60,7 @@ function mapUserRow(row: Record<string, unknown>): AppUser {
     name: (row.name as string | null) ?? null,
     phoneNumber: (row.phone_number as string | null) ?? null,
     isWelcomeTeam: Boolean(row.is_welcome_team),
+    appRole: parseAppRole(row.app_role),
     createdAt: row.created_at as string,
   };
 }
@@ -97,6 +108,7 @@ function UserNameDisplay({
 
 function Users() {
   const { t, dateLocale } = useI18n();
+  const { isAdmin, refreshAppRole } = useParking();
   const isPhoneUi = useMediaQuery('(max-width: 1023px)');
 
   const formatDateTime = (value: string) =>
@@ -130,22 +142,33 @@ function Users() {
   const loadData = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
+    let nextUsers: AppUser[] = [];
+    let viewerId: string | null = null;
     try {
       const [usersRes, authRes] = await Promise.all([
         supabase
           .from('users')
-          .select('id, email, name, phone_number, is_welcome_team, created_at')
+          .select('id, email, name, phone_number, is_welcome_team, app_role, created_at')
           .order('email'),
         supabase.auth.getUser(),
       ]);
       if (usersRes.error) throw usersRes.error;
-      setUsers((usersRes.data || []).map(mapUserRow));
-      setCurrentUserId(authRes.data.user?.id ?? null);
+      nextUsers = (usersRes.data || []).map(mapUserRow);
+      viewerId = authRes.data.user?.id ?? null;
+      setUsers(nextUsers);
+      setCurrentUserId(viewerId);
     } catch (error) {
       console.error('Error loading users:', error);
       setLoadError(error instanceof Error ? error.message : t('usersPage.loadFailed'));
     } finally {
       setLoading(false);
+    }
+
+    const viewer = nextUsers.find((u) => u.id === viewerId) ?? null;
+    const canLoadArrivalLogs = isAdmin || Boolean(viewer?.isWelcomeTeam);
+    if (!canLoadArrivalLogs) {
+      setLogs([]);
+      return;
     }
 
     try {
@@ -164,7 +187,7 @@ function Users() {
       console.warn('Arrival alert logs unavailable:', error);
       setLogs([]);
     }
-  }, [t]);
+  }, [isAdmin, t]);
 
   useEffect(() => {
     void loadData();
@@ -253,6 +276,20 @@ function Users() {
 
   const nameByPhone = new Map(users.filter((u) => u.phoneNumber).map((u) => [u.phoneNumber!, u.name || u.email]));
 
+  const currentAppUser = useMemo(
+    () => users.find((u) => u.id === currentUserId) ?? null,
+    [users, currentUserId],
+  );
+  const canSeeArrivalAlerts = isAdmin || Boolean(currentAppUser?.isWelcomeTeam);
+
+  const visibleArrivalLogs = useMemo(() => {
+    if (!canSeeArrivalAlerts) return [];
+    if (isAdmin) return logs;
+    const digits = currentAppUser?.phoneNumber?.replace(/\D/g, '') ?? '';
+    if (digits.length !== 10) return [];
+    return logs.filter((log) => log.recipient_phone.replace(/\D/g, '') === digits);
+  }, [canSeeArrivalAlerts, currentAppUser?.phoneNumber, isAdmin, logs]);
+
   const userSortOptions = useMemo(
     () =>
       [
@@ -308,10 +345,6 @@ function Users() {
                         <>
                           <span className="block truncate">{user.email}</span>
                           <span className="block">{formatPhone(user.phoneNumber)}</span>
-                          <span className="block">
-                            {t('usersPage.welcomeTeam')}:{' '}
-                            {user.isWelcomeTeam ? t('common.yes') : t('common.no')}
-                          </span>
                         </>
                       }
                       onClick={() => setEditingUser(user)}
@@ -437,17 +470,18 @@ function Users() {
           )}
         </div>
 
+        {canSeeArrivalAlerts ? (
         <MobileCollapsibleSection
           title={t('usersPage.arrivalAlertsTitle')}
           description={t('usersPage.arrivalAlertsDescription')}
         >
-          {logs.length === 0 ? (
+          {visibleArrivalLogs.length === 0 ? (
             <div className="flex items-center justify-center rounded-sm border border-weak bg-primary py-10 text-sm text-secondary">
               {t('usersPage.noArrivalAlerts')}
             </div>
           ) : (
             <div className="divide-y divide-border-weak rounded-sm border border-weak bg-primary">
-              {logs.map((log) => (
+              {visibleArrivalLogs.map((log) => (
                 <div
                   key={log.id}
                   className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
@@ -493,6 +527,7 @@ function Users() {
             </div>
           )}
         </MobileCollapsibleSection>
+        ) : null}
         </div>
       </KonstaTabScreen>
 
@@ -500,9 +535,14 @@ function Users() {
         <EditUserModal
           user={editingUser}
           isPhoneUi={isPhoneUi}
+          canManageWelcomeTeam={isAdmin}
+          canEditAppRole={isAdmin}
           onClose={() => setEditingUser(null)}
           onSave={async (patch) => {
             await updateUser(editingUser.id, patch);
+            if (editingUser.id === currentUserId && 'app_role' in patch) {
+              await refreshAppRole();
+            }
             setEditingUser(null);
           }}
           onSendTest={handleSendTest}
@@ -524,9 +564,21 @@ function Users() {
   );
 }
 
+function welcomeTeamNotificationHint(
+  t: (key: string) => string,
+  isWelcomeTeam: boolean,
+  phoneDigits: string,
+): string | null {
+  if (!isWelcomeTeam) return null;
+  if (phoneDigits.length === 10) return t('usersPage.welcomeTeamReceives');
+  return t('usersPage.welcomeTeamNeedsPhone');
+}
+
 type EditUserModalProps = {
   user: AppUser;
   isPhoneUi: boolean;
+  canManageWelcomeTeam: boolean;
+  canEditAppRole: boolean;
   onClose: () => void;
   onSave: (patch: Record<string, unknown>) => Promise<void>;
   onSendTest: (user: AppUser) => Promise<void>;
@@ -537,6 +589,8 @@ type EditUserModalProps = {
 function EditUserModal({
   user,
   isPhoneUi,
+  canManageWelcomeTeam,
+  canEditAppRole,
   onClose,
   onSave,
   onSendTest,
@@ -547,8 +601,29 @@ function EditUserModal({
   const [name, setName] = useState(user.name ?? '');
   const [phone, setPhone] = useState(user.phoneNumber ?? '');
   const [isWelcomeTeam, setIsWelcomeTeam] = useState(user.isWelcomeTeam);
+  const [appRole, setAppRole] = useState(user.appRole);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { isGhostClick } = useSuppressGhostClick(700, user.id);
+  const [mobileSelectOpen, setMobileSelectOpen] = useState<string | null>(null);
+
+  const blockGhostSelectInteraction = (event: React.SyntheticEvent) => {
+    if (!isGhostClick()) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).blur();
+  };
+
+  const mobileSelectOpenProps = (fieldKey: string) => ({
+    open: mobileSelectOpen === fieldKey,
+    onOpen: () => {
+      if (isGhostClick()) return;
+      setMobileSelectOpen(fieldKey);
+    },
+    onClose: () => setMobileSelectOpen(null),
+    onMouseDown: blockGhostSelectInteraction,
+    onTouchEnd: blockGhostSelectInteraction,
+    onFocus: blockGhostSelectInteraction,
+  });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -569,7 +644,8 @@ function EditUserModal({
       await onSave({
         name: name.trim() || null,
         phone_number: phone || null,
-        is_welcome_team: isWelcomeTeam,
+        ...(canManageWelcomeTeam ? { is_welcome_team: isWelcomeTeam } : {}),
+        ...(canEditAppRole ? { app_role: appRole } : {}),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : t('usersPage.saveFailed'));
@@ -582,45 +658,141 @@ function EditUserModal({
   const isBusy = busyUserId === user.id;
   const status = rowStatus?.userId === user.id ? rowStatus : null;
 
+  const welcomeNotifyHint = welcomeTeamNotificationHint(t, isWelcomeTeam, phone);
+
+  const welcomeTeamFields =
+    canManageWelcomeTeam || isWelcomeTeam ? (
+      isPhoneUi ? (
+        <>
+          {canManageWelcomeTeam ? (
+            <AppFormSelect
+              id="edit-user-welcome-team"
+              label={t('usersPage.welcomeTeam')}
+              value={isWelcomeTeam ? 'yes' : 'no'}
+              {...mobileSelectOpenProps('welcomeTeam')}
+              onChange={(e: SelectChangeEvent<string>) => setIsWelcomeTeam(e.target.value === 'yes')}
+            >
+              <AppFormMenuItem value="no">{t('common.no')}</AppFormMenuItem>
+              <AppFormMenuItem value="yes">{t('common.yes')}</AppFormMenuItem>
+            </AppFormSelect>
+          ) : (
+            <p className="text-sm text-secondary">{t('usersPage.welcomeTeamMember')}</p>
+          )}
+          {welcomeNotifyHint ? (
+            <p className="text-xs text-secondary">{welcomeNotifyHint}</p>
+          ) : null}
+        </>
+      ) : (
+        <div>
+          {canManageWelcomeTeam ? (
+            <>
+              <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.welcomeTeam')}</label>
+              <select
+                value={isWelcomeTeam ? 'yes' : 'no'}
+                onChange={(e) => setIsWelcomeTeam(e.target.value === 'yes')}
+                className={`${selectClass} min-h-11 w-full text-base`}
+              >
+                <option value="no">{t('common.no')}</option>
+                <option value="yes">{t('common.yes')}</option>
+              </select>
+            </>
+          ) : (
+            <p className="text-sm text-secondary">{t('usersPage.welcomeTeamMember')}</p>
+          )}
+          {welcomeNotifyHint ? (
+            <p className="mt-1 text-xs text-secondary">{welcomeNotifyHint}</p>
+          ) : null}
+        </div>
+      )
+    ) : null;
+
+  const appRoleFields =
+    canEditAppRole &&
+    (isPhoneUi ? (
+      <>
+        <AppFormSelect
+          id="edit-user-app-role"
+          label={t('usersPage.appRole')}
+          value={appRole}
+          {...mobileSelectOpenProps('appRole')}
+          onChange={(e: SelectChangeEvent<string>) =>
+            setAppRole(e.target.value === 'admin' ? 'admin' : 'user')
+          }
+        >
+          <AppFormMenuItem value="user">{t('usersPage.appRoleUser')}</AppFormMenuItem>
+          <AppFormMenuItem value="admin">{t('usersPage.appRoleAdmin')}</AppFormMenuItem>
+        </AppFormSelect>
+        <p className="text-xs text-secondary">{t('usersPage.appRoleHint')}</p>
+      </>
+    ) : (
+      <div>
+        <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.appRole')}</label>
+        <select
+          value={appRole}
+          onChange={(e) => setAppRole(e.target.value === 'admin' ? 'admin' : 'user')}
+          className={`${selectClass} min-h-11 w-full text-base`}
+        >
+          <option value="user">{t('usersPage.appRoleUser')}</option>
+          <option value="admin">{t('usersPage.appRoleAdmin')}</option>
+        </select>
+        <p className="mt-1 text-xs text-secondary">{t('usersPage.appRoleHint')}</p>
+      </div>
+    ));
+
   const formBody = (
     <>
       <div className="space-y-4 p-4">
         <p className="text-sm text-secondary">{user.email}</p>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-primary">{t('common.name')}</label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={inputClass}
-            placeholder={t('usersPage.namePlaceholder')}
-            autoFocus={!isPhoneUi}
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.mobilePhone')}</label>
-          <input
-            type="tel"
-            inputMode="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            className={inputClass}
-            placeholder={t('usersPage.phonePlaceholder')}
-          />
-          {phoneInvalid && <p className="mt-1 text-xs text-danger">{t('usersPage.phoneInvalid')}</p>}
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.welcomeTeam')}</label>
-          <select
-            value={isWelcomeTeam ? 'yes' : 'no'}
-            onChange={(e) => setIsWelcomeTeam(e.target.value === 'yes')}
-            className={`${selectClass} min-h-11 w-full text-base`}
-          >
-            <option value="no">{t('common.no')}</option>
-            <option value="yes">{t('common.yes')}</option>
-          </select>
-          <p className="mt-1 text-xs text-secondary">{t('vehicleForm.notifyWelcomeTeamHint')}</p>
-        </div>
+        {isPhoneUi ? (
+          <AppFormStack>
+            <AppFormTextField
+              label={t('common.name')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('usersPage.namePlaceholder')}
+            />
+            <AppFormTextField
+              label={t('usersPage.mobilePhone')}
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              placeholder={t('usersPage.phonePlaceholder')}
+              error={phoneInvalid}
+              helperText={phoneInvalid ? t('usersPage.phoneInvalid') : undefined}
+              slotProps={{ htmlInput: { inputMode: 'tel' } }}
+            />
+            {welcomeTeamFields}
+            {appRoleFields}
+          </AppFormStack>
+        ) : (
+          <>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-primary">{t('common.name')}</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={inputClass}
+                placeholder={t('usersPage.namePlaceholder')}
+                autoFocus
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.mobilePhone')}</label>
+              <input
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                className={inputClass}
+                placeholder={t('usersPage.phonePlaceholder')}
+              />
+              {phoneInvalid && <p className="mt-1 text-xs text-danger">{t('usersPage.phoneInvalid')}</p>}
+            </div>
+            {welcomeTeamFields}
+            {appRoleFields}
+          </>
+        )}
         {isWelcomeTeam && phone.length === 10 && (
           <button
             type="button"

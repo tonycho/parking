@@ -20,6 +20,7 @@ import {
   setParkingRealtimeChannel,
 } from '../lib/parkingSession';
 import { clearViolationsCache } from '../hooks/useViolations';
+import { parseAppRole, type AppRole, isAppAdmin } from '../lib/appRole';
 import { parkingLotsSpotStateEqual } from '../lib/parkingLotsState';
 
 type ArrivalFlags = Pick<Vehicle, 'notifyOnArrival' | 'arrivalNote'>;
@@ -102,6 +103,9 @@ type ParkingContextValue = {
   knownVehicles: Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>[];
   isAuthenticated: boolean;
   isLoading: boolean;
+  appRole: AppRole | null;
+  isAdmin: boolean;
+  refreshAppRole: () => Promise<void>;
   handleLogout: () => Promise<void>;
   deleteVehicle: (licensePlate: string) => Promise<void>;
 };
@@ -130,7 +134,40 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   >([]);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [appRole, setAppRole] = useState<AppRole | null>(null);
+  const [roleResolved, setRoleResolved] = useState(false);
   const navigate = useNavigate();
+
+  const loadAppRole = useCallback(async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('app_role')
+        .eq('id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      setAppRole(parseAppRole(data?.app_role));
+    } catch (error) {
+      console.error('Error loading app role:', error);
+      setAppRole('user');
+    } finally {
+      setRoleResolved(true);
+    }
+  }, []);
+
+  const refreshAppRole = useCallback(async () => {
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+    if (error || !user) {
+      setAppRole(null);
+      setRoleResolved(true);
+      return;
+    }
+    setRoleResolved(false);
+    await loadAppRole(user.id);
+  }, [loadAppRole]);
 
   const loadParkingDataRef = useRef<() => Promise<void>>(async () => {});
   const loadParkingDataInFlightRef = useRef<Promise<void> | null>(null);
@@ -317,13 +354,20 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   loadParkingDataRef.current = loadParkingData;
 
   useEffect(() => {
-    const applySession = (session: { user: unknown } | null, redirectIfMissing: boolean) => {
+    const applySession = (
+      session: { user: { id: string } } | null,
+      redirectIfMissing: boolean,
+    ) => {
       if (session) {
         setIsAuthenticated(true);
+        setRoleResolved(false);
+        void loadAppRole(session.user.id);
         setIsLoading(false);
         return;
       }
       setIsAuthenticated(false);
+      setAppRole(null);
+      setRoleResolved(true);
       setIsLoading(false);
       if (redirectIfMissing) {
         navigate('/login');
@@ -337,7 +381,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
           error: sessionError,
         } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
-        applySession(session, !session);
+        applySession(session as { user: { id: string } } | null, !session);
       } catch (error) {
         console.error('Error checking auth:', error);
         applySession(null, true);
@@ -351,6 +395,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
         setIsAuthenticated(true);
+        setRoleResolved(false);
+        void loadAppRole(session.user.id);
         setIsLoading(false);
       } else if (event === 'SIGNED_OUT') {
         applySession(null, true);
@@ -363,7 +409,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     return () => {
       subscription.unsubscribe();
     };
-  }, [navigate]);
+  }, [loadAppRole, navigate]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -657,6 +703,10 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
 
   const resetParking = async (lotId?: string) => {
     try {
+      if (!isAppAdmin(appRole)) {
+        throw new Error('Only admins can reset parking lots');
+      }
+
       const {
         data: { session },
         error: sessionError,
@@ -775,16 +825,22 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       setSelectedSpot(null);
       setSearchQuery('');
       setKnownVehicles([]);
+      setAppRole(null);
+      setRoleResolved(true);
       navigate('/login');
     } catch (error) {
       console.error('Error logging out:', error);
       resetParkingSession();
       setIsAuthenticated(false);
+      setAppRole(null);
+      setRoleResolved(true);
       navigate('/login');
     }
   }, [navigate]);
 
   const parkingLot = parkingLots[0] ?? initialParkingLot;
+  const isAdmin = isAppAdmin(appRole);
+  const loading = isLoading || (isAuthenticated && !roleResolved);
 
   const value: ParkingContextValue = useMemo(
     () => ({
@@ -804,7 +860,10 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       resetParking,
       knownVehicles,
       isAuthenticated,
-      isLoading,
+      isLoading: loading,
+      appRole,
+      isAdmin,
+      refreshAppRole,
       handleLogout,
       deleteVehicle,
     }),
@@ -823,7 +882,10 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       resetParking,
       knownVehicles,
       isAuthenticated,
-      isLoading,
+      loading,
+      appRole,
+      isAdmin,
+      refreshAppRole,
       handleLogout,
       deleteVehicle,
     ],

@@ -19,7 +19,6 @@ import {
   MessageSquare,
   Loader2,
   AlertTriangle,
-  BellRing,
 } from 'lucide-react';
 import VehicleForm from '../components/VehicleForm';
 import { OverlayPortal } from '../components/OverlayPortal';
@@ -48,7 +47,8 @@ function Vehicles() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const isPhoneUi = useMediaQuery('(max-width: 1023px)');
-  const { knownVehicles, parkingLot, updateVehicle, removeVehicle, deleteVehicle, vehicles } = useParking();
+  const { knownVehicles, parkingLot, updateVehicle, removeVehicle, deleteVehicle, vehicles, isAdmin } =
+    useParking();
   const { violations } = useViolations(parkingLot?.id || null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedVehicle, setSelectedVehicle] = useState<typeof knownVehicles[0] | null>(null);
@@ -478,19 +478,6 @@ function Vehicles() {
                             <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-500 lg:px-6">
                               <div className="flex items-center">
                                 {vehicle.contact || '-'}
-                                {vehicle.notifyOnArrival && (
-                                  <span
-                                    title={
-                                      vehicle.arrivalNote ||
-                                      t('vehiclesPage.welcomeTeamNotifyTitle')
-                                    }
-                                  >
-                                    <BellRing
-                                      className="ml-2 h-4 w-4 text-secondary"
-                                      aria-label={t('a11y.welcomeTeamAlert')}
-                                    />
-                                  </span>
-                                )}
                               </div>
                             </td>
                             <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-500 lg:px-6">
@@ -549,7 +536,7 @@ function Vehicles() {
                             </td>
                             <td className="whitespace-nowrap px-4 py-4 text-right text-sm font-medium lg:px-6">
                               <div className="flex items-center justify-end space-x-2">
-                                {vehicle.phoneNumber && vehicle.phoneNumber.length === 10 && (
+                                {isAdmin && vehicle.phoneNumber && vehicle.phoneNumber.length === 10 && (
                                   <div className="flex items-center space-x-2">
                                     <button
                                       type="button"
@@ -806,7 +793,7 @@ function Vehicles() {
                     : t('vehiclesPage.parkVehicle'),
                   onPress: () => handlePark(actionsVehicle),
                 },
-                ...(actionsVehicle.phoneNumber?.length === 10
+                ...(isAdmin && actionsVehicle.phoneNumber?.length === 10
                   ? [
                       {
                         id: 'remind',

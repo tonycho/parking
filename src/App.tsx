@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
+import { AdminRoute } from './components/AdminRoute';
 import { RouteFallback } from './components/RouteFallback';
 import { AuthenticatedLayout } from './layouts/AuthenticatedLayout';
 import { useI18n } from './i18n/I18nProvider';
@@ -69,7 +70,14 @@ function App() {
         <Route path="/vehicles/edit/:licensePlate" element={<VehicleEditPage />} />
         <Route path="/vehicles/park/:licensePlate" element={<VehicleParkPage />} />
         <Route path="/spot/:spotId" element={<SpotVehiclePage />} />
-        <Route path="/settings/notifications" element={<NotificationSettings />} />
+        <Route
+          path="/settings/notifications"
+          element={
+            <AdminRoute>
+              <NotificationSettings />
+            </AdminRoute>
+          }
+        />
         <Route path="/users" element={<Users />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

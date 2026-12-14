@@ -3,8 +3,9 @@ import { AlertTriangle, Bell, Database, Map as MapIcon, Menu, Users } from 'luci
 import { Tabbar, TabbarLink, ToolbarPane } from 'konsta/react';
 import { NavLink, useLocation } from 'react-router-dom';
 
-import { bottomNavPrimaryIds, moreNavIds, navigationConfig } from '../../config/navigation';
+import { bottomNavPrimaryIds, moreNavIds, navigationForRole } from '../../config/navigation';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useParking } from '../../hooks/useParking';
 import { KonstaMoreSheet } from './KonstaMoreSheet';
 
 /** Neutral active tab — weight only, no accent pill behind icon */
@@ -27,10 +28,13 @@ type KonstaMobileTabbarProps = {
   onLogout: () => void | Promise<void>;
 };
 
-function isMoreRoute(pathname: string): boolean {
+function isMoreRoute(
+  pathname: string,
+  items: ReturnType<typeof navigationForRole>,
+): boolean {
   return (
     moreNavIds.some((id) => {
-      const item = navigationConfig.find((n) => n.id === id);
+      const item = items.find((n) => n.id === id);
       return item ? pathname.startsWith(item.path) : false;
     }) || pathname === '/more'
   );
@@ -38,14 +42,16 @@ function isMoreRoute(pathname: string): boolean {
 
 export function KonstaMobileTabbar({ onLogout }: KonstaMobileTabbarProps) {
   const { t } = useI18n();
+  const { appRole } = useParking();
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const primaryItems = navigationConfig.filter((item) =>
+  const navItems = navigationForRole(appRole);
+  const primaryItems = navItems.filter((item) =>
     (bottomNavPrimaryIds as readonly string[]).includes(item.id),
   );
 
-  const moreActive = isMoreRoute(pathname);
+  const moreActive = isMoreRoute(pathname, navItems);
 
   return (
     <>

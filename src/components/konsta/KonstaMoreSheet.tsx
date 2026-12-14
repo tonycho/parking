@@ -3,8 +3,9 @@ import { LogOut, Moon, Sun } from 'lucide-react';
 import { Block, BlockTitle, List, ListItem, Sheet } from 'konsta/react';
 import { NavLink } from 'react-router-dom';
 
-import { moreNavIds, navigationConfig } from '../../config/navigation';
+import { moreNavIds, navigationForRole } from '../../config/navigation';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useParking } from '../../hooks/useParking';
 import { useTheme } from '../../hooks/useTheme';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 
@@ -16,9 +17,10 @@ export type KonstaMoreSheetProps = {
 
 export function KonstaMoreSheet({ open, onClose, onLogout }: KonstaMoreSheetProps) {
   const { t } = useI18n();
+  const { appRole } = useParking();
   const { currentTheme, toggleTheme } = useTheme();
 
-  const moreItems = navigationConfig.filter((item) =>
+  const moreItems = navigationForRole(appRole).filter((item) =>
     (moreNavIds as readonly string[]).includes(item.id),
   );
 

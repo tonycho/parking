@@ -8,11 +8,11 @@ import { ParkingLotTabs } from '../components/ParkingLotTabs';
 import { BottomSheet } from '../components/BottomSheet';
 import { DashboardVehicleListPopup } from '../components/konsta/DashboardVehicleListPopup';
 import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
+import { OverlayPortal } from '../components/OverlayPortal';
 import { MapVehicleSearch } from '../components/MapVehicleSearch';
 import { useI18n } from '../i18n/I18nProvider';
 import { getParkingLotDisplayLabel } from '../i18n/lotLabel';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { OverlayPortal } from '../components/OverlayPortal';
 import {
   useHorizontalSwipe,
   type HorizontalSwipeDirection,
@@ -39,6 +39,7 @@ function Dashboard() {
     filteredResultsForLot,
     resetParking,
     knownVehicles,
+    isAdmin,
   } = useParking();
 
   const [mapLotId, setMapLotId] = useState<string | null>(null);
@@ -226,14 +227,16 @@ function Dashboard() {
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowResetConfirm(true)}
-                  className={`inline-flex min-h-11 shrink-0 items-center text-xs sm:text-sm ${destructiveOutlinedButtonClassName}`}
-                >
-                  <RotateCcw className="mr-1.5 h-4 w-4 shrink-0" />
-                  {t('dashboard.resetAll')}
-                </button>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowResetConfirm(true)}
+                    className={`inline-flex min-h-11 shrink-0 items-center text-xs sm:text-sm ${destructiveOutlinedButtonClassName}`}
+                  >
+                    <RotateCcw className="mr-1.5 h-4 w-4 shrink-0" />
+                    {t('dashboard.resetAll')}
+                  </button>
+                ) : null}
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm border border-weak bg-primary p-3 sm:p-4">
@@ -267,35 +270,35 @@ function Dashboard() {
         onVehicleClick={openSpotById}
       />
 
-      {showMapImage && (
+      {showMapImage ? (
         <OverlayPortal>
-        <div className="fixed inset-0 z-50 overflow-y-auto">
-          <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:px-4">
-            <div className="fixed inset-0 transition-opacity" aria-hidden="true">
-              <div className="absolute inset-0 bg-black/40" onClick={() => setShowMapImage(false)} />
-            </div>
-
-            <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none overflow-hidden rounded-sm border border-weak bg-primary text-left sm:max-w-4xl sm:w-full">
-              <div className="absolute right-0 top-0 z-10 pt-4 pr-4">
-                <button
-                  type="button"
-                  className="rounded-sm border border-weak bg-primary p-1 text-secondary hover:text-primary focus:outline-none"
-                  onClick={() => setShowMapImage(false)}
-                >
-                  <span className="sr-only">{t('common.close')}</span>
-                  <X className="h-6 w-6" aria-hidden="true" />
-                </button>
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:px-4">
+              <div className="fixed inset-0 transition-opacity" aria-hidden="true">
+                <div className="absolute inset-0 bg-black/40" onClick={() => setShowMapImage(false)} />
               </div>
-              <img
-                src={mapReferenceImage}
-                alt={t('dashboard.mapAlt', { lot: activeMapLotLabel })}
-                className="h-auto w-full"
-              />
+
+              <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none overflow-hidden rounded-sm border border-weak bg-primary text-left sm:max-w-4xl sm:w-full">
+                <div className="absolute right-0 top-0 z-10 pt-4 pr-4">
+                  <button
+                    type="button"
+                    className="rounded-sm border border-weak bg-primary p-1 text-secondary hover:text-primary focus:outline-none"
+                    onClick={() => setShowMapImage(false)}
+                  >
+                    <span className="sr-only">{t('common.close')}</span>
+                    <X className="h-6 w-6" aria-hidden="true" />
+                  </button>
+                </div>
+                <img
+                  src={mapReferenceImage}
+                  alt={t('dashboard.mapAlt', { lot: activeMapLotLabel })}
+                  className="h-auto w-full"
+                />
+              </div>
             </div>
           </div>
-        </div>
         </OverlayPortal>
-      )}
+      ) : null}
 
       <BottomSheet
         open={Boolean(selectedSpot) && !isMapMobile}

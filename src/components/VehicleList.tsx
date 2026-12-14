@@ -72,16 +72,18 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
   }
 
   return (
-    <div className="divide-y divide-border-weak text-primary">
-      {sortedVehicles.map((vehicle) => {
+    <ul className="list-none text-primary">
+      {sortedVehicles.map((vehicle, index) => {
         const spot = getSpot(vehicle.parkingSpotId);
         const colorHex = getColorHex(vehicle.color);
         const formattedPhone = formatPhoneNumber(vehicle.phoneNumber);
 
         return (
-          <div
+          <li
             key={vehicle.id}
-            className="cursor-pointer p-4 transition-colors hover:bg-hover active:bg-hover"
+            className={`cursor-pointer px-4 py-4 transition-colors hover:bg-hover active:bg-hover ${
+              index > 0 ? 'border-t border-weak' : ''
+            }`}
             onClick={() => onVehicleClick(vehicle.parkingSpotId)}
           >
             <div className="flex min-w-0 items-start justify-between gap-2">
@@ -141,10 +143,10 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
                 {formatTime(vehicle.timeParked)}
               </div>
             </div>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 };
 

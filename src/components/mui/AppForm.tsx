@@ -27,12 +27,17 @@ export const appFormSelectMenuProps: Partial<MenuProps> = {
       sx: { maxHeight: 'min(280px, 40dvh)' },
     },
     popper: {
+      placement: 'bottom-start',
       modifiers: [
         { name: 'flip', enabled: true },
         {
           name: 'preventOverflow',
           enabled: true,
-          options: { altAxis: true, altBoundary: true, tether: true, rootBoundary: 'viewport' },
+          options: { altAxis: true, altBoundary: true, tether: true, rootBoundary: 'viewport', padding: 8 },
+        },
+        {
+          name: 'computeStyles',
+          options: { gpuAcceleration: false },
         },
       ],
     },

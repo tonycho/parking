@@ -46,8 +46,8 @@ export function DashboardVehicleListPopup({
           {t('common.close')}
         </button>
       </div>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4">
-        <div className="shrink-0 py-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="shrink-0 border-b border-weak px-4 py-3">
           <SearchBar variant="material" value={searchQuery} onChange={onSearchChange} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">

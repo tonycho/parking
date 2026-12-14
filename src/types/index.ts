@@ -12,12 +12,17 @@ export interface Vehicle {
   arrivalNote?: string;
 }
 
+import type { AppRole } from '../lib/appRole';
+
+export type { AppRole };
+
 export interface AppUser {
   id: string;
   email: string;
   name: string | null;
   phoneNumber: string | null;
   isWelcomeTeam: boolean;
+  appRole: AppRole;
   createdAt: string;
 }
 

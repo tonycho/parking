@@ -1,6 +1,7 @@
 import { Bell, Database, Map, AlertTriangle, Users } from 'lucide-react';
 
 import type { NavigationItem } from '../types/navigation';
+import { isAppAdmin, type AppRole } from '../lib/appRole';
 
 /** Primary destinations in the mobile bottom tab bar. */
 export const bottomNavPrimaryIds = ['map', 'vehicles', 'violations'] as const;
@@ -40,6 +41,7 @@ export const navigationConfig: NavigationItem[] = [
     iconActive: Bell,
     labelKey: 'nav.alerts',
     tooltipKey: 'nav.alertsTooltip',
+    adminOnly: true,
   },
   {
     id: 'users',
@@ -50,3 +52,7 @@ export const navigationConfig: NavigationItem[] = [
     tooltipKey: 'nav.usersTooltip',
   },
 ];
+
+export function navigationForRole(role: AppRole | null | undefined): NavigationItem[] {
+  return navigationConfig.filter((item) => !item.adminOnly || isAppAdmin(role));
+}

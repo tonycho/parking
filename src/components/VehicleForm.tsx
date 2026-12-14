@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { apiFetchJson } from '../lib/apiFetch';
 import { ParkingSpot, Vehicle } from '../types';
-import { CarFront, User, Phone, Tag, Palette, MessageSquare, Loader2, AlertTriangle, BellRing } from 'lucide-react';
+import { CarFront, User, Phone, Tag, Palette, MessageSquare, Loader2, AlertTriangle } from 'lucide-react';
 import { useViolations } from '../hooks/useViolations';
 import { useParking } from '../hooks/useParking';
 import { useI18n } from '../i18n/I18nProvider';
@@ -114,7 +114,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   pinActionsToFooter = false,
 }) => {
   const { t } = useI18n();
-  const { parkingLot } = useParking();
+  const { parkingLot, isAdmin } = useParking();
   const { getViolationCount } = useViolations(parkingLot?.id || null);
   
   const [formData, setFormData] = useState<Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>>({
@@ -124,8 +124,6 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
     make: '',
     model: '',
     color: '',
-    notifyOnArrival: false,
-    arrivalNote: '',
   });
 
   const [suggestions, setSuggestions] = useState<typeof knownVehicles>([]);
@@ -188,8 +186,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
 
   useEffect(() => {
     if (existingVehicle) {
-      const { contact, phoneNumber, licensePlate, make, model, color, notifyOnArrival, arrivalNote } =
-        existingVehicle;
+      const { contact, phoneNumber, licensePlate, make, model, color } = existingVehicle;
       setFormData({
         contact,
         phoneNumber,
@@ -197,8 +194,6 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
         make,
         model: model || '',
         color,
-        notifyOnArrival: notifyOnArrival ?? false,
-        arrivalNote: arrivalNote ?? '',
       });
     }
   }, [existingVehicle]);
@@ -394,13 +389,6 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       const exactMatch = knownVehicles.find(
         (v) => v.licensePlate.toLowerCase() === value.trim().toLowerCase()
       );
-      if (exactMatch) {
-        setFormData((prev) => ({
-          ...prev,
-          notifyOnArrival: exactMatch.notifyOnArrival ?? false,
-          arrivalNote: exactMatch.arrivalNote ?? '',
-        }));
-      }
     }
 
     if (name === 'licensePlate' && value.trim()) {
@@ -461,8 +449,6 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
       make: vehicle.make,
       model: vehicle.model || '',
       color: vehicle.color,
-      notifyOnArrival: vehicle.notifyOnArrival ?? false,
-      arrivalNote: vehicle.arrivalNote ?? '',
     });
     setSuggestions([]);
     setContactSuggestions([]);
@@ -563,7 +549,7 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             : 'flex min-w-0 w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end sm:gap-2'
         }
       >
-        {existingVehicle && formData.phoneNumber && formData.phoneNumber.length === 10 && (
+        {isAdmin && existingVehicle && formData.phoneNumber && formData.phoneNumber.length === 10 && (
           <button
             type="button"
             onClick={handleSendReminder}
@@ -761,39 +747,6 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
                     ))}
                   </FormFieldSuggestions>
                 </div>
-                <div className="rounded-sm border border-weak bg-secondary p-3">
-                  <label className="flex cursor-pointer items-start gap-2">
-                    <input
-                      type="checkbox"
-                      checked={formData.notifyOnArrival ?? false}
-                      onChange={(e) =>
-                        setFormData((prev) => ({ ...prev, notifyOnArrival: e.target.checked }))
-                      }
-                      className="mt-0.5 h-4 w-4 shrink-0 rounded-xs border-weak accent-[var(--color-text-primary)]"
-                    />
-                    <span>
-                      <span className="flex items-center text-sm font-medium text-primary">
-                        <BellRing className="mr-1.5 shrink-0 text-secondary" size={14} aria-hidden />
-                        {t('vehicleForm.notifyWelcomeTeam')}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-secondary">
-                        {t('vehicleForm.notifyWelcomeTeamHint')}
-                      </span>
-                    </span>
-                  </label>
-                  {formData.notifyOnArrival ? (
-                    <AppFormTextField
-                      className="mt-2"
-                      name="arrivalNote"
-                      label={t('vehicleForm.arrivalNotePlaceholder')}
-                      value={formData.arrivalNote ?? ''}
-                      onChange={(e) =>
-                        setFormData((prev) => ({ ...prev, arrivalNote: e.target.value }))
-                      }
-                      slotProps={{ htmlInput: { maxLength: 200 } }}
-                    />
-                  ) : null}
-                </div>
                 <div
                   className={`flex flex-col gap-4 ${blockMobileSelectPointer ? 'pointer-events-none' : ''}`}
                 >
@@ -945,36 +898,6 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
             />
             {phoneError && (
               <p className="mt-1 text-sm text-danger">{phoneError}</p>
-            )}
-          </div>
-          ) : null}
-
-          {!isMobile ? (
-          <div className="rounded-sm border border-weak bg-secondary p-3">
-            <label className="flex cursor-pointer items-start gap-2">
-              <input
-                type="checkbox"
-                checked={formData.notifyOnArrival ?? false}
-                onChange={(e) => setFormData((prev) => ({ ...prev, notifyOnArrival: e.target.checked }))}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded-xs border-weak accent-[var(--color-text-primary)]"
-              />
-              <span>
-                <span className="flex items-center text-sm font-medium text-primary">
-                  <BellRing className="mr-1.5 shrink-0 text-secondary" size={14} aria-hidden />
-                  {t('vehicleForm.notifyWelcomeTeam')}
-                </span>
-                <span className="mt-0.5 block text-xs text-secondary">{t('vehicleForm.notifyWelcomeTeamHint')}</span>
-              </span>
-            </label>
-            {formData.notifyOnArrival && (
-              <input
-                type="text"
-                value={formData.arrivalNote ?? ''}
-                onChange={(e) => setFormData((prev) => ({ ...prev, arrivalNote: e.target.value }))}
-                className="mt-2 w-full rounded-xs border border-weak bg-primary px-3 py-2 text-sm text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
-                placeholder={t('vehicleForm.arrivalNotePlaceholder')}
-                maxLength={200}
-              />
             )}
           </div>
           ) : null}

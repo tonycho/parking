@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getAuthUserFromBearer, sendAuthUnauthorized } from '../lib/vercel-api/auth.js';
+import { getSupabaseAdmin } from '../lib/vercel-api/supabaseAdmin.js';
 import { getRingCentralAccessToken } from '../lib/vercel-api/rcTokenStore.js';
 import * as rc from '../lib/vercel-api/ringcentral.js';
 
@@ -11,6 +12,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const user = await getAuthUserFromBearer(req.headers.authorization);
   if (!user) {
     return sendAuthUnauthorized(res);
+  }
+
+  const admin = getSupabaseAdmin();
+  const { data: profile, error: profileError } = await admin
+    .from('users')
+    .select('app_role')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profileError) {
+    console.error('Error loading app role for send-reminder:', profileError);
+    return res.status(500).json({ error: 'Failed to verify permissions' });
+  }
+  if (profile?.app_role !== 'admin') {
+    return res.status(403).json({ error: 'Admin role required' });
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
