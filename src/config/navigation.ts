@@ -50,6 +50,7 @@ export const navigationConfig: NavigationItem[] = [
     iconActive: Users,
     labelKey: 'nav.users',
     tooltipKey: 'nav.usersTooltip',
+    adminOnly: true,
   },
 ];
 

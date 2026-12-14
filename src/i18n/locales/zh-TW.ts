@@ -289,6 +289,7 @@ export const zhTW: TranslationTree = {
     welcomeTeamNeedsPhone: '接待團隊 — 請新增電話以接收簡訊',
     loadFailed: '無法載入使用者',
     updateFailed: '更新失敗',
+    adminOnlyEdit: '僅管理員可編輯使用者。',
     saveFailed: '儲存失敗',
     testSent: '測試簡訊已發送',
     sendFailed: '發送失敗',

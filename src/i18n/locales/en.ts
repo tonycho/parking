@@ -289,6 +289,7 @@ export const en = {
     welcomeTeamNeedsPhone: 'Welcome team — add a phone number to receive texts',
     loadFailed: 'Failed to load users',
     updateFailed: 'Failed to update',
+    adminOnlyEdit: 'Only admins can edit users.',
     saveFailed: 'Failed to save',
     testSent: 'Test text sent',
     sendFailed: 'Failed to send',

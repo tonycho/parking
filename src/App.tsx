@@ -78,7 +78,14 @@ function App() {
             </AdminRoute>
           }
         />
-        <Route path="/users" element={<Users />} />
+        <Route
+          path="/users"
+          element={
+            <AdminRoute>
+              <Users />
+            </AdminRoute>
+          }
+        />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

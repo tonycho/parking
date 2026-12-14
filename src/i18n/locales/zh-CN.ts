@@ -289,6 +289,7 @@ export const zhCN: TranslationTree = {
     welcomeTeamNeedsPhone: '接待团队 — 请新增电话以接收简讯',
     loadFailed: '无法载入使用者',
     updateFailed: '更新失败',
+    adminOnlyEdit: '仅管理员可编辑用户。',
     saveFailed: '储存失败',
     testSent: '测试简讯已发送',
     sendFailed: '发送失败',

@@ -202,12 +202,16 @@ function Users() {
   }, [loadData]);
 
   const updateUser = async (userId: string, patch: Record<string, unknown>) => {
+    if (!isAdmin) {
+      throw new Error(t('usersPage.adminOnlyEdit'));
+    }
     const { error } = await supabase.from('users').update(patch).eq('id', userId);
     if (error) throw error;
     await loadData();
   };
 
   const handleSetWelcomeTeam = async (user: AppUser, isWelcomeTeam: boolean) => {
+    if (!isAdmin) return;
     setBusyUserId(user.id);
     setRowStatus(null);
     try {
@@ -357,7 +361,8 @@ function Users() {
                           <span className="block">{formatPhone(user.phoneNumber)}</span>
                         </>
                       }
-                      onClick={() => setEditingUser(user)}
+                      onClick={isAdmin ? () => setEditingUser(user) : undefined}
+                      showChevron={isAdmin}
                     />
                   ))}
                 </MobileListSection>
@@ -395,12 +400,14 @@ function Users() {
                         direction={sort.direction}
                         onSort={handleSort}
                       />
-                      <th
-                        scope="col"
-                        className="bg-primary px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-secondary"
-                      >
-                        {t('common.actions')}
-                      </th>
+                      {isAdmin ? (
+                        <th
+                          scope="col"
+                          className="bg-primary px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-secondary"
+                        >
+                          {t('common.actions')}
+                        </th>
+                      ) : null}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-weak">
@@ -422,54 +429,64 @@ function Users() {
                             </span>
                           </td>
                           <td className="whitespace-nowrap px-4 py-4 text-sm lg:px-6">
-                            <select
-                              value={user.isWelcomeTeam ? 'yes' : 'no'}
-                              disabled={isBusy}
-                              onChange={(e) => void handleSetWelcomeTeam(user, e.target.value === 'yes')}
-                              className={selectClass}
-                              aria-label={t('a11y.welcomeTeamFor', { email: user.email })}
-                            >
-                              <option value="no">{t('common.no')}</option>
-                              <option value="yes">{t('common.yes')}</option>
-                            </select>
-                            {user.isWelcomeTeam && !user.phoneNumber && (
-                              <p className="mt-1 text-xs text-warning">{t('usersPage.phoneForTexts')}</p>
+                            {isAdmin ? (
+                              <>
+                                <select
+                                  value={user.isWelcomeTeam ? 'yes' : 'no'}
+                                  disabled={isBusy}
+                                  onChange={(e) => void handleSetWelcomeTeam(user, e.target.value === 'yes')}
+                                  className={selectClass}
+                                  aria-label={t('a11y.welcomeTeamFor', { email: user.email })}
+                                >
+                                  <option value="no">{t('common.no')}</option>
+                                  <option value="yes">{t('common.yes')}</option>
+                                </select>
+                                {user.isWelcomeTeam && !user.phoneNumber && (
+                                  <p className="mt-1 text-xs text-warning">{t('usersPage.phoneForTexts')}</p>
+                                )}
+                              </>
+                            ) : user.isWelcomeTeam ? (
+                              t('common.yes')
+                            ) : (
+                              t('common.no')
                             )}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-right text-sm lg:px-6">
-                            <div className="flex items-center justify-end gap-2">
-                              {status && (
-                                <span
-                                  className={`text-xs ${status.type === 'success' ? 'text-success' : 'text-danger'}`}
-                                >
-                                  {status.message}
-                                </span>
-                              )}
-                              {user.isWelcomeTeam && user.phoneNumber && (
+                          {isAdmin ? (
+                            <td className="whitespace-nowrap px-4 py-4 text-right text-sm lg:px-6">
+                              <div className="flex items-center justify-end gap-2">
+                                {status && (
+                                  <span
+                                    className={`text-xs ${status.type === 'success' ? 'text-success' : 'text-danger'}`}
+                                  >
+                                    {status.message}
+                                  </span>
+                                )}
+                                {user.isWelcomeTeam && user.phoneNumber && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleSendTest(user)}
+                                    disabled={isBusy}
+                                    className="inline-flex items-center rounded-xs border border-weak px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-hover disabled:opacity-50"
+                                  >
+                                    {isBusy ? (
+                                      <Loader2 className="mr-1 animate-spin" size={14} />
+                                    ) : (
+                                      <MessageSquare className="mr-1" size={14} />
+                                    )}
+                                    {t('usersPage.sendTest')}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
-                                  onClick={() => void handleSendTest(user)}
-                                  disabled={isBusy}
-                                  className="inline-flex items-center rounded-xs border border-weak px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-hover disabled:opacity-50"
+                                  onClick={() => setEditingUser(user)}
+                                  className="rounded-xs p-1.5 text-secondary transition-colors hover:bg-hover hover:text-primary"
+                                  aria-label={t('a11y.editUser', { email: user.email })}
                                 >
-                                  {isBusy ? (
-                                    <Loader2 className="mr-1 animate-spin" size={14} />
-                                  ) : (
-                                    <MessageSquare className="mr-1" size={14} />
-                                  )}
-                                  {t('usersPage.sendTest')}
+                                  <Pencil size={16} />
                                 </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => setEditingUser(user)}
-                                className="rounded-xs p-1.5 text-secondary transition-colors hover:bg-hover hover:text-primary"
-                                aria-label={t('a11y.editUser', { email: user.email })}
-                              >
-                                <Pencil size={16} />
-                              </button>
-                            </div>
-                          </td>
+                              </div>
+                            </td>
+                          ) : null}
                         </tr>
                       );
                     })}
@@ -541,7 +558,7 @@ function Users() {
         </div>
       </KonstaTabScreen>
 
-      {editingUser && (
+      {isAdmin && editingUser && (
         <EditUserModal
           user={editingUser}
           isPhoneUi={isPhoneUi}
