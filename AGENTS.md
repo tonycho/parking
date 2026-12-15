@@ -10,7 +10,7 @@ High level:
 - Every overlay is a `BottomSheet`; every confirmation is a `ConfirmSheet` (never `window.confirm`). Status boxes use `InlineAlert`, empty lists use `EmptyState`.
 - One UI library: Konsta (shell) + Tailwind. MUI was removed; do not add another component library. One-column outlined forms via `components/form/AppForm.tsx` (`AppFormStack`, `AppFormTextField`, `AppFormSelect` = native select) on all breakpoints.
 - Semantic color classes only. Konsta maps the Tailwind `primary` token to brand navy, so never use variant forms like `lg:bg-primary`; use `lg:bg-[var(--color-primary-bg)]`.
-- Every string through `t()`, present in `en`, `zh-TW` and `zh-CN`.
+- Every string through `t()`, present in `en`, `zh-TW`, `zh-CN` and `vi`.
 
 After substantive frontend changes run the mocked UI audit (no credentials needed):
 

@@ -1,6 +1,6 @@
 # Frontend Development Workflow (ParkSmart)
 
-Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI v5 (Material)** for the shell, Tailwind-built outlined fields for forms (`components/form/AppForm.tsx`), **Roboto**. Konsta is the only component library: no MUI, Emotion or other kits. Three locales: `en`, `zh-TW`, `zh-CN` (`src/i18n/locales/*`). Every user-facing string goes through `t()` and must exist in all three.
+Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI v5 (Material)** for the shell, Tailwind-built outlined fields for forms (`components/form/AppForm.tsx`), **Roboto**. Konsta is the only component library: no MUI, Emotion or other kits. Four locales: `en`, `zh-TW`, `zh-CN`, `vi` (`src/i18n/locales/*`). Every user-facing string goes through `t()` and must exist in all four.
 
 ---
 

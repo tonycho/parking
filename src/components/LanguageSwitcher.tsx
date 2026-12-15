@@ -5,25 +5,32 @@ import { useI18n } from '../i18n/I18nProvider';
 import type { AppLocale } from '../i18n/translate';
 import { OverlayPortal } from './OverlayPortal';
 
-const locales: AppLocale[] = ['en', 'zh-CN', 'zh-TW'];
+const locales: AppLocale[] = ['en', 'zh-CN', 'zh-TW', 'vi'];
 
 type LanguageLabelKey =
   | 'language.english'
   | 'language.simplifiedChinese'
-  | 'language.traditionalChinese';
+  | 'language.traditionalChinese'
+  | 'language.vietnamese';
 
 const labelKeys: Record<AppLocale, LanguageLabelKey> = {
   en: 'language.english',
   'zh-CN': 'language.simplifiedChinese',
   'zh-TW': 'language.traditionalChinese',
+  vi: 'language.vietnamese',
 };
 
-type LanguageShortKey = 'language.shortEn' | 'language.shortZhHans' | 'language.shortZhHant';
+type LanguageShortKey =
+  | 'language.shortEn'
+  | 'language.shortZhHans'
+  | 'language.shortZhHant'
+  | 'language.shortVi';
 
 const shortLabels: Record<AppLocale, LanguageShortKey> = {
   en: 'language.shortEn',
   'zh-CN': 'language.shortZhHans',
   'zh-TW': 'language.shortZhHant',
+  vi: 'language.shortVi',
 };
 
 type MenuPosition = {
