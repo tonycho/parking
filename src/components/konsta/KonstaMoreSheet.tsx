@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogOut, Moon, Sun } from 'lucide-react';
+import { Compass, LogOut, Moon, Sun } from 'lucide-react';
 import { Block, List, ListItem, Sheet } from 'konsta/react';
 import { NavLink } from 'react-router-dom';
 
@@ -20,9 +20,10 @@ export type KonstaMoreSheetProps = {
   open: boolean;
   onClose: () => void;
   onLogout: () => void | Promise<void>;
+  onShowTour: () => void;
 };
 
-export function KonstaMoreSheet({ open, onClose, onLogout }: KonstaMoreSheetProps) {
+export function KonstaMoreSheet({ open, onClose, onLogout, onShowTour }: KonstaMoreSheetProps) {
   const { t } = useI18n();
   const { appRole } = useParking();
   const { currentTheme, toggleTheme } = useTheme();
@@ -68,6 +69,17 @@ export function KonstaMoreSheet({ open, onClose, onLogout }: KonstaMoreSheetProp
             />
           );
         })}
+        <ListItem
+          title={t('nav.appTour')}
+          titleFontSizeMaterial="text-base"
+          titleFontSizeIos="text-base"
+          colors={sheetListItemColors}
+          media={
+            <Compass className="h-5 w-5 text-[var(--color-text-primary)] opacity-70" aria-hidden />
+          }
+          link
+          onClick={onShowTour}
+        />
         <ListItem
           title={currentTheme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
           titleFontSizeMaterial="text-base"

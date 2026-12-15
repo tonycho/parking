@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 
 import { AddToHomeScreenBanner } from '../components/AddToHomeScreenBanner';
@@ -43,7 +43,13 @@ export function AuthenticatedLayout() {
 
   const taskScreen = isMobileTaskRoute(pathname);
 
-  const showOnboarding = !isLoading && !onboardingComplete;
+  const [tourOpen, setTourOpen] = useState(false);
+  const showOnboarding = (!isLoading && !onboardingComplete) || tourOpen;
+
+  const finishOnboarding = useCallback(async () => {
+    setTourOpen(false);
+    if (!onboardingComplete) await completeOnboarding();
+  }, [onboardingComplete, completeOnboarding]);
 
   return (
     <div className="flex h-[100dvh] max-w-full flex-col overflow-hidden bg-primary">
@@ -51,7 +57,7 @@ export function AuthenticatedLayout() {
         open={showOnboarding}
         isAdmin={isAdmin}
         isWelcomeTeam={isWelcomeTeam}
-        onComplete={completeOnboarding}
+        onComplete={finishOnboarding}
       />
       {showOnboarding ? null : <AddToHomeScreenBanner />}
       {taskScreen ? (
@@ -69,7 +75,9 @@ export function AuthenticatedLayout() {
           </main>
         </MobilePage>
       )}
-      {taskScreen ? null : <KonstaMobileTabbar onLogout={onLogout} />}
+      {taskScreen ? null : (
+        <KonstaMobileTabbar onLogout={onLogout} onShowTour={() => setTourOpen(true)} />
+      )}
     </div>
   );
 }

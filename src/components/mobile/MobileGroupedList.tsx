@@ -9,9 +9,15 @@ type MobileListSectionProps = {
   title?: string;
   children: React.ReactNode;
   className?: string;
+  dividers?: boolean;
 };
 
-export function MobileListSection({ title, children, className = '' }: MobileListSectionProps) {
+export function MobileListSection({
+  title,
+  children,
+  className = '',
+  dividers = false,
+}: MobileListSectionProps) {
   return (
     <section className={className}>
       {title ? (
@@ -19,7 +25,12 @@ export function MobileListSection({ title, children, className = '' }: MobileLis
           {title}
         </h2>
       ) : null}
-      <List strong inset className="!my-0" colors={KONSTA_LIST_COLORS}>
+      <List
+        strong
+        inset
+        className={`!my-0 ${dividers ? '[&_ul>li+li]:border-t [&_ul>li+li]:border-[var(--color-border-weak)]' : ''}`}
+        colors={KONSTA_LIST_COLORS}
+      >
         {children}
       </List>
     </section>

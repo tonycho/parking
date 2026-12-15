@@ -22,7 +22,11 @@ export const zhTW: TranslationTree = {
     steps: {
       map: {
         title: '停車地圖',
-        body: '選擇停車場後，點選車位即可停車或更新車輛資訊。可用搜尋快速找到車牌。點選右下角的展開圖示，可在每個車位看到駕駛姓名。',
+        body: '地圖會將整個停車場顯示在畫面中。點選右下角的展開圖示可放大車位並顯示駕駛姓名，再點一次即可恢復完整地圖。',
+      },
+      mapSpot: {
+        title: '登記停車',
+        body: '點選空車位，輸入車牌與車輛資訊，然後點「登記」。點選已停車的車位可更新或移除車輛。',
       },
       vehicles: {
         title: '車輛',
@@ -42,7 +46,7 @@ export const zhTW: TranslationTree = {
       },
       done: {
         title: '一切就緒',
-        body: '來賓抵達後即可開啟地圖停車。可隨時在「更多」中切換語言與主題。',
+        body: '來賓抵達後即可開啟地圖停車。可隨時在「更多」中切換語言與主題，或重新查看使用導覽。',
       },
     },
   },
@@ -71,6 +75,7 @@ export const zhTW: TranslationTree = {
     dark: '深色',
     lightMode: '淺色模式',
     darkMode: '深色模式',
+    appTour: '使用導覽',
     logout: '登出',
     more: '更多',
   },

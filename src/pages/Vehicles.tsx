@@ -25,7 +25,9 @@ import VehicleForm from '../components/VehicleForm';
 import { OverlayPortal } from '../components/OverlayPortal';
 import { MultiLotParkingSpotPicker } from '../components/MultiLotParkingSpotPicker';
 import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
-import { MobileListRow, MobileListSection } from '../components/mobile/MobileGroupedList';
+import { MobileListSection } from '../components/mobile/MobileGroupedList';
+import { VehicleListRow } from '../components/vehicles/VehicleListRow';
+import { getViolationSeverityClass } from '../lib/violationSeverity';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
 import { MobileSortSheet } from '../components/mobile/MobileSortSheet';
@@ -232,12 +234,6 @@ function Vehicles() {
     ).length;
   };
 
-  const getViolationSeverityClass = (count: number) => {
-    if (count === 0) return 'text-green-600 bg-green-100 dark:text-green-400 dark:bg-green-900/30';
-    if (count <= 2) return 'text-yellow-600 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-900/30';
-    return 'text-red-600 bg-red-100 dark:text-red-400 dark:bg-red-900/30';
-  };
-
   const filteredVehicles = useMemo(() => {
     const query = searchQuery.toLowerCase();
     const filtered = knownVehicles.filter((vehicle) => {
@@ -347,43 +343,20 @@ function Vehicles() {
             ) : (
               <>
                 <div className="lg:hidden">
-                  <MobileListSection>
+                  <MobileListSection dividers>
                     {filteredVehicles.map((vehicle) => {
                       const parkedSpot = getParkedSpot(vehicle.licensePlate);
                       const violationCount = getViolationCountForVehicle(vehicle.licensePlate);
                       return (
-                        <MobileListRow
+                        <VehicleListRow
                           key={vehicle.licensePlate}
-                          primary={formatLicensePlate(vehicle.licensePlate)}
-                          secondary={
-                            <>
-                              <span className="block">
-                                {vehicle.make} {vehicle.model} · {vehicle.contact || t('common.none')}
-                              </span>
-                              <span className="block">
-                                {parkedSpot ? (
-                                  <>
-                                    {t('common.spotLabel', { label: parkedSpot.label })}
-                                    {vehicle.phoneNumber
-                                      ? ` · ${formatPhoneDisplay(vehicle.phoneNumber)}`
-                                      : ''}
-                                  </>
-                                ) : vehicle.phoneNumber ? (
-                                  formatPhoneDisplay(vehicle.phoneNumber)
-                                ) : null}
-                              </span>
-                            </>
-                          }
-                          meta={
-                            violationCount > 0 ? (
-                              <span
-                                className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${getViolationSeverityClass(violationCount)}`}
-                              >
-                                <AlertTriangle className="mr-1 h-3 w-3" aria-hidden />
-                                {violationCount}
-                              </span>
-                            ) : null
-                          }
+                          licensePlate={vehicle.licensePlate}
+                          make={vehicle.make}
+                          model={vehicle.model}
+                          contact={vehicle.contact}
+                          phoneNumber={vehicle.phoneNumber}
+                          spotLabel={parkedSpot?.label}
+                          violationCount={violationCount}
                           onClick={() => setActionsVehicle(vehicle)}
                           showChevron
                         />

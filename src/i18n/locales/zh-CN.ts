@@ -22,7 +22,11 @@ export const zhCN: TranslationTree = {
     steps: {
       map: {
         title: '停车地图',
-        body: '选择停车场后，点击车位即可停车或更新车辆信息。可用搜索快速定位车牌。点击右下角的展开图标，可在每个车位看到驾驶姓名。',
+        body: '地图会将整个停车场显示在屏幕中。点击右下角的展开图标可放大车位并显示驾驶姓名，再点一次即可恢复完整地图。',
+      },
+      mapSpot: {
+        title: '登记停车',
+        body: '点击空车位，输入车牌和车辆信息，然后点击“登记”。点击已停车的车位可更新或移除车辆。',
       },
       vehicles: {
         title: '车辆',
@@ -42,7 +46,7 @@ export const zhCN: TranslationTree = {
       },
       done: {
         title: '准备就绪',
-        body: '来宾到达后即可打开地图停车。可随时在「更多」中切换语言和主题。',
+        body: '来宾到达后即可打开地图停车。可随时在「更多」中切换语言和主题，或重新查看使用导览。',
       },
     },
   },
@@ -71,6 +75,7 @@ export const zhCN: TranslationTree = {
     dark: '深色',
     lightMode: '浅色模式',
     darkMode: '深色模式',
+    appTour: '使用导览',
     logout: '登出',
     more: '更多',
   },

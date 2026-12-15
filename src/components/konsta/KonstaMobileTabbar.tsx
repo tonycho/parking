@@ -27,6 +27,7 @@ const iconById: Record<string, React.ReactNode> = {
 
 type KonstaMobileTabbarProps = {
   onLogout: () => void | Promise<void>;
+  onShowTour: () => void;
 };
 
 function isMoreRoute(
@@ -41,7 +42,7 @@ function isMoreRoute(
   );
 }
 
-export function KonstaMobileTabbar({ onLogout }: KonstaMobileTabbarProps) {
+export function KonstaMobileTabbar({ onLogout, onShowTour }: KonstaMobileTabbarProps) {
   const { t } = useI18n();
   const { appRole } = useParking();
   const { pathname } = useLocation();
@@ -85,7 +86,15 @@ export function KonstaMobileTabbar({ onLogout }: KonstaMobileTabbarProps) {
         </ToolbarPane>
       </Tabbar>
 
-      <KonstaMoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} onLogout={onLogout} />
+      <KonstaMoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        onLogout={onLogout}
+        onShowTour={() => {
+          setMoreOpen(false);
+          onShowTour();
+        }}
+      />
     </>
   );
 }

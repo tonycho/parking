@@ -1,5 +1,6 @@
 export type OnboardingStepId =
   | 'map'
+  | 'mapSpot'
   | 'vehicles'
   | 'violations'
   | 'welcomeTeam'
@@ -10,7 +11,7 @@ export function buildOnboardingSteps(
   isAdmin: boolean,
   isWelcomeTeam: boolean,
 ): OnboardingStepId[] {
-  const steps: OnboardingStepId[] = ['map', 'vehicles', 'violations'];
+  const steps: OnboardingStepId[] = ['map', 'mapSpot', 'vehicles', 'violations'];
   if (isWelcomeTeam) {
     steps.push('welcomeTeam');
   }

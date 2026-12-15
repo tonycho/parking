@@ -20,7 +20,11 @@ export const en = {
     steps: {
       map: {
         title: 'Parking map',
-        body: 'Choose a lot, then tap a spot to park a vehicle or update who is there. Use search to jump to a plate. Tap the expand icon at the bottom right to see driver names on each spot.',
+        body: 'The map fits the whole lot on screen. Tap the expand icon at the bottom right to make spots bigger and show driver names; tap it again to fit the lot back.',
+      },
+      mapSpot: {
+        title: 'Park a vehicle',
+        body: 'Tap an open spot, enter the license plate and vehicle, then tap Register. Tap a taken spot to update or remove who is there.',
       },
       vehicles: {
         title: 'Vehicles',
@@ -40,7 +44,7 @@ export const en = {
       },
       done: {
         title: 'You are ready',
-        body: 'Open the map and park the first vehicle when guests arrive. You can change language and theme anytime from More.',
+        body: 'Open the map and park the first vehicle when guests arrive. You can change language and theme, or replay this tour, anytime from More.',
       },
     },
   },
@@ -69,6 +73,7 @@ export const en = {
     dark: 'Dark',
     lightMode: 'Light mode',
     darkMode: 'Dark mode',
+    appTour: 'App tour',
     logout: 'Logout',
     more: 'More',
   },
