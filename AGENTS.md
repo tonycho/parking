@@ -6,8 +6,14 @@ Before changing UI, forms, or styling, read **Mandatory UX defaults** in:
 
 High level:
 
-- Neutral outlined CTAs only (`neutralCtaButtonClassName`, `ps-neutral-cta`) — no accent/brand button fills.
-- One column MUI outlined forms (`AppFormStack`) on mobile/login.
-- Konsta `primary` Tailwind token is brand indigo; use `ps-*` button classes or semantic CSS vars on `<button>`.
+- One primary CTA per form or sheet: `neutralCtaButtonClassName` / `ps-neutral-cta`, the filled blue button (`--color-cta-bg`). No other filled buttons; destructive actions are outlined (`ps-destructive-outlined`).
+- Every overlay is a `BottomSheet`; every confirmation is a `ConfirmSheet` (never `window.confirm`). Status boxes use `InlineAlert`, empty lists use `EmptyState`.
+- One-column MUI outlined forms (`AppFormStack`, `AppFormTextField`, `AppFormSelect`) on all breakpoints.
+- Semantic color classes only. Konsta maps the Tailwind `primary` token to brand navy, so never use variant forms like `lg:bg-primary`; use `lg:bg-[var(--color-primary-bg)]`.
+- Every string through `t()`, present in `en`, `zh-TW` and `zh-CN`.
 
-Run Playwright UI consistency tests after substantive frontend changes.
+After substantive frontend changes run the mocked UI audit (no credentials needed):
+
+```bash
+npx playwright test -c playwright.mock.config.ts
+```

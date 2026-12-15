@@ -26,15 +26,18 @@ Short, actionable notes after the Clinical Calm / form-unification pass.
 
 | Primitive | Path | Use |
 |-----------|------|-----|
-| `KonstaMobileFormList` / `KonstaMobileListInput` | `components/mobile/KonstaMobileFormList.tsx` | Mobile + login outlined `ListInput` fields |
+| `AppFormStack` / `AppFormTextField` / `AppFormSelect` | `components/mui/AppForm.tsx` | All form fields (MUI outlined) |
+| `BottomSheet` / `ConfirmSheet` | `components/BottomSheet.tsx`, `components/ConfirmSheet.tsx` | Every overlay and confirmation |
+| `InlineAlert` / `EmptyState` | `components/InlineAlert.tsx`, `components/EmptyState.tsx` | Status boxes, empty lists |
 | `formFieldStyles` | `components/form/formFieldStyles.ts` | Desktop/native fields, Konsta color tokens |
 | `SearchBar` | `components/SearchBar.tsx` | List filters (`material` variant on mobile) |
 
 ### Implemented this pass
 
-1. Outlined Konsta `ListInput` for all mobile task forms and login (no underline vs boxed `<select>` mix).
+1. MUI outlined fields (`AppFormStack`) for all forms, including Users and Notification settings on desktop (Konsta `ListInput` forms removed).
 2. Central `formFieldStyles` + `data-testid="app-form-field"` for Playwright.
-3. Notification settings primary actions/fields aligned to semantic teal tokens.
+3. Primary CTA is the filled blue `ps-neutral-cta` (`--color-cta-bg: #3b8dbd`).
+4. Dec 2026 consistency pass: 8 hand-built overlays moved to `BottomSheet`, one `ConfirmSheet` for deletes/resets, `InlineAlert`/`EmptyState`, raw palette colors replaced with tokens, mocked Playwright audit added (`playwright.mock.config.ts`).
 
 ### Deferred (document only)
 
