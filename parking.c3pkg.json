@@ -1,0 +1,9 @@
+{
+  "author": "C3 AI",
+  "version": "1.0.0",
+  "name": "parking",
+  "dependencies": {
+    "mcpServer": "8.12"
+  },
+  "description": "CPCC SF Parking"
+}
