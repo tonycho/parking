@@ -55,9 +55,11 @@ export const zhCN: TranslationTree = {
     english: 'English',
     traditionalChinese: '繁體中文',
     simplifiedChinese: '简体中文',
+    vietnamese: 'Tiếng Việt',
     shortEn: 'EN',
     shortZhHant: '繁',
     shortZhHans: '简',
+    shortVi: 'VI',
   },
   nav: {
     map: '地图',

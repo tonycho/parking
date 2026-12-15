@@ -1,6 +1,6 @@
 # Frontend Development Workflow (ParkSmart)
 
-Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI v5 (Material)** for the shell, **MUI outlined fields** for forms, **Roboto**. Three locales: `en`, `zh-TW`, `zh-CN` (`src/i18n/locales/*`). Every user-facing string goes through `t()` and must exist in all three.
+Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI v5 (Material)** for the shell, **MUI outlined fields** for forms, **Roboto**. Four locales: `en`, `zh-TW`, `zh-CN`, `vi` (`src/i18n/locales/*`). Every user-facing string goes through `t()` and must exist in all four.
 
 ---
 

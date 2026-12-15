@@ -1,17 +1,19 @@
 import { en, type TranslationTree } from './locales/en';
 import { zhCN } from './locales/zh-CN';
 import { zhTW } from './locales/zh-TW';
+import { vi } from './locales/vi';
 
-export type AppLocale = 'en' | 'zh-CN' | 'zh-TW';
+export type AppLocale = 'en' | 'zh-CN' | 'zh-TW' | 'vi';
 
 const catalogs: Record<AppLocale, TranslationTree> = {
   en,
   'zh-CN': zhCN,
   'zh-TW': zhTW,
+  vi,
 };
 
 export function isAppLocale(value: string | null | undefined): value is AppLocale {
-  return value === 'en' || value === 'zh-CN' || value === 'zh-TW';
+  return value === 'en' || value === 'zh-CN' || value === 'zh-TW' || value === 'vi';
 }
 
 function getNestedValue(tree: TranslationTree, keyPath: string[]): string | undefined {
@@ -44,6 +46,7 @@ export function translate(
 export function dateLocaleForApp(locale: AppLocale): string {
   if (locale === 'zh-TW') return 'zh-TW';
   if (locale === 'zh-CN') return 'zh-CN';
+  if (locale === 'vi') return 'vi-VN';
   return 'en-US';
 }
 

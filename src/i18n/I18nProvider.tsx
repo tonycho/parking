@@ -30,6 +30,8 @@ function applyDocumentLocale(locale: AppLocale): void {
     document.documentElement.lang = 'zh-Hant';
   } else if (locale === 'zh-CN') {
     document.documentElement.lang = 'zh-Hans';
+  } else if (locale === 'vi') {
+    document.documentElement.lang = 'vi';
   } else {
     document.documentElement.lang = 'en';
   }
