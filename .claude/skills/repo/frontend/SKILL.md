@@ -1,6 +1,6 @@
 # Frontend Development Workflow (ParkSmart)
 
-Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI v5 (Material)** for the shell, **MUI outlined fields** for forms, **Roboto**. Four locales: `en`, `zh-TW`, `zh-CN`, `vi` (`src/i18n/locales/*`). Every user-facing string goes through `t()` and must exist in all four.
+Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI v5 (Material)** for the shell, Tailwind-built outlined fields for forms (`components/form/AppForm.tsx`), **Roboto**. Konsta is the only component library: no MUI, Emotion or other kits. Four locales: `en`, `zh-TW`, `zh-CN`, `vi` (`src/i18n/locales/*`). Every user-facing string goes through `t()` and must exist in all four.
 
 ---
 
@@ -8,7 +8,7 @@ Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI 
 
 | Rule | Do | Never |
 | ---- | -- | ----- |
-| **Primary CTA** | One per form/sheet: `neutralCtaButtonClassName` / `slideUpActionButtonClassName` (`ps-neutral-cta`) for Save, Update, Register, Record, Next. This is the **filled blue** button (`--color-cta-bg: #3b8dbd`, white text) — the intended look. | Other fills: `bg-accent`, `bg-brand-*`, MUI `contained`, Konsta filled brand, green/red filled actions |
+| **Primary CTA** | One per form/sheet: `neutralCtaButtonClassName` / `slideUpActionButtonClassName` (`ps-neutral-cta`) for Save, Update, Register, Record, Next. This is the **filled blue** button (`--color-cta-bg: #3b8dbd`, white text) — the intended look. | Other fills: `bg-accent`, `bg-brand-*`, Konsta filled brand, green/red filled actions |
 | **Secondary** | Cancel, Close, Back, Send test: `desktopSecondaryButtonClassName` / `slideUpSecondaryActionButtonClassName` / `neutralSecondaryButtonLargeClassName` | Hand-written `border border-gray-300 …` buttons |
 | **Destructive** | `destructiveOutlinedButtonClassName` / `slideUpDestructiveActionButtonClassName` (outline + danger text) | Solid `bg-danger` buttons |
 | **Icon buttons** | `iconButtonClassName` (row/toolbar), `iconButtonOutlinedClassName` (bordered map toolbar), `iconButtonDestructiveClassName` (trash), `headerIconButtonClassName` (tab-screen `+`) | Ad-hoc `p-1 text-gray-500 hover:…` |
@@ -17,7 +17,7 @@ Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI 
 | **Confirmations** | `ConfirmSheet` (title, body, confirm label; destructive by default) | `window.confirm`, bespoke confirm modals |
 | **Status boxes** | `InlineAlert` (`tone`: danger, warning, success, info) | `bg-red-50 border-red-200 text-red-800` etc. |
 | **Empty lists** | `EmptyState` (optional Lucide icon + one line) | Per-page empty markup |
-| **Forms** | One column: `AppFormStack` + `AppFormTextField` / `AppFormSelect` on **all** breakpoints (mobile task pages, sheets, Users, Notification settings, Login). `desktopFieldClassName` only for the desktop searchable pickers inside `VehicleForm` / `ViolationRecordForm` and compact inline table selects. | Native `<input>`/`<select>` next to MUI fields in the same form, 2-column mobile forms |
+| **Forms** | One column: `AppFormStack` + `AppFormTextField` / `AppFormSelect` on **all** breakpoints (mobile task pages, sheets, Users, Notification settings, Login). `desktopFieldClassName` only for the desktop searchable pickers inside `VehicleForm` / `ViolationRecordForm` and compact inline table selects. | Bare `<input>`/`<select>` next to `AppForm` fields in the same form; MUI or other component kits, 2-column mobile forms |
 | **Segments / chips** | Konsta `Segmented` + `neutralSegmentedColors` (`ParkingLotTabs.tsx`); filters/days use `chipSelectedClassName` / `chipUnselectedClassName` | Konsta `Segmented` defaults (brand pill) |
 | **Color** | Semantic classes only (`text-primary`, `text-secondary`, `text-danger`, `bg-tertiary`, `bg-danger-weak`, `border-weak`, `border-danger-weak` …). Map spot fills come from `constants/parkingSpotPalette.ts`. | Raw Tailwind palette (`gray-*`, `slate-*`, `red-50…900`, `blue-600`), hex in className |
 | **Konsta collision** | Konsta maps Tailwind `primary` to brand navy. Plain `bg-primary`/`text-primary` are overridden in `semantic-utilities.css`, but **variant** forms (`lg:bg-primary`, `md:text-primary`) are not: use `lg:bg-[var(--color-primary-bg)]`. | `lg:bg-primary` (paints rows navy) |
@@ -31,7 +31,7 @@ npx playwright test -c playwright.mock.config.ts
 # in a Claude cloud container add: PW_CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome
 ```
 
-It runs the app against an offline Supabase mock (`e2e/mocked/mockSupabase.ts`), opens every tab and sheet on a phone and a desktop viewport, screenshots them to `test-results/ui-audit/`, and fails on: native `confirm()` dialogs, button radius drift, raw palette colors, raw i18n keys on screen, dark table rows, dialogs without a title, native fields outside MUI on Users/Notification settings, and tab titles that differ in size. Add a step there when you add a screen or sheet.
+It runs the app against an offline Supabase mock (`e2e/mocked/mockSupabase.ts`), opens every tab and sheet on a phone and a desktop viewport, screenshots them to `test-results/ui-audit/`, and fails on: native `confirm()` dialogs, button radius drift, raw palette colors, raw i18n keys on screen, dark table rows, dialogs without a title, fields outside the shared `AppForm` style, field height/radius drift, any MUI class, and tab titles that differ in size. Add a step there when you add a screen or sheet.
 
 ---
 
@@ -57,7 +57,7 @@ Desktop button order in sheets and forms: **Cancel left, primary (and destructiv
 | `ViolationHistoryList` | `components/ViolationHistoryList.tsx` | One plate's violations (task page + desktop sheet) |
 | `SlideUpSheetHeader` | `components/mobile/SlideUpSheetHeader.tsx` | Sheet header (used by `BottomSheet`) |
 | `MobileListToolbar`, `MobileSortSheet`, `MobileActionSheet` | `components/mobile/` | Search + sort row, sort picker, row actions |
-| `AppFormStack`, `AppFormTextField`, `AppFormSelect`, `AppFormMenuItem` | `components/mui/AppForm.tsx` | All form fields |
+| `AppFormStack`, `AppFormTextField`, `AppFormSelect`, `AppFormMenuItem` | `components/form/AppForm.tsx` | All form fields (label in the top border, 48px tall, 16px text; selects are native so phones open the OS picker) |
 | Button / field class tokens | `components/form/formFieldStyles.ts` | Every button and remaining native field |
 | `ParkingLotTabs` | `components/ParkingLotTabs.tsx` | Lot switcher |
 

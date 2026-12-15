@@ -20,7 +20,7 @@ import {
   AppFormSelect,
   AppFormStack,
   AppFormTextField,
-} from './mui/AppForm';
+} from './form/AppForm';
 import { FormFieldSuggestions } from './form/FormFieldSuggestions';
 import {
   desktopDropdownItemClassName,

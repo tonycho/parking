@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navbar } from 'konsta/react';
-import Button from '@mui/material/Button';
-import { neutralCtaButtonClassName } from '../components/form/formFieldStyles';
+import { neutralCtaButtonLargeClassName } from '../components/form/formFieldStyles';
 import { FLAT_NAVBAR_CLASS, FLAT_NAVBAR_COLORS } from '../components/konsta/konstaFlatNavbar';
-import { AppFormStack, AppFormTextField } from '../components/mui/AppForm';
+import { AppFormStack, AppFormTextField } from '../components/form/AppForm';
 import { AddToHomeScreenBanner } from '../components/AddToHomeScreenBanner';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useI18n } from '../i18n/I18nProvider';
@@ -114,16 +113,13 @@ const Login = () => {
             />
           </AppFormStack>
           {error ? <p className="mt-4 text-center text-sm text-danger">{error}</p> : null}
-          <Button
-            fullWidth
-            size="large"
-            variant="outlined"
+          <button
             type="submit"
             disabled={loading}
-            className={`!mt-6 !normal-case ${neutralCtaButtonClassName} !min-h-11`}
+            className={`mt-6 w-full ${neutralCtaButtonLargeClassName}`}
           >
             {loading ? t('login.submitting') : t('login.submit')}
-          </Button>
+          </button>
           <p className="mt-6 text-center text-sm text-secondary">{t('login.noAccount')}</p>
         </form>
       </main>

@@ -8,7 +8,7 @@ export default defineConfig({
   // Dedupe only — do not alias react/react-dom to absolute paths; that loads a second
   // copy in dev (app source vs .vite/deps prebundle) and breaks hooks in BrowserRouter.
   resolve: {
-    dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
+    dedupe: ['react', 'react-dom'],
   },
   plugins: [
     react(),
@@ -70,9 +70,6 @@ export default defineConfig({
       'react-router',
       'react-router-dom',
       'konsta/react',
-      '@emotion/react',
-      '@emotion/styled',
-      '@mui/material',
       '@supabase/supabase-js',
     ],
   },

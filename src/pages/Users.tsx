@@ -36,11 +36,11 @@ import {
   AppFormSelect,
   AppFormStack,
   AppFormTextField,
-} from '../components/mui/AppForm';
+} from '../components/form/AppForm';
 import { useSuppressGhostClick } from '../hooks/useSuppressGhostClick';
 import { EmptyState } from '../components/EmptyState';
 import { InlineAlert } from '../components/InlineAlert';
-import type { SelectChangeEvent } from '@mui/material/Select';
+import type { AppFormSelectChangeEvent } from '../components/form/AppForm';
 
 type ArrivalAlertLog = {
   id: string;
@@ -688,7 +688,7 @@ function EditUserModal({
             label={t('usersPage.welcomeTeam')}
             value={isWelcomeTeam ? 'yes' : 'no'}
             {...mobileSelectOpenProps('welcomeTeam')}
-            onChange={(e: SelectChangeEvent<string>) => setIsWelcomeTeam(e.target.value === 'yes')}
+            onChange={(e: AppFormSelectChangeEvent) => setIsWelcomeTeam(e.target.value === 'yes')}
           >
             <AppFormMenuItem value="no">{t('common.no')}</AppFormMenuItem>
             <AppFormMenuItem value="yes">{t('common.yes')}</AppFormMenuItem>
@@ -707,7 +707,7 @@ function EditUserModal({
         label={t('usersPage.appRole')}
         value={appRole}
         {...mobileSelectOpenProps('appRole')}
-        onChange={(e: SelectChangeEvent<string>) =>
+        onChange={(e: AppFormSelectChangeEvent) =>
           setAppRole(e.target.value === 'admin' ? 'admin' : 'user')
         }
       >

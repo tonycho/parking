@@ -74,6 +74,13 @@ async function audit(page: Page): Promise<Finding[]> {
       }
     }
 
+    const fields = Array.from(document.querySelectorAll('[data-app-field] input, [data-app-field] select')).filter(visible);
+    const heights = new Set(fields.map((el) => Math.round(el.getBoundingClientRect().height)));
+    const radii = new Set(fields.map((el) => getComputedStyle(el).borderTopLeftRadius));
+    if (heights.size > 1) findings.push({ rule: 'field-height', detail: [...heights].join(', ') });
+    if (radii.size > 1) findings.push({ rule: 'field-radius', detail: [...radii].join(', ') });
+    if (document.querySelector('[class*="Mui"]')) findings.push({ rule: 'mui-present', detail: 'MUI class found' });
+
     for (const el of Array.from(document.querySelectorAll('[role="dialog"]'))) {
       if (!el.querySelector('h2')) findings.push({ rule: 'dialog-title', detail: 'dialog without h2 header' });
     }
@@ -189,9 +196,9 @@ test('users', async ({ page }, info) => {
   }
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByRole('heading', { name: /edit user/i })).toBeVisible();
-  await expect(sheet.locator('.MuiOutlinedInput-root').first()).toBeVisible();
-  expect(await sheet.locator('input:not([type=hidden]):not(.MuiSelect-nativeInput), select').evaluateAll((els) =>
-    els.filter((el) => !el.closest('.MuiOutlinedInput-root')).length,
+  await expect(sheet.locator('[data-app-field]').first()).toBeVisible();
+  expect(await sheet.locator('input:not([type=hidden]), select, textarea').evaluateAll((els) =>
+    els.filter((el) => !el.closest('[data-app-field]')).length,
   )).toBe(0);
   await expectClean(page, info, '31-user-edit-sheet');
 });
@@ -199,8 +206,29 @@ test('users', async ({ page }, info) => {
 test('notification settings', async ({ page }, info) => {
   await openTab(page, '/settings/notifications', /notification/i);
   const native = await page
-    .locator('main input:not([type=checkbox]):not([type=hidden]):not(.MuiSelect-nativeInput), main select, main textarea, input[type=time], input[type=tel]')
-    .evaluateAll((els) => els.filter((el) => !el.closest('.MuiOutlinedInput-root')).length);
-  expect(native, 'native form fields outside MUI outlined style').toBe(0);
+    .locator('main input:not([type=checkbox]):not([type=hidden]), main select, main textarea, input[type=time], input[type=tel]')
+    .evaluateAll((els) => els.filter((el) => !el.closest('[data-app-field]')).length);
+  expect(native, 'form fields outside the shared AppForm style').toBe(0);
   await expectClean(page, info, '40-notifications');
+});
+
+test('login', async ({ page }, info) => {
+  await page.addInitScript(() => window.localStorage.removeItem('sb-mock-auth-token'));
+  await page.goto('/login');
+  await expect(page.locator('[data-testid="app-form-field"]')).toHaveCount(2);
+  await expectClean(page, info, '00-login');
+});
+
+test('task forms', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'task routes are the phone flow');
+  await page.goto('/vehicles/new');
+  await expect(page.locator('#vehicle-license-plate')).toBeVisible();
+  await expectClean(page, info, '13-vehicle-new');
+  await page.goto('/spot/spot-1');
+  await expect(page.locator('#vehicle-color')).toBeVisible();
+  await expect(page.locator('#vehicle-color')).toHaveValue('Silver');
+  await expectClean(page, info, '14-spot-vehicle');
+  await page.goto('/violations/new');
+  await expect(page.locator('[data-testid="app-form-field"]').first()).toBeVisible();
+  await expectClean(page, info, '24-violation-new');
 });

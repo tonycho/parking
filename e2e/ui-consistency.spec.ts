@@ -23,46 +23,27 @@ async function expectConsistentFormFields(page: Page) {
   const metrics = await fields.evaluateAll((nodes) =>
     nodes.map((node) => {
       const el = node as HTMLElement;
-      const rect = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       return {
-        mui: Boolean(el.closest('.MuiOutlinedInput-root')),
-        multiline: Boolean(el.closest('.MuiInputBase-multiline')),
-        height: rect.height,
+        shared: Boolean(el.closest('[data-app-field]')),
+        multiline: el.tagName === 'TEXTAREA',
+        height: el.getBoundingClientRect().height,
+        radius: parseFloat(cs.borderTopLeftRadius || '0'),
         borderWidth: parseFloat(cs.borderTopWidth || '0'),
       };
     }),
   );
 
-  const muiFields = metrics.filter((m) => m.mui);
-  expect(muiFields.length).toBeGreaterThanOrEqual(Math.min(2, count));
-
-  const muiOutlines = await page.locator('.MuiOutlinedInput-root').evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const cs = getComputedStyle(node);
-      return parseFloat(cs.borderTopLeftRadius);
-    }),
-  );
-  if (muiOutlines.length >= 2) {
-    const rounded = muiOutlines.map((r) => Math.round(r * 10) / 10);
-    expect(new Set(rounded).size).toBe(1);
-    expect(rounded[0]).toBeGreaterThanOrEqual(1.5);
-    expect(rounded[0]).toBeLessThanOrEqual(3);
+  expect(metrics.filter((m) => !m.shared)).toEqual([]);
+  const radii = new Set(metrics.map((m) => Math.round(m.radius * 10) / 10));
+  expect(radii.size).toBe(1);
+  const singleLine = metrics.filter((m) => !m.multiline);
+  if (singleLine.length >= 2) {
+    const heights = singleLine.map((m) => Math.round(m.height));
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
   }
-
-  const muiSingleLine = muiFields.filter((m) => !m.multiline);
-  if (muiSingleLine.length >= 2) {
-    const heights = muiSingleLine.map((m) => Math.round(m.height));
-    // Text vs Select outlined rows can differ slightly in MUI density.
-    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(40);
-  }
-
-  const otherFields = metrics.filter((m) => !m.mui);
-  if (otherFields.length >= 2) {
-    otherFields.forEach((m) => {
-      expect(m.borderWidth).toBeGreaterThan(0);
-    });
-  }
+  metrics.forEach((m) => expect(m.borderWidth).toBeGreaterThan(0));
+  await expect(page.locator('[class*="Mui"]')).toHaveCount(0);
 }
 
 test.describe('authenticated route UI gate', () => {
