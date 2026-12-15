@@ -118,13 +118,15 @@ const ParkingContext = createContext<ParkingContextValue | null>(null);
 const REALTIME_RELOAD_MS = 250;
 const REALTIME_GRACE_MS = 4_000;
 
-function sameLicensePlates(
-  a: { licensePlate: string }[],
-  b: { licensePlate: string }[],
-): boolean {
-  if (a.length !== b.length) return false;
-  const setB = new Set(b.map((v) => v.licensePlate.toLowerCase()));
-  return a.every((v) => setB.has(v.licensePlate.toLowerCase()));
+/**
+ * Keep the previous array reference when a reload returns identical data, so consumers
+ * don't re-render. Compares every field (not just plates): a vehicle that moved spots or
+ * changed contact info must still update.
+ */
+function keepIfEqual<T>(prev: T[], next: T[]): T[] {
+  if (prev === next) return prev;
+  if (prev.length !== next.length) return next;
+  return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
 }
 
 export function ParkingProvider({ children }: { children: React.ReactNode }) {
@@ -141,6 +143,10 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const [isWelcomeTeam, setIsWelcomeTeam] = useState(false);
   const [onboardingComplete, setOnboardingComplete] = useState(true);
   const [roleResolved, setRoleResolved] = useState(false);
+  /** First parking data load for this session finished (success or failure). */
+  const [parkingReady, setParkingReady] = useState(false);
+  /** User id of the session we've already bootstrapped; dedupes repeated SIGNED_IN events. */
+  const sessionUserIdRef = useRef<string | null>(null);
   const navigate = useNavigate();
 
   const loadAppRole = useCallback(async (userId: string) => {
@@ -194,7 +200,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       setRoleResolved(true);
       return;
     }
-    setRoleResolved(false);
+    // Reload in the background. Flipping roleResolved here would swap the whole app for
+    // the full-screen loader and remount the current page.
     await loadAppRole(user.id);
   }, [loadAppRole]);
 
@@ -324,7 +331,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       );
 
       setVehicles((prev) =>
-        sameLicensePlates(prev, mappedVehicles) ? prev : mappedVehicles,
+        keepIfEqual(prev, mappedVehicles),
       );
 
       const knownVehiclesMap = new Map<
@@ -362,7 +369,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
 
       const nextKnown = Array.from(knownVehiclesMap.values());
       setKnownVehicles((prev) =>
-        sameLicensePlates(prev, nextKnown) ? prev : nextKnown,
+        keepIfEqual(prev, nextKnown),
       );
     } catch (error) {
       console.error('Error loading parking data:', error);
@@ -388,13 +395,30 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       redirectIfMissing: boolean,
     ) => {
       if (session) {
+        const uid = session.user.id;
+        if (sessionUserIdRef.current === uid) {
+          // Same user (getSession + INITIAL_SESSION/SIGNED_IN, or Supabase re-emitting
+          // SIGNED_IN when the tab regains focus). Nothing to reload.
+          setIsAuthenticated(true);
+          setIsLoading(false);
+          return;
+        }
+        sessionUserIdRef.current = uid;
         setIsAuthenticated(true);
         setRoleResolved(false);
-        void loadAppRole(session.user.id);
+        void loadAppRole(uid);
         setIsLoading(false);
         return;
       }
+      if (sessionUserIdRef.current != null) {
+        // Session ended without handleLogout (e.g. expired): drop the old user's bootstrap
+        // so the next sign-in loads fresh data.
+        resetParkingSession();
+        clearViolationsCache();
+      }
+      sessionUserIdRef.current = null;
       setIsAuthenticated(false);
+      setParkingReady(false);
       setAppRole(null);
       setRoleResolved(true);
       setIsLoading(false);
@@ -422,11 +446,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        setIsAuthenticated(true);
-        setRoleResolved(false);
-        void loadAppRole(session.user.id);
-        setIsLoading(false);
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
+        applySession(session, false);
       } else if (event === 'SIGNED_OUT') {
         applySession(null, true);
       } else if (event === 'TOKEN_REFRESHED' && session) {
@@ -453,7 +474,12 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       });
       setParkingBootstrapPromise(existingBootstrap);
     }
-    void existingBootstrap;
+    let cancelled = false;
+    existingBootstrap
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setParkingReady(true);
+      });
 
     let channel = getParkingRealtimeChannel();
     if (!channel) {
@@ -493,6 +519,7 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
+      cancelled = true;
       if (realtimeReloadTimerRef.current != null) {
         clearTimeout(realtimeReloadTimerRef.current);
         realtimeReloadTimerRef.current = null;
@@ -500,10 +527,15 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     };
   }, [isAuthenticated, loadParkingData, scheduleRealtimeReload]);
 
-  const updateVehicle = async (
+  /** Latest state for stable callbacks (keeps the context value from changing every render). */
+  const latestRef = useRef({ vehicles, knownVehicles, parkingLots, appRole });
+  latestRef.current = { vehicles, knownVehicles, parkingLots, appRole };
+
+  const updateVehicle = useCallback(async (
     vehicleData: Omit<Vehicle, 'id' | 'timeParked'>,
     spotId: string
   ) => {
+    const { vehicles, knownVehicles, parkingLots } = latestRef.current;
     try {
       const {
         data: { session },
@@ -667,9 +699,9 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       console.error('Error updating vehicle:', error);
       throw error;
     }
-  };
+  }, [loadParkingData, navigate]);
 
-  const deleteVehicle = async (licensePlate: string) => {
+  const deleteVehicle = useCallback(async (licensePlate: string) => {
     try {
       const {
         data: { session },
@@ -694,9 +726,9 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       console.error('Error deleting vehicle:', error);
       throw error;
     }
-  };
+  }, [loadParkingData, navigate]);
 
-  const removeVehicle = async (spotId: string) => {
+  const removeVehicle = useCallback(async (spotId: string) => {
     try {
       const {
         data: { session },
@@ -728,9 +760,10 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       console.error('Error removing vehicle from spot:', error);
       throw error;
     }
-  };
+  }, [loadParkingData, navigate]);
 
-  const resetParking = async (lotId?: string) => {
+  const resetParking = useCallback(async (lotId?: string) => {
+    const { appRole, parkingLots } = latestRef.current;
     try {
       if (!isAppAdmin(appRole)) {
         throw new Error('Only admins can reset parking lots');
@@ -780,11 +813,12 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       console.error('Error resetting parking:', error);
       throw error;
     }
-  };
+  }, [loadParkingData, navigate]);
 
-  const getVehicleBySpotId = (spotId: string): Vehicle | undefined => {
-    return vehicles.find((v) => v.parkingSpotId === spotId);
-  };
+  const getVehicleBySpotId = useCallback(
+    (spotId: string): Vehicle | undefined => vehicles.find((v) => v.parkingSpotId === spotId),
+    [vehicles],
+  );
 
   const lotById = useCallback(
     (lotId: string) => parkingLots.find((lot) => lot.id === lotId),
@@ -858,6 +892,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       setIsWelcomeTeam(false);
       setOnboardingComplete(true);
       setRoleResolved(true);
+      setParkingReady(false);
+      sessionUserIdRef.current = null;
       navigate('/login');
     } catch (error) {
       console.error('Error logging out:', error);
@@ -867,13 +903,17 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       setIsWelcomeTeam(false);
       setOnboardingComplete(true);
       setRoleResolved(true);
+      setParkingReady(false);
+      sessionUserIdRef.current = null;
       navigate('/login');
     }
   }, [navigate]);
 
   const parkingLot = parkingLots[0] ?? initialParkingLot;
+  // Hold the first paint until role AND parking data are in, so pages never render with
+  // the placeholder lot and then pop in real data. Background reloads never re-enter this.
   const isAdmin = isAppAdmin(appRole);
-  const loading = isLoading || (isAuthenticated && !roleResolved);
+  const loading = isLoading || (isAuthenticated && (!roleResolved || !parkingReady));
 
   const value: ParkingContextValue = useMemo(
     () => ({

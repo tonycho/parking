@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Bell,
@@ -133,6 +133,10 @@ function NotificationSettings() {
     []
   );
 
+  // Latest `t` without making it a fetch dependency (switching language must not reload).
+  const tRef = useRef(t);
+  tRef.current = t;
+
   const load = useCallback(async () => {
     setLoading(true);
     setRcUiStatus('loading');
@@ -195,12 +199,12 @@ function NotificationSettings() {
                   setRcUiDetail(null);
                 } else {
                   setRcUiStatus('invalid');
-                  setRcUiDetail(v.error || t('notificationsPage.rcRejected'));
+                  setRcUiDetail(v.error || tRef.current('notificationsPage.rcRejected'));
                 }
               } catch (e) {
                 setRcUiStatus('invalid');
                 setRcUiDetail(
-                  e instanceof Error ? e.message : t('notificationsPage.rcReachFailed')
+                  e instanceof Error ? e.message : tRef.current('notificationsPage.rcReachFailed')
                 );
               }
             })();
@@ -209,7 +213,7 @@ function NotificationSettings() {
           setConnected(false);
           setUsingJwtEnv(false);
           setRcUiStatus('not_configured');
-          setRcUiDetail(t('notificationsPage.loadStatusFailed'));
+          setRcUiDetail(tRef.current('notificationsPage.loadStatusFailed'));
         }
       };
 
@@ -217,12 +221,12 @@ function NotificationSettings() {
     } catch (e) {
       setBanner({
         type: 'error',
-        text: e instanceof Error ? e.message : t('notificationsPage.loadSettingsFailed'),
+        text: e instanceof Error ? e.message : tRef.current('notificationsPage.loadSettingsFailed'),
       });
     } finally {
       setLoading(false);
     }
-  }, [fetchRingCentralValidation, loadLogs, t]);
+  }, [fetchRingCentralValidation, loadLogs]);
 
   useEffect(() => {
     void load();

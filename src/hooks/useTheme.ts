@@ -1,30 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 export type ThemeType = 'light' | 'dark';
 
 const STORAGE_KEY = 'ui-theme';
 
 export function useTheme(): { currentTheme: ThemeType; toggleTheme: () => void } {
-  const [currentTheme, setCurrentTheme] = useState<ThemeType>('light');
-
-  useEffect(() => {
-    const html = document.documentElement;
-    html.classList.remove('dark');
-
-    const stored = localStorage.getItem(STORAGE_KEY) as ThemeType | null;
-    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-    let theme: ThemeType = 'light';
-    if (stored === 'dark' || stored === 'light') {
-      theme = stored;
-    } else if (prefersDark) {
-      theme = 'dark';
-    }
-
-    if (theme === 'dark') {
-      html.classList.add('dark');
-    }
-    setCurrentTheme(theme);
-  }, []);
+  // index.html applies the saved theme before first paint; read it from the DOM so
+  // mounting this hook never toggles the class (which used to flash the whole app).
+  const [currentTheme, setCurrentTheme] = useState<ThemeType>(() =>
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+      ? 'dark'
+      : 'light',
+  );
 
   const toggleTheme = (): void => {
     const html = document.documentElement;

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HeartHandshake, Loader2, MessageSquare, Pencil, Phone, ShieldCheck } from 'lucide-react';
 import { pageBodyScrollInnerClassName } from '../components/PageHeader/PageHeader';
 import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
@@ -149,8 +149,14 @@ function Users() {
     );
   };
 
+  // Latest `t` without making it a fetch dependency (switching language must not refetch).
+  const tRef = useRef(t);
+  tRef.current = t;
+  const hasLoadedRef = useRef(false);
+
   const loadData = useCallback(async () => {
-    setLoading(true);
+    // Spinner only on first load; refetches after an edit keep the list on screen.
+    if (!hasLoadedRef.current) setLoading(true);
     setLoadError(null);
     let nextUsers: AppUser[] = [];
     let viewerId: string | null = null;
@@ -169,8 +175,9 @@ function Users() {
       setCurrentUserId(viewerId);
     } catch (error) {
       console.error('Error loading users:', error);
-      setLoadError(error instanceof Error ? error.message : t('usersPage.loadFailed'));
+      setLoadError(error instanceof Error ? error.message : tRef.current('usersPage.loadFailed'));
     } finally {
+      hasLoadedRef.current = true;
       setLoading(false);
     }
 
@@ -197,7 +204,7 @@ function Users() {
       console.warn('Arrival alert logs unavailable:', error);
       setLogs([]);
     }
-  }, [isAdmin, t]);
+  }, [isAdmin]);
 
   useEffect(() => {
     void loadData();

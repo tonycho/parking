@@ -19,7 +19,9 @@ if (import.meta.env.PROD) {
 // StrictMode double-mounts in dev only; parking bootstrap uses module singletons to dedupe fetches.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* v7_startTransition: navigating to a lazy page keeps the current page on screen until
+        its chunk is ready, instead of flashing the skeleton fallback. */}
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <I18nProvider>
         <ParkingProvider>
           <KonstaRoot>

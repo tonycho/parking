@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { supabase } from '../lib/supabase';
@@ -92,6 +93,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<AppLocale>(bootstrapLocale);
   const [isLocaleReady, setIsLocaleReady] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  /** Last user whose saved language we fetched; auth events repeat (focus, token refresh). */
+  const loadedForUserRef = useRef<string | null>(null);
 
   const setLocale = useCallback(
     (next: AppLocale) => {
@@ -118,7 +121,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       const uid = session?.user?.id ?? null;
       setUserId(uid);
 
-      if (uid) {
+      if (uid && loadedForUserRef.current !== uid) {
+        loadedForUserRef.current = uid;
         const fromDb = await loadLocaleFromUser(uid);
         if (cancelled) return;
         const resolved = fromDb ?? readStoredLocale() ?? bootstrapLocale;
@@ -136,8 +140,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       const uid = session?.user?.id ?? null;
       setUserId(uid);
       if (!uid) {
+        loadedForUserRef.current = null;
         return;
       }
+      if (loadedForUserRef.current === uid) return;
+      loadedForUserRef.current = uid;
       void (async () => {
         const fromDb = await loadLocaleFromUser(uid);
         const resolved = fromDb ?? readStoredLocale() ?? bootstrapLocale;
@@ -155,7 +162,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     () => ({
       locale,
       setLocale,
-      t: (key, params) => translate(locale, key, params),
+      t: (key: string, params?: Record<string, string | number>) => translate(locale, key, params),
       dateLocale: dateLocaleForApp(locale),
       isLocaleReady,
     }),

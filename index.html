@@ -13,6 +13,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ParkSmart" />
     <title>ParkSmart - Parking Management</title>
+    <script>
+      // Apply the saved theme before first paint (avoids a light-to-dark flash).
+      try {
+        if (localStorage.getItem('ui-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

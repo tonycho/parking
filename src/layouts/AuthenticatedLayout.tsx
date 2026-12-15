@@ -9,12 +9,14 @@ import { MobilePage } from '../components/konsta/MobilePage';
 import { useParking } from '../hooks/useParking';
 import { isMobileTaskRoute } from '../config/mobileTaskRoutes';
 
-function preloadTabRoutes() {
+function preloadTabRoutes(isAdmin: boolean) {
   void import('../pages/Dashboard');
   void import('../pages/Vehicles');
   void import('../pages/Violations');
-  void import('../pages/NotificationSettings');
-  void import('../pages/Users');
+  if (isAdmin) {
+    void import('../pages/NotificationSettings');
+    void import('../pages/Users');
+  }
 }
 
 export function AuthenticatedLayout() {
@@ -29,8 +31,8 @@ export function AuthenticatedLayout() {
   } = useParking();
 
   useEffect(() => {
-    preloadTabRoutes();
-  }, []);
+    preloadTabRoutes(isAdmin);
+  }, [isAdmin]);
 
   /** Bottom sheets set `body { overflow: hidden }`; reset when navigating away. */
   useEffect(() => {

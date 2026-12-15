@@ -51,6 +51,23 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Split rarely-changing vendors out of the app chunk: smaller main bundle, and a
+        // deploy that only touches app code doesn't make users re-download React/Supabase.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/.test(id)) {
+            return 'vendor-react';
+          }
+          if (id.includes('@supabase')) return 'vendor-supabase';
+          if (id.includes('konsta')) return 'vendor-konsta';
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {
