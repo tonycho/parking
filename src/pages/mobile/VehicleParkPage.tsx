@@ -1,12 +1,12 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { neutralSecondaryButtonLargeClassName } from '../../components/form/formFieldStyles';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 
 import { MultiLotParkingSpotPicker } from '../../components/MultiLotParkingSpotPicker';
 import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
 import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { formatLicensePlate } from '../../lib/formatLicensePlate';
-import { useParking } from '../../hooks/useParking';
+import { useParkingData } from '../../hooks/useParking';
 import { useI18n } from '../../i18n/I18nProvider';
 
 export function VehicleParkPage() {
@@ -14,7 +14,7 @@ export function VehicleParkPage() {
   const navigate = useNavigate();
   const { licensePlate: plateParam } = useParams<{ licensePlate: string }>();
   const licensePlate = plateParam ? decodeURIComponent(plateParam) : '';
-  const { knownVehicles, parkingLots, vehicles, updateVehicle } = useParking();
+  const { knownVehicles, parkingLots, vehicles, updateVehicle } = useParkingData();
 
   const vehicle = useMemo(
     () => knownVehicles.find((v) => v.licensePlate === licensePlate),

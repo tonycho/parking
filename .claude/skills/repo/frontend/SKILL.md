@@ -24,7 +24,13 @@ Mobile-first church parking app: **React 19**, **Tailwind CSS v4**, **Konsta UI 
 | **Radius** | `rounded-xs` (2px) controls, `rounded-sm` (4px) cards/sheets/alerts, `rounded-full` for pills, dots, icon circles | `rounded`, `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-2xl` |
 | **Type** | Named sizes from `@theme` in `index.css`: `text-tab-title` (tab h1), `text-task-title` / `text-task-title-compact` (task navbar), `text-list` (list toolbar / subtitles); otherwise `text-xs/sm/base` | New `text-[Npx]` values |
 
-**Definition of done for UI work:** `npm run build`, `npx eslint src` with no new errors, and the mocked Playwright UI audit green:
+**Performance rules:**
+- Read state with the narrowest hook: `useSession()` (auth/role/onboarding), `useParkingData()` (lots, vehicles, actions), `useParkingUi()` (map selection + search). `useParking()` merges all three and re-renders on every change; use it only where a page needs a mix.
+- Never put the app back behind the full-screen loader after the first load (no flipping `roleResolved` / `isLoading`); reload in the background.
+- Refetches keep the current list on screen (spinner only on first load). Don't put `t` in fetch dependencies (use a ref).
+- New lazy task pages go in `preloadTaskRoutes` in `AuthenticatedLayout.tsx`. `e2e/mocked/no-flicker.spec.ts` guards flicker and first-tap loading.
+
+**Definition of done for UI work:** `npm run build` (runs `tsc -b`, must be clean), `npx eslint .` with 0 errors, and the mocked Playwright UI audit green:
 
 ```bash
 npx playwright test -c playwright.mock.config.ts

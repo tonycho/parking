@@ -1,4 +1,3 @@
-import React from 'react';
 
 /** In-tab loading — keeps shell/tab bar mounted (unlike full-page RouteFallback). */
 export function TabRouteFallback() {

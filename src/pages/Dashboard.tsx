@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, List, RotateCcw } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useParking } from '../hooks/useParking';
 import ParkingMap from '../components/ParkingMap';
 import VehicleForm from '../components/VehicleForm';
@@ -147,11 +147,14 @@ function Dashboard() {
     setHighlightSpotId(undefined);
   };
 
-  const handleMapLotChange = (lotId: string) => {
-    setMapLotId(lotId);
-    setSelectedSpot(null);
-    setHighlightSpotId(undefined);
-  };
+  const handleMapLotChange = useCallback(
+    (lotId: string) => {
+      setMapLotId(lotId);
+      setSelectedSpot(null);
+      setHighlightSpotId(undefined);
+    },
+    [setSelectedSpot],
+  );
 
   const canSwipeLots = isMapMobile && parkingLots.length > 1;
 
@@ -167,7 +170,7 @@ function Dashboard() {
         parkingLots[(index + delta + parkingLots.length) % parkingLots.length];
       handleMapLotChange(next.id);
     },
-    [mapLotId, parkingLots],
+    [mapLotId, parkingLots, handleMapLotChange],
   );
 
   const lotTabSwipeHandlers = useHorizontalSwipe(swipeToAdjacentLot, canSwipeLots);

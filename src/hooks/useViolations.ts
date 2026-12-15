@@ -16,15 +16,74 @@ interface ViolationInsert {
   parkingLotId: string;
 }
 
-interface ViolationWithCount extends Violation {
-  violationCount?: number;
-}
-
 /** Shared across tab pages — avoids refetch flash on Map ↔ Vehicles ↔ Violations. */
 const violationsByLot = new Map<string, Violation[]>();
 
+const inFlightByLot = new Map<string, Promise<Violation[]>>();
+
 export function clearViolationsCache(): void {
   violationsByLot.clear();
+  inFlightByLot.clear();
+}
+
+/** `violations` table row (the Supabase client is untyped). */
+type ViolationRow = {
+  id: string;
+  license_plate: string;
+  make?: string;
+  model?: string;
+  color?: string;
+  contact?: string;
+  phone_number?: string;
+  violation_time: string;
+  notes?: string;
+  parking_lot_id: string;
+  recorded_by: string;
+  created_at: string;
+};
+
+function mapViolationRow(v: ViolationRow): Violation {
+  return {
+    id: v.id,
+    licensePlate: formatLicensePlate(v.license_plate),
+    make: v.make,
+    model: v.model,
+    color: v.color,
+    contact: v.contact,
+    phoneNumber: v.phone_number,
+    violationTime: v.violation_time,
+    notes: v.notes,
+    parkingLotId: v.parking_lot_id,
+    recordedBy: v.recorded_by,
+    createdAt: v.created_at,
+  };
+}
+
+/** Fetch a lot's violations once; concurrent callers share the same request. */
+function fetchViolationsForLot(lotId: string): Promise<Violation[]> {
+  const pending = inFlightByLot.get(lotId);
+  if (pending) return pending;
+  const request = (async () => {
+    const { data, error } = await supabase
+      .from('violations')
+      .select('*')
+      .eq('parking_lot_id', lotId)
+      .order('violation_time', { ascending: false });
+    if (error) throw error;
+    const rows = ((data || []) as ViolationRow[]).map(mapViolationRow);
+    violationsByLot.set(lotId, rows);
+    return rows;
+  })().finally(() => {
+    inFlightByLot.delete(lotId);
+  });
+  inFlightByLot.set(lotId, request);
+  return request;
+}
+
+/** Warm the cache in the background so the first vehicle form / tab opens instantly. */
+export function prefetchViolations(lotId: string | null | undefined): void {
+  if (!lotId || !isUuid(lotId) || violationsByLot.has(lotId)) return;
+  fetchViolationsForLot(lotId).catch(() => {});
 }
 
 export function useViolations(parkingLotId: string | null) {
@@ -55,32 +114,10 @@ export function useViolations(parkingLotId: string | null) {
     const fetchViolations = async () => {
       try {
         setLoading(true);
-        const { data, error: fetchError } = await supabase
-          .from('violations')
-          .select('*')
-          .eq('parking_lot_id', parkingLotId)
-          .order('violation_time', { ascending: false });
-
-        if (fetchError) throw fetchError;
-
-        const formattedViolations: Violation[] = (data || []).map((v) => ({
-          id: v.id,
-          licensePlate: formatLicensePlate(v.license_plate),
-          make: v.make,
-          model: v.model,
-          color: v.color,
-          contact: v.contact,
-          phoneNumber: v.phone_number,
-          violationTime: v.violation_time,
-          notes: v.notes,
-          parkingLotId: v.parking_lot_id,
-          recordedBy: v.recorded_by,
-          createdAt: v.created_at,
-        }));
+        const formattedViolations = await fetchViolationsForLot(parkingLotId);
 
         if (generation !== fetchGenerationRef.current) return;
 
-        violationsByLot.set(parkingLotId, formattedViolations);
         setViolations(formattedViolations);
         setError(null);
       } catch (err) {
@@ -98,30 +135,8 @@ export function useViolations(parkingLotId: string | null) {
   }, [parkingLotId]);
 
   const refetchForLot = async (lotId: string) => {
-    const { data, error: fetchError } = await supabase
-      .from('violations')
-      .select('*')
-      .eq('parking_lot_id', lotId)
-      .order('violation_time', { ascending: false });
-
-    if (fetchError) throw fetchError;
-
-    const formattedViolations: Violation[] = (data || []).map((v) => ({
-      id: v.id,
-      licensePlate: formatLicensePlate(v.license_plate),
-      make: v.make,
-      model: v.model,
-      color: v.color,
-      contact: v.contact,
-      phoneNumber: v.phone_number,
-      violationTime: v.violation_time,
-      notes: v.notes,
-      parkingLotId: v.parking_lot_id,
-      recordedBy: v.recorded_by,
-      createdAt: v.created_at,
-    }));
-
-    violationsByLot.set(lotId, formattedViolations);
+    violationsByLot.delete(lotId);
+    const formattedViolations = await fetchViolationsForLot(lotId);
     setViolations(formattedViolations);
     setError(null);
   };

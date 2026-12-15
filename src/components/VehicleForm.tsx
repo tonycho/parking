@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { apiFetchJson } from '../lib/apiFetch';
 import { ParkingSpot, Vehicle } from '../types';
 import { CarFront, User, Phone, Tag, Palette, MessageSquare, Loader2 } from 'lucide-react';
 import { useViolations } from '../hooks/useViolations';
-import { useParking } from '../hooks/useParking';
+import { useParkingData, useSession } from '../hooks/useParking';
 import { useI18n } from '../i18n/I18nProvider';
 import { translateColorName } from '../i18n/translateColor';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
@@ -91,7 +91,7 @@ const carColors = [
 interface VehicleFormProps {
   spot: ParkingSpot;
   existingVehicle?: Vehicle;
-  onSave: (vehicleData: Omit<Vehicle, 'id' | 'timeParked'>, spotId: string) => void;
+  onSave: (vehicleData: Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>, spotId: string) => void;
   onCancel: () => void;
   onRemove?: (spotId: string) => void;
   knownVehicles: Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>[];
@@ -115,8 +115,9 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   pinActionsToFooter = false,
 }) => {
   const { t } = useI18n();
-  const { parkingLot, isAdmin } = useParking();
-  const { getViolationCount } = useViolations(parkingLot?.id || null);
+  const { parkingLot } = useParkingData();
+  const { isAdmin } = useSession();
+  const { violations } = useViolations(parkingLot?.id || null);
   
   const [formData, setFormData] = useState<Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>>({
     contact: '',
@@ -144,8 +145,6 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
   const [colorSearch, setColorSearch] = useState('');
   const [isSendingReminder, setIsSendingReminder] = useState(false);
   const [reminderStatus, setReminderStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-  const [violationCount, setViolationCount] = useState<number>(0);
-  const [checkingViolations, setCheckingViolations] = useState(false);
 
   const isMobile = variant === 'mobile';
   const usePinnedFooter = isMobile && pinActionsToFooter;
@@ -328,26 +327,21 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
     setFilteredColors(filtered.length > 0 ? filtered : carColors);
   }, [colorSearch]);
 
-  useEffect(() => {
-    const checkViolations = async () => {
-      if (formData.licensePlate.trim().length >= 3) {
-        setCheckingViolations(true);
-        const count = await getViolationCount(formData.licensePlate);
-        setViolationCount(count);
-        setCheckingViolations(false);
-      } else {
-        setViolationCount(0);
-      }
-    };
-
-    const timeoutId = setTimeout(checkViolations, 500);
-    return () => clearTimeout(timeoutId);
-  }, [formData.licensePlate, getViolationCount]);
+  // Count from the lot's (cached) violation list: instant, and no extra request per plate.
+  const violationCount = useMemo(() => {
+    const plate = formData.licensePlate.trim().toLowerCase();
+    if (plate.length < 3) return 0;
+    let count = 0;
+    for (const v of violations) {
+      if (v.licensePlate.toLowerCase() === plate) count += 1;
+    }
+    return count;
+  }, [formData.licensePlate, violations]);
 
   const handleChange = (
     e: React.FormEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
-    const { name, value } = e.target;
+    const { name, value } = e.target as HTMLInputElement;
 
     if (name === 'phoneNumber') {
       const digitsOnly = value.replace(/\D/g, '');
@@ -385,12 +379,6 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
     }
 
     setFormData(prev => ({ ...prev, [name]: value }));
-
-    if (name === 'licensePlate') {
-      const exactMatch = knownVehicles.find(
-        (v) => v.licensePlate.toLowerCase() === value.trim().toLowerCase()
-      );
-    }
 
     if (name === 'licensePlate' && value.trim()) {
       const matchingSuggestions = knownVehicles.filter(v => 

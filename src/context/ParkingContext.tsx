@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { ParkingLot, ParkingSpot, Vehicle } from '../types';
 import { supabase } from '../lib/supabase';
 import { apiFetchJson } from '../lib/apiFetch';
@@ -19,7 +19,7 @@ import {
   setParkingBootstrapPromise,
   setParkingRealtimeChannel,
 } from '../lib/parkingSession';
-import { clearViolationsCache } from '../hooks/useViolations';
+import { clearViolationsCache, prefetchViolations } from '../hooks/useViolations';
 import { parseAppRole, type AppRole, isAppAdmin } from '../lib/appRole';
 import { parkingLotsSpotStateEqual } from '../lib/parkingLotsState';
 
@@ -88,7 +88,7 @@ type ParkingContextValue = {
   vehicles: Vehicle[];
   selectedSpot: ParkingSpot | null;
   setSelectedSpot: React.Dispatch<React.SetStateAction<ParkingSpot | null>>;
-  updateVehicle: (vehicleData: Omit<Vehicle, 'id' | 'timeParked'>, spotId: string) => Promise<void>;
+  updateVehicle: (vehicleData: Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>, spotId: string) => Promise<void>;
   removeVehicle: (spotId: string) => Promise<void>;
   getVehicleBySpotId: (spotId: string) => Vehicle | undefined;
   searchQuery: string;
@@ -113,7 +113,46 @@ type ParkingContextValue = {
   deleteVehicle: (licensePlate: string) => Promise<void>;
 };
 
-const ParkingContext = createContext<ParkingContextValue | null>(null);
+/**
+ * The provider publishes three contexts so a component only re-renders for the slice it
+ * reads: session/role (rarely changes), parking data (realtime reloads), and map UI state
+ * (selection + search, changes on every keystroke). `useParking()` merges all three for
+ * pages that need a mix; prefer the focused hooks.
+ */
+type SessionContextValue = Pick<
+  ParkingContextValue,
+  | 'isAuthenticated'
+  | 'isLoading'
+  | 'appRole'
+  | 'isAdmin'
+  | 'isWelcomeTeam'
+  | 'onboardingComplete'
+  | 'completeOnboarding'
+  | 'refreshAppRole'
+  | 'handleLogout'
+>;
+type ParkingDataContextValue = Pick<
+  ParkingContextValue,
+  | 'parkingLots'
+  | 'parkingLot'
+  | 'vehicles'
+  | 'knownVehicles'
+  | 'updateVehicle'
+  | 'removeVehicle'
+  | 'deleteVehicle'
+  | 'resetParking'
+  | 'getVehicleBySpotId'
+  | 'availableSpotsForLot'
+  | 'occupiedSpotsForLot'
+>;
+type ParkingUiContextValue = Pick<
+  ParkingContextValue,
+  'selectedSpot' | 'setSelectedSpot' | 'searchQuery' | 'setSearchQuery' | 'filteredResultsForLot'
+>;
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+const ParkingDataContext = createContext<ParkingDataContextValue | null>(null);
+const ParkingUiContext = createContext<ParkingUiContextValue | null>(null);
 
 const REALTIME_RELOAD_MS = 250;
 const REALTIME_GRACE_MS = 4_000;
@@ -231,11 +270,13 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
 
     const run = (async () => {
     try {
-      let { data: lotRows, error: parkingLotError } = await supabase
+      const lotsRes = await supabase
         .from('parking_lots')
         .select('*')
         .order('map_sort_order', { ascending: true })
         .order('name', { ascending: true });
+      const parkingLotError = lotsRes.error;
+      let lotRows = lotsRes.data;
 
       if (parkingLotError) throw parkingLotError;
 
@@ -527,12 +568,21 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
     };
   }, [isAuthenticated, loadParkingData, scheduleRealtimeReload]);
 
+  // Once the first data load is in, warm the primary lot's violations in the background
+  // (vehicle form, Vehicles and Violations all read them).
+  const primaryLotId = parkingLots[0]?.id;
+  useEffect(() => {
+    if (!isAuthenticated || !parkingReady) return;
+    const id = setTimeout(() => prefetchViolations(primaryLotId), 0);
+    return () => clearTimeout(id);
+  }, [isAuthenticated, parkingReady, primaryLotId]);
+
   /** Latest state for stable callbacks (keeps the context value from changing every render). */
   const latestRef = useRef({ vehicles, knownVehicles, parkingLots, appRole });
   latestRef.current = { vehicles, knownVehicles, parkingLots, appRole };
 
   const updateVehicle = useCallback(async (
-    vehicleData: Omit<Vehicle, 'id' | 'timeParked'>,
+    vehicleData: Omit<Vehicle, 'id' | 'timeParked' | 'parkingSpotId'>,
     spotId: string
   ) => {
     const { vehicles, knownVehicles, parkingLots } = latestRef.current;
@@ -915,23 +965,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
   const isAdmin = isAppAdmin(appRole);
   const loading = isLoading || (isAuthenticated && (!roleResolved || !parkingReady));
 
-  const value: ParkingContextValue = useMemo(
+  const sessionValue = useMemo<SessionContextValue>(
     () => ({
-      parkingLots,
-      parkingLot,
-      vehicles,
-      selectedSpot,
-      setSelectedSpot,
-      updateVehicle,
-      removeVehicle,
-      getVehicleBySpotId,
-      searchQuery,
-      setSearchQuery,
-      filteredResultsForLot,
-      availableSpotsForLot,
-      occupiedSpotsForLot,
-      resetParking,
-      knownVehicles,
       isAuthenticated,
       isLoading: loading,
       appRole,
@@ -941,22 +976,8 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       completeOnboarding,
       refreshAppRole,
       handleLogout,
-      deleteVehicle,
     }),
     [
-      parkingLots,
-      parkingLot,
-      vehicles,
-      selectedSpot,
-      updateVehicle,
-      removeVehicle,
-      getVehicleBySpotId,
-      searchQuery,
-      filteredResultsForLot,
-      availableSpotsForLot,
-      occupiedSpotsForLot,
-      resetParking,
-      knownVehicles,
       isAuthenticated,
       loading,
       appRole,
@@ -966,17 +987,76 @@ export function ParkingProvider({ children }: { children: React.ReactNode }) {
       completeOnboarding,
       refreshAppRole,
       handleLogout,
-      deleteVehicle,
     ],
   );
 
-  return <ParkingContext.Provider value={value}>{children}</ParkingContext.Provider>;
+  const dataValue = useMemo<ParkingDataContextValue>(
+    () => ({
+      parkingLots,
+      parkingLot,
+      vehicles,
+      knownVehicles,
+      updateVehicle,
+      removeVehicle,
+      deleteVehicle,
+      resetParking,
+      getVehicleBySpotId,
+      availableSpotsForLot,
+      occupiedSpotsForLot,
+    }),
+    [
+      parkingLots,
+      parkingLot,
+      vehicles,
+      knownVehicles,
+      updateVehicle,
+      removeVehicle,
+      deleteVehicle,
+      resetParking,
+      getVehicleBySpotId,
+      availableSpotsForLot,
+      occupiedSpotsForLot,
+    ],
+  );
+
+  const uiValue = useMemo<ParkingUiContextValue>(
+    () => ({ selectedSpot, setSelectedSpot, searchQuery, setSearchQuery, filteredResultsForLot }),
+    [selectedSpot, searchQuery, filteredResultsForLot],
+  );
+
+  return (
+    <SessionContext.Provider value={sessionValue}>
+      <ParkingDataContext.Provider value={dataValue}>
+        <ParkingUiContext.Provider value={uiValue}>{children}</ParkingUiContext.Provider>
+      </ParkingDataContext.Provider>
+    </SessionContext.Provider>
+  );
 }
 
+function required<T>(value: T | null, hook: string): T {
+  if (!value) throw new Error(`${hook} must be used within a ParkingProvider`);
+  return value;
+}
+
+/** Auth + role + onboarding. Doesn't re-render on parking data or search changes. */
+export function useSession(): SessionContextValue {
+  return required(useContext(SessionContext), 'useSession');
+}
+
+/** Lots, vehicles and the actions that change them. */
+export function useParkingData(): ParkingDataContextValue {
+  return required(useContext(ParkingDataContext), 'useParkingData');
+}
+
+/** Map selection + search (changes per keystroke). */
+export function useParkingUi(): ParkingUiContextValue {
+  return required(useContext(ParkingUiContext), 'useParkingUi');
+}
+
+/** Everything; re-renders on any change. Prefer the focused hooks above. */
 export function useParking(): ParkingContextValue {
-  const ctx = useContext(ParkingContext);
-  if (!ctx) {
-    throw new Error('useParking must be used within a ParkingProvider');
-  }
-  return ctx;
+  const session = useSession();
+  const data = useParkingData();
+  const ui = useParkingUi();
+  return useMemo(() => ({ ...session, ...data, ...ui }), [session, data, ui]);
 }

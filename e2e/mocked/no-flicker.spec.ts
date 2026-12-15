@@ -61,3 +61,23 @@ test('dashboard first paint has data and never falls back to a loader', async ({
 
   assertNoRegression(await timeline(page));
 });
+
+test('first spot tap opens the form without loading code or data', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'spot taps open a task page on phones');
+  await installMockBackend(page);
+  await page.goto('/');
+  await expect(page.getByText('A4', { exact: true }).first()).toBeVisible();
+  // Let idle preloading (task page chunks + violations) finish.
+  await page.waitForLoadState('networkidle');
+
+  const lateRequests: string[] = [];
+  page.on('request', (req) => {
+    const url = req.url();
+    if (/\.(js|tsx?)(\?|$)/.test(url) || url.includes('/rest/v1/violations')) lateRequests.push(url);
+  });
+
+  await page.getByText('A4', { exact: true }).first().click();
+  await expect(page).toHaveURL(/\/spot\//);
+  await expect(page.locator('input[name="licensePlate"]')).toBeVisible();
+  expect(lateRequests, lateRequests.join('\n')).toEqual([]);
+});

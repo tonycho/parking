@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowDownUp } from 'lucide-react';
 
 import SearchBar from '../SearchBar';

@@ -1,5 +1,4 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import ViolationRecordForm from '../../components/ViolationRecordForm';
 import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
@@ -9,7 +8,7 @@ import {
   slideUpActionButtonClassName,
   slideUpSecondaryActionButtonClassName,
 } from '../../components/form/formFieldStyles';
-import { useParking } from '../../hooks/useParking';
+import { useParkingData } from '../../hooks/useParking';
 import { useViolations } from '../../hooks/useViolations';
 import { useI18n } from '../../i18n/I18nProvider';
 
@@ -18,7 +17,7 @@ const FORM_ID = 'violation-record-form';
 export function ViolationNewPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { knownVehicles, parkingLot } = useParking();
+  const { knownVehicles, parkingLot } = useParkingData();
   const { violations, recordViolation } = useViolations(parkingLot?.id || null);
 
   const handleSubmit = async (data: {

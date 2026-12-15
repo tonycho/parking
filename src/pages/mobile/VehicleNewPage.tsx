@@ -1,10 +1,9 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import VehicleForm from '../../components/VehicleForm';
 import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
 import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
-import { useParking } from '../../hooks/useParking';
+import { useParkingData } from '../../hooks/useParking';
 import { useI18n } from '../../i18n/I18nProvider';
 
 const emptySpot = {
@@ -20,7 +19,7 @@ const emptySpot = {
 export function VehicleNewPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { knownVehicles, updateVehicle } = useParking();
+  const { knownVehicles, updateVehicle } = useParkingData();
 
   return (
     <KonstaTaskPage>

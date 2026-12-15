@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useParking } from '../hooks/useParking';
+import { useCallback, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useParkingData, useSession } from '../hooks/useParking';
 import { useViolations } from '../hooks/useViolations';
 import {
   SortableTableHeader,
@@ -54,8 +54,9 @@ function Vehicles() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const isPhoneUi = useMediaQuery('(max-width: 1023px)');
-  const { knownVehicles, parkingLots, parkingLot, updateVehicle, removeVehicle, deleteVehicle, vehicles, isAdmin } =
-    useParking();
+  const { knownVehicles, parkingLots, parkingLot, updateVehicle, removeVehicle, deleteVehicle, vehicles } =
+    useParkingData();
+  const { isAdmin } = useSession();
   const { violations } = useViolations(parkingLot?.id || null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedVehicle, setSelectedVehicle] = useState<typeof knownVehicles[0] | null>(null);
@@ -80,21 +81,27 @@ function Vehicles() {
     );
   };
 
-  const getParkedSpot = (licensePlate: string) => {
-    const parkedVehicle = vehicles.find((v) => v.licensePlate === licensePlate);
-    if (!parkedVehicle) return null;
+  // Lookup tables built once per data change, so rendering/sorting the list is O(n)
+  // instead of scanning every vehicle, spot and violation for each row.
+  const parkedSpotByPlate = useMemo(() => {
+    const spotById = new Map<string, { label: string; priority: number; id: string }>();
     for (const lot of parkingLots) {
-      const spot = lot.spots.find((s) => s.id === parkedVehicle.parkingSpotId);
-      if (spot) {
-        return {
-          label: spot.label,
-          priority: spot.priority,
-          id: spot.id,
-        };
+      for (const spot of lot.spots) {
+        spotById.set(spot.id, { label: spot.label, priority: spot.priority, id: spot.id });
       }
     }
-    return null;
-  };
+    const byPlate = new Map<string, { label: string; priority: number; id: string }>();
+    for (const v of vehicles) {
+      const spot = spotById.get(v.parkingSpotId);
+      if (spot && !byPlate.has(v.licensePlate)) byPlate.set(v.licensePlate, spot);
+    }
+    return byPlate;
+  }, [parkingLots, vehicles]);
+
+  const getParkedSpot = useCallback(
+    (licensePlate: string) => parkedSpotByPlate.get(licensePlate) ?? null,
+    [parkedSpotByPlate],
+  );
 
   const getVehicleBySpotId = (spotId: string) => {
     return vehicles.find(v => v.parkingSpotId === spotId);
@@ -138,7 +145,7 @@ function Vehicles() {
     }
   };
 
-  const handleAddVehicle = async (vehicleData: any) => {
+  const handleAddVehicle = async (vehicleData: Parameters<typeof updateVehicle>[0]) => {
     try {
       await updateVehicle(vehicleData, '');
       setShowAddVehicleModal(false);
@@ -147,7 +154,7 @@ function Vehicles() {
     }
   };
 
-  const handleEditVehicle = async (vehicleData: any) => {
+  const handleEditVehicle = async (vehicleData: Parameters<typeof updateVehicle>[0]) => {
     try {
       await updateVehicle(vehicleData, '');
       setShowEditModal(false);
@@ -233,11 +240,19 @@ function Vehicles() {
     return colorMap[colorName] || '#808080';
   };
 
-  const getViolationCountForVehicle = (licensePlate: string) => {
-    return violations.filter(v => 
-      v.licensePlate.toLowerCase() === licensePlate.toLowerCase()
-    ).length;
-  };
+  const violationCountByPlate = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const v of violations) {
+      const key = v.licensePlate.toLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [violations]);
+
+  const getViolationCountForVehicle = useCallback(
+    (licensePlate: string) => violationCountByPlate.get(licensePlate.toLowerCase()) ?? 0,
+    [violationCountByPlate],
+  );
 
   const filteredVehicles = useMemo(() => {
     const query = searchQuery.toLowerCase();
@@ -285,7 +300,7 @@ function Vehicles() {
       }
       return cmp * dir;
     });
-  }, [knownVehicles, searchQuery, sort, violations, vehicles, parkingLot]);
+  }, [knownVehicles, searchQuery, sort, getParkedSpot, getViolationCountForVehicle]);
 
   const vehicleSortOptions = useMemo(
     () =>

@@ -1,12 +1,12 @@
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router';
 
 import { AddToHomeScreenBanner } from '../components/AddToHomeScreenBanner';
 import { OnboardingGuide } from '../components/onboarding/OnboardingGuide';
 import { TabRouteFallback } from '../components/TabRouteFallback';
 import { KonstaMobileTabbar } from '../components/konsta/KonstaMobileTabbar';
 import { MobilePage } from '../components/konsta/MobilePage';
-import { useParking } from '../hooks/useParking';
+import { useSession } from '../hooks/useParking';
 import { isMobileTaskRoute } from '../config/mobileTaskRoutes';
 
 function preloadTabRoutes(isAdmin: boolean) {
@@ -19,6 +19,28 @@ function preloadTabRoutes(isAdmin: boolean) {
   }
 }
 
+/**
+ * Task screens (spot / vehicle / violation forms) are lazy chunks too. Load them while the
+ * app is idle so the first tap on a spot opens as fast as later ones.
+ */
+function preloadTaskRoutes() {
+  void import('../pages/mobile/SpotVehiclePage');
+  void import('../pages/mobile/VehicleEditPage');
+  void import('../pages/mobile/VehicleNewPage');
+  void import('../pages/mobile/VehicleParkPage');
+  void import('../pages/mobile/ViolationNewPage');
+  void import('../pages/mobile/ViolationHistoryPage');
+}
+
+function whenIdle(fn: () => void): () => void {
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(fn, { timeout: 2000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(fn, 300);
+  return () => window.clearTimeout(id);
+}
+
 export function AuthenticatedLayout() {
   const { pathname } = useLocation();
   const {
@@ -28,11 +50,13 @@ export function AuthenticatedLayout() {
     isWelcomeTeam,
     onboardingComplete,
     completeOnboarding,
-  } = useParking();
+  } = useSession();
 
   useEffect(() => {
     preloadTabRoutes(isAdmin);
   }, [isAdmin]);
+
+  useEffect(() => whenIdle(preloadTaskRoutes), []);
 
   /** Bottom sheets set `body { overflow: hidden }`; reset when navigating away. */
   useEffect(() => {

@@ -14,12 +14,13 @@ const root = join(__dirname, '..');
 config({ path: join(root, '.env.local') });
 config({ path: join(root, '.env') });
 
-type ApiHandler = (req: Request, res: Response) => void | Promise<void>;
+/** Vercel handlers take VercelRequest/VercelResponse; Express objects are compatible at runtime. */
+type ApiHandler = (req: never, res: never) => unknown;
 
 function mount(load: () => Promise<{ default: ApiHandler }>) {
   return (req: Request, res: Response, next: NextFunction) => {
     void load()
-      .then(({ default: handler }) => handler(req, res))
+      .then(({ default: handler }) => handler(req as never, res as never))
       .catch(next);
   };
 }
@@ -45,6 +46,8 @@ app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
+// Express recognizes error handlers by their 4-argument signature.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);
   if (res.headersSent) return;

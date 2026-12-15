@@ -448,4 +448,6 @@ export const en = {
   },
 } as const;
 
-export type TranslationTree = typeof en;
+/** Same keys as `en`, any string values. Every locale must define every key. */
+type WidenStrings<T> = { readonly [K in keyof T]: T[K] extends string ? string : WidenStrings<T[K]> };
+export type TranslationTree = WidenStrings<typeof en>;

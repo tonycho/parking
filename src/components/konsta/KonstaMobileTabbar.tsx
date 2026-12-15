@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Bell, Database, Map as MapIcon, Menu, Users } from 'lucide-react';
 import { Tabbar, TabbarLink, ToolbarPane } from 'konsta/react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router';
 
 import { bottomNavPrimaryIds, moreNavIds, navigationForRole } from '../../config/navigation';
 import { useI18n } from '../../i18n/I18nProvider';
-import { useParking } from '../../hooks/useParking';
+import { useSession } from '../../hooks/useParking';
 import { KONSTA_TOOLBAR_COLORS } from './konstaMaterialColors';
 import { KonstaMoreSheet } from './KonstaMoreSheet';
 
@@ -44,7 +44,7 @@ function isMoreRoute(
 
 export function KonstaMobileTabbar({ onLogout, onShowTour }: KonstaMobileTabbarProps) {
   const { t } = useI18n();
-  const { appRole } = useParking();
+  const { appRole } = useSession();
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -68,8 +68,8 @@ export function KonstaMobileTabbar({ onLogout, onShowTour }: KonstaMobileTabbarP
             <TabbarLink
               key={item.id}
               component={NavLink}
-              to={item.path}
-              end={item.path === '/'}
+              // Konsta forwards unknown props to `component`, but its types don't declare them.
+              {...({ to: item.path, end: item.path === '/' } as Record<string, unknown>)}
               active={item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)}
               colors={tabbarLinkColors}
               icon={iconById[item.id]}

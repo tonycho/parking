@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Car, Plus, Tag } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useParking } from '../hooks/useParking';
+import { useNavigate } from 'react-router';
+import { useParkingData } from '../hooks/useParking';
 import { useViolations } from '../hooks/useViolations';
 import {
   pageBodyScrollInnerClassName,
@@ -61,7 +61,7 @@ function Violations() {
     isPhoneUi
       ? formatCardDateTime(dateString, dateLocale)
       : formatDateTime(dateString);
-  const { knownVehicles, parkingLot } = useParking();
+  const { knownVehicles, parkingLot } = useParkingData();
   const { violations, loading, recordViolation, deleteViolation } = useViolations(parkingLot?.id || null);
 
   const [searchQuery, setSearchQuery] = useState('');

@@ -115,7 +115,6 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
     source: 'vehicle' | 'violation';
   }>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [availableModels, setAvailableModels] = useState<string[]>([]);
   const [showMakeDropdown, setShowMakeDropdown] = useState(false);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
   const [showColorDropdown, setShowColorDropdown] = useState(false);
@@ -129,7 +128,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   const handleChange = (
     e: React.FormEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
-    const { name, value } = e.target;
+    const { name, value } = e.target as HTMLInputElement;
 
     setFormData(prev => ({ ...prev, [name]: value }));
 
@@ -206,7 +205,6 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   const handleMakeSelect = (make: string) => {
     setFormData(prev => ({ ...prev, make, model: '' }));
     const models = carModels[make] || [];
-    setAvailableModels(models);
     setFilteredModels(models);
     setShowMakeDropdown(false);
     setMakeSearch('');
@@ -250,7 +248,6 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
 
   const handleSuggestionClick = (suggestion: typeof suggestions[0]) => {
     const models = carModels[suggestion.make || ''] || [];
-    setAvailableModels(models);
     setFilteredModels(models);
     
     setFormData({
@@ -319,7 +316,6 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                   onChange={(e) => {
                     const make = e.target.value;
                     const models = carModels[make] || [];
-                    setAvailableModels(models);
                     setFilteredModels(models);
                     setFormData((prev) => ({ ...prev, make, model: '' }));
                   }}

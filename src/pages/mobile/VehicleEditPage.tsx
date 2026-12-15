@@ -1,11 +1,11 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { neutralSecondaryButtonLargeClassName } from '../../components/form/formFieldStyles';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 
 import VehicleForm from '../../components/VehicleForm';
 import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
 import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
-import { useParking } from '../../hooks/useParking';
+import { useParkingData } from '../../hooks/useParking';
 import { useI18n } from '../../i18n/I18nProvider';
 
 const emptySpot = {
@@ -23,7 +23,7 @@ export function VehicleEditPage() {
   const navigate = useNavigate();
   const { licensePlate: plateParam } = useParams<{ licensePlate: string }>();
   const licensePlate = plateParam ? decodeURIComponent(plateParam) : '';
-  const { knownVehicles, updateVehicle } = useParking();
+  const { knownVehicles, updateVehicle } = useParkingData();
 
   const vehicle = useMemo(
     () => knownVehicles.find((v) => v.licensePlate === licensePlate),

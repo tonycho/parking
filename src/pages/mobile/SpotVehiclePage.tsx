@@ -1,11 +1,11 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { neutralSecondaryButtonLargeClassName } from '../../components/form/formFieldStyles';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import VehicleForm from '../../components/VehicleForm';
 import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
 import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
-import { useParking } from '../../hooks/useParking';
+import { useParkingData } from '../../hooks/useParking';
 import { useI18n } from '../../i18n/I18nProvider';
 
 export function SpotVehiclePage() {
@@ -20,7 +20,7 @@ export function SpotVehiclePage() {
     removeVehicle,
     getVehicleBySpotId,
     knownVehicles,
-  } = useParking();
+  } = useParkingData();
 
   const { spot, backPath } = useMemo(() => {
     const lot = parkingLots.find((l) => l.id === lotId) ?? parkingLots[0];

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Vehicle, ParkingSpot } from '../types';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
 import SearchBar from './SearchBar';

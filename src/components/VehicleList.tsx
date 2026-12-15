@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 
 import { MobileListSection } from './mobile/MobileGroupedList';
 import { VehicleListRow } from './vehicles/VehicleListRow';
-import { useParking } from '../hooks/useParking';
+import { useParkingData } from '../hooks/useParking';
 import { useViolations } from '../hooks/useViolations';
 import { useI18n } from '../i18n/I18nProvider';
 import type { ParkingSpot, Vehicle } from '../types';
@@ -16,7 +16,7 @@ interface VehicleListProps {
 
 const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spots }) => {
   const { t } = useI18n();
-  const { parkingLot } = useParking();
+  const { parkingLot } = useParkingData();
   const { violations } = useViolations(parkingLot?.id || null);
 
   const spotById = useMemo(() => new Map(spots.map((s) => [s.id, s])), [spots]);

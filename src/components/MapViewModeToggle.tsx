@@ -1,4 +1,3 @@
-import React from 'react';
 import { Expand, Shrink } from 'lucide-react';
 
 import { chipSelectedClassName, chipUnselectedClassName } from './form/formFieldStyles';

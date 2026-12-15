@@ -21,7 +21,7 @@ import {
 } from '../lib/formatCardDateTime';
 import { useI18n } from '../i18n/I18nProvider';
 import { isAppAdmin, parseAppRole } from '../lib/appRole';
-import { useParking } from '../hooks/useParking';
+import { useSession } from '../hooks/useParking';
 import { AppUser } from '../types';
 import {
   desktopCompactSelectClassName,
@@ -118,7 +118,7 @@ function UserNameDisplay({
 
 function Users() {
   const { t, dateLocale } = useI18n();
-  const { isAdmin, refreshAppRole } = useParking();
+  const { isAdmin, refreshAppRole } = useSession();
   const isPhoneUi = useMediaQuery('(max-width: 1023px)');
 
   const formatDateTime = (value: string) =>

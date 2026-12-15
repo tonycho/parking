@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter } from 'react-router';
 import App from './App.tsx';
 import { KonstaRoot } from './components/konsta/KonstaRoot';
 import { unregisterServiceWorkersInDev } from './dev/unregisterServiceWorkers';
@@ -19,9 +19,9 @@ if (import.meta.env.PROD) {
 // StrictMode double-mounts in dev only; parking bootstrap uses module singletons to dedupe fetches.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {/* v7_startTransition: navigating to a lazy page keeps the current page on screen until
-        its chunk is ready, instead of flashing the skeleton fallback. */}
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    {/* React Router 7+ wraps navigations in startTransition, so a lazy page keeps the
+        current page on screen until its chunk is ready (no skeleton flash). */}
+    <BrowserRouter>
       <I18nProvider>
         <ParkingProvider>
           <KonstaRoot>

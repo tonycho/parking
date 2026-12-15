@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { Navbar } from 'konsta/react';
 import { neutralCtaButtonLargeClassName } from '../components/form/formFieldStyles';
 import { FLAT_NAVBAR_CLASS, FLAT_NAVBAR_COLORS } from '../components/konsta/konstaFlatNavbar';

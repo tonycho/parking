@@ -1,11 +1,11 @@
-import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, lazy } from 'react';
+import { Routes, Route, Navigate } from 'react-router';
 
 import { AdminRoute } from './components/AdminRoute';
 import { RouteFallback } from './components/RouteFallback';
 import { AuthenticatedLayout } from './layouts/AuthenticatedLayout';
 import { useI18n } from './i18n/I18nProvider';
-import { useParking } from './hooks/useParking';
+import { useSession } from './hooks/useParking';
 
 const Login = lazy(() => import('./pages/Login'));
 
@@ -35,7 +35,7 @@ const ViolationNewPage = lazy(() =>
 );
 
 function App() {
-  const { isAuthenticated, isLoading } = useParking();
+  const { isAuthenticated, isLoading } = useSession();
   const { t } = useI18n();
 
   if (isLoading) {

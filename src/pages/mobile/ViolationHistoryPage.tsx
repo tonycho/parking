@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 
 import { ConfirmSheet } from '../../components/ConfirmSheet';
 import { KonstaTaskNavbar } from '../../components/konsta/KonstaTaskNavbar';
 import { KonstaTaskPage } from '../../components/konsta/KonstaTaskPage';
 import { ViolationHistoryList } from '../../components/ViolationHistoryList';
-import { useParking } from '../../hooks/useParking';
+import { useParkingData } from '../../hooks/useParking';
 import { useViolations } from '../../hooks/useViolations';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatLicensePlate } from '../../lib/formatLicensePlate';
@@ -15,7 +15,7 @@ export function ViolationHistoryPage() {
   const navigate = useNavigate();
   const { licensePlate: plateParam } = useParams<{ licensePlate: string }>();
   const licensePlate = plateParam ? decodeURIComponent(plateParam) : '';
-  const { parkingLot } = useParking();
+  const { parkingLot } = useParkingData();
   const { violations, deleteViolation } = useViolations(parkingLot?.id || null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 

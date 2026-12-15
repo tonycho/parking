@@ -85,7 +85,7 @@ export default defineConfig({
       'react/jsx-dev-runtime',
       'react/jsx-runtime',
       'react-router',
-      'react-router-dom',
+      'react-router',
       'konsta/react',
       '@supabase/supabase-js',
     ],

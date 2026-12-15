@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { getParkingLotDisplayLabel } from '../i18n/lotLabel';
 import { useI18n } from '../i18n/I18nProvider';

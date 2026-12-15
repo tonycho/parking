@@ -1,11 +1,10 @@
-import React from 'react';
 import { Compass, LogOut, Moon, Sun } from 'lucide-react';
 import { Block, List, ListItem, Sheet } from 'konsta/react';
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router';
 
 import { moreNavIds, navigationForRole } from '../../config/navigation';
 import { useI18n } from '../../i18n/I18nProvider';
-import { useParking } from '../../hooks/useParking';
+import { useSession } from '../../hooks/useParking';
 import { useTheme } from '../../hooks/useTheme';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { SlideUpSheetHeader } from '../mobile/SlideUpSheetHeader';
@@ -25,7 +24,7 @@ export type KonstaMoreSheetProps = {
 
 export function KonstaMoreSheet({ open, onClose, onLogout, onShowTour }: KonstaMoreSheetProps) {
   const { t } = useI18n();
-  const { appRole } = useParking();
+  const { appRole } = useSession();
   const { currentTheme, toggleTheme } = useTheme();
 
   const moreItems = navigationForRole(appRole).filter((item) =>
@@ -53,7 +52,8 @@ export function KonstaMoreSheet({ open, onClose, onLogout, onShowTour }: KonstaM
             <ListItem
               key={item.id}
               link
-              linkComponent={NavLink}
+              // Konsta types linkComponent as a tag name; it renders any component.
+              linkComponent={NavLink as unknown as string}
               linkProps={{
                 to: item.path,
                 onClick: onClose,
