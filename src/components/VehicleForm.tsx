@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { apiFetchJson } from '../lib/apiFetch';
 import { ParkingSpot, Vehicle } from '../types';
-import { CarFront, User, Phone, Tag, Palette, MessageSquare, Loader2, AlertTriangle } from 'lucide-react';
+import { CarFront, User, Phone, Tag, Palette, MessageSquare, Loader2 } from 'lucide-react';
 import { useViolations } from '../hooks/useViolations';
 import { useParking } from '../hooks/useParking';
 import { useI18n } from '../i18n/I18nProvider';
@@ -9,6 +9,7 @@ import { translateColorName } from '../i18n/translateColor';
 import { formatLicensePlate } from '../lib/formatLicensePlate';
 import { useSuppressGhostClick } from '../hooks/useSuppressGhostClick';
 import { MobileStickyFooter } from './mobile/MobileStickyFooter';
+import { InlineAlert } from './InlineAlert';
 import {
   mobileFormPaddingClassName,
   mobilePlateInputProps,
@@ -619,21 +620,17 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
         className={isMobile ? `${mobileFormPaddingClassName} space-y-4` : 'p-4'}
       >
         {violationCount > 0 && (
-          <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
-            <div className="flex items-start">
-              <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400 mr-2 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-sm font-medium text-red-800 dark:text-red-300">
-                  {t('vehicleForm.violationWarning', {
-                    count: violationCount,
-                    violationWord:
-                      violationCount === 1 ? t('vehicleForm.violation') : t('vehicleForm.violations'),
-                  })}
-                </p>
-                <p className="text-xs text-red-600 dark:text-red-400 mt-1">{t('vehicleForm.violationHint')}</p>
-              </div>
-            </div>
-          </div>
+          <InlineAlert
+            className="mb-4"
+            tone="danger"
+            title={t('vehicleForm.violationWarning', {
+              count: violationCount,
+              violationWord:
+                violationCount === 1 ? t('vehicleForm.violation') : t('vehicleForm.violations'),
+            })}
+          >
+            {t('vehicleForm.violationHint')}
+          </InlineAlert>
         )}
         
         <div className="space-y-4">
@@ -1029,13 +1026,11 @@ const VehicleForm: React.FC<VehicleFormProps> = ({
         
         {/* Reminder Status Message */}
         {reminderStatus && (
-          <div className={`mt-4 p-3 rounded-md ${
-            reminderStatus.type === 'success' 
-              ? 'bg-green-50 text-green-800 border border-green-200' 
-              : 'bg-red-50 text-red-800 border border-red-200'
-          }`}>
-            {reminderStatus.message}
-          </div>
+          <InlineAlert
+            className="mt-4"
+            tone={reminderStatus.type === 'success' ? 'success' : 'danger'}
+            title={reminderStatus.message}
+          />
         )}
 
         {!usePinnedFooter ? actionBar : null}

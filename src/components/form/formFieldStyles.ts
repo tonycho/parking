@@ -47,6 +47,26 @@ export const desktopSecondaryButtonClassName =
 export const neutralSecondaryButtonLargeClassName =
   'ps-chip-unselected min-h-11 rounded-xs px-4 py-2 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
+/** Icon-only toolbar / row action (close, edit, delete). Pair with a 16–20px Lucide icon. */
+export const iconButtonClassName =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs text-secondary transition-colors hover:bg-hover hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30';
+
+/** Bordered icon button for map / list toolbars. */
+export const iconButtonOutlinedClassName =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs border border-weak bg-primary p-2 text-secondary transition-colors hover:bg-tertiary hover:text-primary';
+
+/** Tab-screen header action (e.g. + Add) — same on every tab root. */
+export const headerIconButtonClassName =
+  'flex min-h-11 min-w-11 items-center justify-center rounded-full text-primary active:opacity-60';
+
+/** Icon-only destructive row action (trash). */
+export const iconButtonDestructiveClassName =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs text-danger transition-colors hover:bg-danger-weak focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30';
+
+/** Inline text link inside tables and rows (plate, phone). */
+export const textLinkClassName =
+  'font-medium text-primary underline-offset-2 hover:underline focus:outline-none focus-visible:underline';
+
 /** Default save / primary action — tertiary fill + strong border (`ps-neutral-cta`). */
 export const neutralCtaButtonClassName =
   'ps-neutral-cta rounded-xs px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
@@ -78,14 +98,3 @@ export const slideUpDestructiveActionButtonClassName = destructiveOutlinedButton
 export const slideUpListActionClassName =
   'flex min-h-11 w-full items-center rounded-xs px-4 text-left text-base font-medium active:bg-tertiary';
 
-/** Konsta Material {@link ListInput} — outlined fields aligned to ParkSmart tokens. */
-export const konstaListInputColors = {
-  bgMaterial: 'bg-tertiary dark:bg-tertiary',
-  outlineBorderMaterial: 'border-weak dark:border-weak',
-  outlineBorderFocusMaterial: 'border-accent dark:border-accent',
-  outlineLabelBgMaterial: 'bg-primary dark:bg-primary',
-  labelTextMaterial: 'text-secondary dark:text-secondary',
-  labelTextFocusMaterial: 'text-accent dark:text-accent',
-  errorText: 'text-danger',
-  errorBorder: 'border-danger',
-};

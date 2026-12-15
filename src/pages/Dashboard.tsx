@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, List, RotateCcw, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Image, List, RotateCcw } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useParking } from '../hooks/useParking';
 import ParkingMap from '../components/ParkingMap';
@@ -8,7 +8,7 @@ import { ParkingLotTabs } from '../components/ParkingLotTabs';
 import { BottomSheet } from '../components/BottomSheet';
 import { DashboardVehicleListPopup } from '../components/konsta/DashboardVehicleListPopup';
 import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
-import { OverlayPortal } from '../components/OverlayPortal';
+import { ConfirmSheet } from '../components/ConfirmSheet';
 import { MapVehicleSearch } from '../components/MapVehicleSearch';
 import { MapViewModeToggle } from '../components/MapViewModeToggle';
 import { useMapViewMode } from '../hooks/useMapViewMode';
@@ -21,8 +21,7 @@ import {
 } from '../hooks/useHorizontalSwipe';
 import {
   destructiveOutlinedButtonClassName,
-  slideUpSecondaryActionButtonClassName,
-  slideUpDestructiveActionButtonClassName,
+  iconButtonOutlinedClassName,
 } from '../components/form/formFieldStyles';
 
 function Dashboard() {
@@ -215,7 +214,7 @@ function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setVehicleListOpen(true)}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--color-border-weak)] bg-[var(--color-primary-bg)] p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-tertiary)] hover:text-[var(--color-text-primary)] lg:hidden"
+                    className={`${iconButtonOutlinedClassName} lg:hidden`}
                     title={t('dashboard.vehicleList')}
                     aria-label={t('dashboard.openVehicleList')}
                   >
@@ -224,7 +223,7 @@ function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setShowMapImage(true)}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--color-border-weak)] bg-[var(--color-primary-bg)] p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-tertiary)] hover:text-[var(--color-text-primary)]"
+                    className={iconButtonOutlinedClassName}
                     title={t('dashboard.viewMapImage')}
                     aria-label={t('dashboard.viewMapImage')}
                   >
@@ -281,44 +280,33 @@ function Dashboard() {
         onVehicleClick={openSpotById}
       />
 
-      {showMapImage ? (
-        <OverlayPortal>
-          <div className="fixed inset-0 z-50 overflow-y-auto">
-            <div className="flex min-h-screen items-center justify-center px-2 pb-20 pt-4 text-center sm:px-4">
-              <div className="fixed inset-0 transition-opacity" aria-hidden="true">
-                <div className="absolute inset-0 bg-black/40" onClick={() => setShowMapImage(false)} />
-              </div>
-
-              <div className="relative z-10 inline-block w-[calc(100vw-1rem)] max-w-none overflow-hidden rounded-sm border border-weak bg-primary text-left sm:max-w-4xl sm:w-full">
-                <div className="absolute right-0 top-0 z-10 pt-4 pr-4">
-                  <button
-                    type="button"
-                    className="rounded-sm border border-weak bg-primary p-1 text-secondary hover:text-primary focus:outline-none"
-                    onClick={() => setShowMapImage(false)}
-                  >
-                    <span className="sr-only">{t('common.close')}</span>
-                    <X className="h-6 w-6" aria-hidden="true" />
-                  </button>
-                </div>
-                <img
-                  src={mapReferenceImage}
-                  alt={t('dashboard.mapAlt', { lot: activeMapLotLabel })}
-                  className="h-auto w-full"
-                />
-              </div>
-            </div>
-          </div>
-        </OverlayPortal>
-      ) : null}
+      <BottomSheet
+        open={showMapImage}
+        onClose={() => setShowMapImage(false)}
+        title={t('dashboard.viewMapImage')}
+        subtitle={activeMapLotLabel}
+        maxHeightClass="max-h-[90dvh]"
+        desktopMaxWidthClass="lg:max-w-4xl"
+      >
+        <img
+          src={mapReferenceImage}
+          alt={t('dashboard.mapAlt', { lot: activeMapLotLabel })}
+          className="h-auto w-full"
+        />
+      </BottomSheet>
 
       <BottomSheet
         open={Boolean(selectedSpot) && !isMapMobile}
         onClose={handleCancel}
         title={
           selectedSpot
-            ? t('vehicleForm.spot', { label: selectedSpot.label })
+            ? getVehicleBySpotId(selectedSpot.id)
+              ? t('vehicleForm.editTitle')
+              : t('vehicleForm.registerTitle')
             : undefined
         }
+        subtitle={selectedSpot ? t('vehicleForm.spot', { label: selectedSpot.label }) : undefined}
+        maxHeightClass="max-h-[90dvh]"
       >
         {selectedSpot ? (
           <VehicleForm
@@ -328,36 +316,19 @@ function Dashboard() {
             onCancel={handleCancel}
             onRemove={handleVehicleRemove}
             knownVehicles={knownVehicles}
+            showChrome={false}
           />
         ) : null}
       </BottomSheet>
 
-      <BottomSheet
+      <ConfirmSheet
         open={showResetConfirm}
         onClose={() => setShowResetConfirm(false)}
+        onConfirm={handleReset}
         title={t('dashboard.resetTitle', { lot: activeMapLotLabel })}
-        maxHeightClass="max-h-[min(50dvh,22rem)]"
-      >
-        <div className="space-y-6 px-4 pb-4">
-          <p className="text-sm leading-relaxed text-secondary">{t('dashboard.resetBody')}</p>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={handleReset}
-              className={`w-full ${slideUpDestructiveActionButtonClassName}`}
-            >
-              {t('common.reset')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowResetConfirm(false)}
-              className={`w-full ${slideUpSecondaryActionButtonClassName}`}
-            >
-              {t('common.cancel')}
-            </button>
-          </div>
-        </div>
-      </BottomSheet>
+        body={t('dashboard.resetBody')}
+        confirmLabel={t('common.reset')}
+      />
     </div>
   );
 }

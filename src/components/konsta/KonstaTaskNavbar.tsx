@@ -22,7 +22,7 @@ export function KonstaTaskNavbar({ title, subtitle, onBack, right }: KonstaTaskN
       subtitle={subtitle}
       innerClassName="!min-h-16 !items-center"
       titleClassName="!opacity-100 flex min-h-0 flex-col justify-center"
-      titleFontSizeMaterial={subtitle ? 'text-[20px]' : 'text-[22px]'}
+      titleFontSizeMaterial={subtitle ? 'text-task-title-compact' : 'text-task-title'}
       left={
         <NavbarBackLink
           showText={false}

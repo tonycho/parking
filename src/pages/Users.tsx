@@ -7,8 +7,6 @@ import { MobileListToolbar } from '../components/mobile/MobileListToolbar';
 import { MobileSortSheet } from '../components/mobile/MobileSortSheet';
 import { MobileCollapsibleSection } from '../components/mobile/MobileCollapsibleSection';
 import { BottomSheet } from '../components/BottomSheet';
-import { SlideUpSheetHeader } from '../components/mobile/SlideUpSheetHeader';
-import { OverlayPortal } from '../components/OverlayPortal';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
   SortableTableHeader,
@@ -27,8 +25,8 @@ import { useParking } from '../hooks/useParking';
 import { AppUser } from '../types';
 import {
   desktopCompactSelectClassName,
-  desktopFieldClassName,
   desktopSecondaryButtonClassName,
+  iconButtonClassName,
   neutralCtaButtonClassName,
   slideUpActionButtonClassName,
   slideUpSecondaryActionButtonClassName,
@@ -40,6 +38,8 @@ import {
   AppFormTextField,
 } from '../components/mui/AppForm';
 import { useSuppressGhostClick } from '../hooks/useSuppressGhostClick';
+import { EmptyState } from '../components/EmptyState';
+import { InlineAlert } from '../components/InlineAlert';
 import type { SelectChangeEvent } from '@mui/material/Select';
 
 type ArrivalAlertLog = {
@@ -337,10 +337,10 @@ function Users() {
           className={`${pageBodyScrollInnerClassName} min-h-min !pt-1 max-lg:!px-0 max-lg:!pb-[max(6rem,env(safe-area-inset-bottom))]`}
         >
         {loadError && (
-          <div className="mb-4 rounded-sm border border-weak bg-danger-weak p-3 text-sm text-danger">{loadError}</div>
+          <InlineAlert className="mb-4 max-lg:mx-4" tone="danger" title={loadError} />
         )}
 
-        <div className="max-lg:overflow-visible lg:overflow-hidden lg:rounded-sm lg:border lg:border-weak lg:bg-primary">
+        <div className="max-lg:overflow-visible lg:overflow-hidden lg:rounded-sm lg:border lg:border-weak lg:bg-[var(--color-primary-bg)]">
           {loading ? (
             <div className="space-y-2 p-4">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -348,7 +348,7 @@ function Users() {
               ))}
             </div>
           ) : sortedUsers.length === 0 ? (
-            <div className="flex items-center justify-center py-16 text-sm text-secondary">{t('usersPage.empty')}</div>
+            <EmptyState message={t('usersPage.empty')} />
           ) : (
             <>
               <div className="lg:hidden">
@@ -468,7 +468,7 @@ function Users() {
                                     type="button"
                                     onClick={() => void handleSendTest(user)}
                                     disabled={isBusy}
-                                    className="inline-flex items-center rounded-xs border border-weak px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-hover disabled:opacity-50"
+                                    className={`inline-flex items-center !px-3 !py-1.5 !text-xs ${desktopSecondaryButtonClassName}`}
                                   >
                                     {isBusy ? (
                                       <Loader2 className="mr-1 animate-spin" size={14} />
@@ -481,7 +481,7 @@ function Users() {
                                 <button
                                   type="button"
                                   onClick={() => setEditingUser(user)}
-                                  className="rounded-xs p-1.5 text-secondary transition-colors hover:bg-hover hover:text-primary"
+                                  className={`!min-h-8 !min-w-8 ${iconButtonClassName}`}
                                   aria-label={t('a11y.editUser', { email: user.email })}
                                 >
                                   <Pencil size={16} />
@@ -654,14 +654,6 @@ function EditUserModal({
     onFocus: blockGhostSelectInteraction,
   });
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
   const phoneInvalid = phone.length > 0 && phone.length !== 10;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -682,8 +674,6 @@ function EditUserModal({
     }
   };
 
-  const inputClass = `${desktopFieldClassName} text-base`;
-
   const isBusy = busyUserId === user.id;
   const status = rowStatus?.userId === user.id ? rowStatus : null;
 
@@ -691,137 +681,66 @@ function EditUserModal({
 
   const welcomeTeamFields =
     canManageWelcomeTeam || isWelcomeTeam ? (
-      isPhoneUi ? (
-        <>
-          {canManageWelcomeTeam ? (
-            <AppFormSelect
-              id="edit-user-welcome-team"
-              label={t('usersPage.welcomeTeam')}
-              value={isWelcomeTeam ? 'yes' : 'no'}
-              {...mobileSelectOpenProps('welcomeTeam')}
-              onChange={(e: SelectChangeEvent<string>) => setIsWelcomeTeam(e.target.value === 'yes')}
-            >
-              <AppFormMenuItem value="no">{t('common.no')}</AppFormMenuItem>
-              <AppFormMenuItem value="yes">{t('common.yes')}</AppFormMenuItem>
-            </AppFormSelect>
-          ) : (
-            <p className="text-sm text-secondary">{t('usersPage.welcomeTeamMember')}</p>
-          )}
-          {welcomeNotifyHint ? (
-            <p className="text-xs text-secondary">{welcomeNotifyHint}</p>
-          ) : null}
-        </>
-      ) : (
-        <div>
-          {canManageWelcomeTeam ? (
-            <>
-              <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.welcomeTeam')}</label>
-              <select
-                value={isWelcomeTeam ? 'yes' : 'no'}
-                onChange={(e) => setIsWelcomeTeam(e.target.value === 'yes')}
-                className={`${selectClass} min-h-11 w-full text-base`}
-              >
-                <option value="no">{t('common.no')}</option>
-                <option value="yes">{t('common.yes')}</option>
-              </select>
-            </>
-          ) : (
-            <p className="text-sm text-secondary">{t('usersPage.welcomeTeamMember')}</p>
-          )}
-          {welcomeNotifyHint ? (
-            <p className="mt-1 text-xs text-secondary">{welcomeNotifyHint}</p>
-          ) : null}
-        </div>
-      )
+      <>
+        {canManageWelcomeTeam ? (
+          <AppFormSelect
+            id="edit-user-welcome-team"
+            label={t('usersPage.welcomeTeam')}
+            value={isWelcomeTeam ? 'yes' : 'no'}
+            {...mobileSelectOpenProps('welcomeTeam')}
+            onChange={(e: SelectChangeEvent<string>) => setIsWelcomeTeam(e.target.value === 'yes')}
+          >
+            <AppFormMenuItem value="no">{t('common.no')}</AppFormMenuItem>
+            <AppFormMenuItem value="yes">{t('common.yes')}</AppFormMenuItem>
+          </AppFormSelect>
+        ) : (
+          <p className="text-sm text-secondary">{t('usersPage.welcomeTeamMember')}</p>
+        )}
+        {welcomeNotifyHint ? <p className="text-xs text-secondary">{welcomeNotifyHint}</p> : null}
+      </>
     ) : null;
 
-  const appRoleFields =
-    canEditAppRole &&
-    (isPhoneUi ? (
-      <>
-        <AppFormSelect
-          id="edit-user-app-role"
-          label={t('usersPage.appRole')}
-          value={appRole}
-          {...mobileSelectOpenProps('appRole')}
-          onChange={(e: SelectChangeEvent<string>) =>
-            setAppRole(e.target.value === 'admin' ? 'admin' : 'user')
-          }
-        >
-          <AppFormMenuItem value="user">{t('usersPage.appRoleUser')}</AppFormMenuItem>
-          <AppFormMenuItem value="admin">{t('usersPage.appRoleAdmin')}</AppFormMenuItem>
-        </AppFormSelect>
-        <p className="text-xs text-secondary">{t('usersPage.appRoleHint')}</p>
-      </>
-    ) : (
-      <div>
-        <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.appRole')}</label>
-        <select
-          value={appRole}
-          onChange={(e) => setAppRole(e.target.value === 'admin' ? 'admin' : 'user')}
-          className={`${selectClass} min-h-11 w-full text-base`}
-        >
-          <option value="user">{t('usersPage.appRoleUser')}</option>
-          <option value="admin">{t('usersPage.appRoleAdmin')}</option>
-        </select>
-        <p className="mt-1 text-xs text-secondary">{t('usersPage.appRoleHint')}</p>
-      </div>
-    ));
+  const appRoleFields = canEditAppRole ? (
+    <>
+      <AppFormSelect
+        id="edit-user-app-role"
+        label={t('usersPage.appRole')}
+        value={appRole}
+        {...mobileSelectOpenProps('appRole')}
+        onChange={(e: SelectChangeEvent<string>) =>
+          setAppRole(e.target.value === 'admin' ? 'admin' : 'user')
+        }
+      >
+        <AppFormMenuItem value="user">{t('usersPage.appRoleUser')}</AppFormMenuItem>
+        <AppFormMenuItem value="admin">{t('usersPage.appRoleAdmin')}</AppFormMenuItem>
+      </AppFormSelect>
+      <p className="text-xs text-secondary">{t('usersPage.appRoleHint')}</p>
+    </>
+  ) : null;
 
   const formBody = (
     <>
       <div className="space-y-4 p-4">
-        <p className="text-sm text-secondary">{user.email}</p>
-        {isPhoneUi ? (
-          <AppFormStack>
-            <AppFormTextField
-              label={t('common.name')}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('usersPage.namePlaceholder')}
-            />
-            <AppFormTextField
-              label={t('usersPage.mobilePhone')}
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              placeholder={t('usersPage.phonePlaceholder')}
-              error={phoneInvalid}
-              helperText={phoneInvalid ? t('usersPage.phoneInvalid') : undefined}
-              slotProps={{ htmlInput: { inputMode: 'tel' } }}
-            />
-            {welcomeTeamFields}
-            {appRoleFields}
-          </AppFormStack>
-        ) : (
-          <>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-primary">{t('common.name')}</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={inputClass}
-                placeholder={t('usersPage.namePlaceholder')}
-                autoFocus
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-primary">{t('usersPage.mobilePhone')}</label>
-              <input
-                type="tel"
-                inputMode="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                className={inputClass}
-                placeholder={t('usersPage.phonePlaceholder')}
-              />
-              {phoneInvalid && <p className="mt-1 text-xs text-danger">{t('usersPage.phoneInvalid')}</p>}
-            </div>
-            {welcomeTeamFields}
-            {appRoleFields}
-          </>
-        )}
+        <AppFormStack>
+          <AppFormTextField
+            label={t('common.name')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('usersPage.namePlaceholder')}
+          />
+          <AppFormTextField
+            label={t('usersPage.mobilePhone')}
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+            placeholder={t('usersPage.phonePlaceholder')}
+            error={phoneInvalid}
+            helperText={phoneInvalid ? t('usersPage.phoneInvalid') : undefined}
+            slotProps={{ htmlInput: { inputMode: 'tel' } }}
+          />
+          {welcomeTeamFields}
+          {appRoleFields}
+        </AppFormStack>
         {isWelcomeTeam && phone.length === 10 && (
           <button
             type="button"
@@ -846,66 +765,43 @@ function EditUserModal({
       </div>
 
       <div
-        className={`flex gap-2 border-t border-weak px-4 py-3 ${
-          isPhoneUi ? 'shrink-0 flex-col bg-primary' : 'justify-end'
+        className={`flex gap-2 border-t border-weak bg-primary px-4 py-3 ${
+          isPhoneUi ? 'shrink-0 flex-col' : 'justify-between'
         }`}
       >
+        {!isPhoneUi ? (
+          <button type="button" onClick={onClose} className={desktopSecondaryButtonClassName}>
+            {t('common.cancel')}
+          </button>
+        ) : null}
         <button
           type="submit"
           disabled={saving || phoneInvalid}
           className={`inline-flex items-center justify-center ${
-            isPhoneUi
-              ? `w-full ${slideUpActionButtonClassName}`
-              : `px-4 py-2 text-sm ${neutralCtaButtonClassName}`
+            isPhoneUi ? `w-full ${slideUpActionButtonClassName}` : neutralCtaButtonClassName
           }`}
         >
-          {saving && <Loader2 className="mr-2 animate-spin" size={16} />}
+          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
           {t('common.save')}
         </button>
-        {!isPhoneUi ? (
-          <button
-            type="button"
-            onClick={onClose}
-            className={desktopSecondaryButtonClassName}
-          >
-            {t('common.cancel')}
-          </button>
-        ) : null}
       </div>
     </>
   );
 
-  if (isPhoneUi) {
-    return (
-      <BottomSheet
-        open={true}
-        onClose={onClose}
-        title={t('usersPage.editUser')}
-        size="full"
-        swipeToDismiss
-      >
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
-          {formBody}
-        </form>
-      </BottomSheet>
-    );
-  }
-
   return (
-    <OverlayPortal>
-      <div className="fixed inset-0 z-50 overflow-y-auto">
-        <div className="flex min-h-screen items-center justify-center px-2 py-4 sm:px-4">
-          <div className="fixed inset-0 bg-black/40" onClick={onClose} />
-          <form
-            onSubmit={handleSubmit}
-            className="relative w-[calc(100vw-1rem)] rounded-sm border border-weak bg-primary sm:w-full sm:max-w-md"
-          >
-            <SlideUpSheetHeader title={t('usersPage.editUser')} onClose={onClose} />
-            {formBody}
-          </form>
-        </div>
-      </div>
-    </OverlayPortal>
+    <BottomSheet
+      open={true}
+      onClose={onClose}
+      title={t('usersPage.editUser')}
+      subtitle={user.email}
+      size={isPhoneUi ? 'full' : 'default'}
+      maxHeightClass="max-h-[90dvh]"
+      swipeToDismiss={isPhoneUi}
+    >
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
+        {formBody}
+      </form>
+    </BottomSheet>
   );
 }
 

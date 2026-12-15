@@ -297,6 +297,7 @@ export const en = {
     violationNum: 'Violation #{{num}}',
     vehicleLabel: 'Vehicle: {{make}} {{model}}',
     notesLabel: 'Notes: {{notes}}',
+    deleteTitle: 'Delete violation',
     deleteConfirm: 'Are you sure you want to delete this violation record?',
   },
   usersPage: {
@@ -426,6 +427,7 @@ export const en = {
     sortBy: 'Sort: {{field}}',
   },
   violationForm: {
+    licensePlate: 'License Plate',
     title: 'Record Loading Zone Violation',
     subtitle: 'Document illegal parking in loading zone',
     licensePlatePlaceholder: 'Enter license plate',

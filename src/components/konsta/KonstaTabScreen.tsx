@@ -32,11 +32,11 @@ export function KonstaTabScreen({
       <header className="shrink-0 px-4 pb-2 pt-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="text-[1.625rem] font-semibold leading-tight tracking-tight text-primary">
+            <h1 className="text-tab-title font-semibold leading-tight tracking-tight text-primary">
               {title}
             </h1>
             {subtitle ? (
-              <p className="mt-1 line-clamp-2 text-[15px] leading-snug text-secondary">
+              <p className="mt-1 line-clamp-2 text-list leading-snug text-secondary">
                 {subtitle}
               </p>
             ) : null}

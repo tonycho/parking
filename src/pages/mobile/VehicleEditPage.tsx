@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { neutralSecondaryButtonLargeClassName } from '../../components/form/formFieldStyles';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import VehicleForm from '../../components/VehicleForm';
@@ -35,7 +36,7 @@ export function VehicleEditPage() {
         <p className="text-sm">{t('vehiclesPage.notFound')}</p>
         <button
           type="button"
-          className="mt-4 min-h-11 rounded-xs border border-weak bg-primary px-4 font-medium text-primary hover:bg-hover"
+          className={`mt-4 ${neutralSecondaryButtonLargeClassName}`}
           onClick={() => navigate('/vehicles')}
         >
           {t('nav.vehicles')}

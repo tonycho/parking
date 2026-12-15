@@ -31,6 +31,8 @@ export type BottomSheetProps = {
   embedBodyScroll?: boolean;
   /** Header close button label (default Close). */
   headerCloseLabel?: string;
+  /** Desktop dialog width (default `lg:max-w-lg`). */
+  desktopMaxWidthClass?: string;
 };
 
 export function BottomSheet({
@@ -47,6 +49,7 @@ export function BottomSheet({
   snapExpand = false,
   embedBodyScroll = false,
   headerCloseLabel,
+  desktopMaxWidthClass = 'lg:max-w-lg',
 }: BottomSheetProps) {
   const { t } = useI18n();
   const titleId = useId();
@@ -176,7 +179,7 @@ export function BottomSheet({
           role="dialog"
           aria-modal="true"
           aria-labelledby={title ? titleId : undefined}
-          className={`relative flex w-full min-h-0 flex-col overflow-hidden border border-weak bg-primary shadow-lg will-change-transform lg:max-h-[90vh] lg:max-w-lg lg:rounded-sm ${
+          className={`relative flex w-full min-h-0 flex-col overflow-hidden border border-weak bg-primary shadow-lg will-change-transform lg:max-h-[90vh] ${desktopMaxWidthClass} lg:rounded-sm ${
             isFull ? 'max-lg:rounded-t-sm max-lg:border-b-0' : 'rounded-t-sm'
           } transition-[max-height] duration-300 ease-out ${panelMotion} ${
             isFull ? '' : expanded ? '' : maxHeightClass
