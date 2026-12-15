@@ -4,6 +4,16 @@ export type ApiFetchInit = Omit<RequestInit, 'body'> & {
   body?: RequestInit['body'] | Record<string, unknown>;
 };
 
+/**
+ * `input` under the app's base path: an absolute `/api/...` path becomes `<BASE_URL>api/...`, so the call reaches this
+ * app's dev server when it is served under a sub-path (such as a C3 Code preview). With the default base `/` it is
+ * unchanged.
+ */
+export function underBase(input: string): string {
+  const base = import.meta.env.BASE_URL || '/';
+  return base !== '/' && input.startsWith('/') && !input.startsWith('//') ? `${base}${input.slice(1)}` : input;
+}
+
 /** Attach Supabase session Bearer token for Vercel `/api/*` routes. */
 export async function apiFetch(input: string, init: ApiFetchInit = {}): Promise<Response> {
   const {
@@ -39,7 +49,7 @@ export async function apiFetch(input: string, init: ApiFetchInit = {}): Promise<
   if (accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
-  return fetch(input, { ...init, headers, body });
+  return fetch(underBase(input), { ...init, headers, body });
 }
 
 /**
