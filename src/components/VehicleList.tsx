@@ -6,6 +6,7 @@ import { useParking } from '../hooks/useParking';
 import { useViolations } from '../hooks/useViolations';
 import { useI18n } from '../i18n/I18nProvider';
 import type { ParkingSpot, Vehicle } from '../types';
+import { EmptyState } from './EmptyState';
 
 interface VehicleListProps {
   vehicles: Vehicle[];
@@ -37,7 +38,7 @@ const VehicleList: React.FC<VehicleListProps> = ({ vehicles, onVehicleClick, spo
     violations.filter((v) => v.licensePlate.toLowerCase() === licensePlate.toLowerCase()).length;
 
   if (vehicles.length === 0) {
-    return <p className="py-6 text-center text-sm text-secondary">{t('vehicleList.empty')}</p>;
+    return <EmptyState className="!py-10" message={t('vehicleList.empty')} />;
   }
 
   return (

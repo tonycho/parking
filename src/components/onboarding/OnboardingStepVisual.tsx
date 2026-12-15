@@ -122,7 +122,7 @@ export function OnboardingStepVisual({ stepId }: OnboardingStepVisualProps) {
 
   return (
     <figure className="mx-auto w-full max-w-[min(100%,22rem)]">
-      <div className="overflow-hidden rounded-2xl border border-weak bg-tertiary shadow-[0_8px_30px_-12px_rgba(15,23,42,0.2)]">
+      <div className="overflow-hidden rounded-sm border border-weak bg-tertiary shadow-[0_8px_30px_-12px_rgba(15,23,42,0.2)]">
         {visual}
       </div>
     </figure>

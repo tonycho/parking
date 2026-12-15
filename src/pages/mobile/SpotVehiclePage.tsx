@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { neutralSecondaryButtonLargeClassName } from '../../components/form/formFieldStyles';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import VehicleForm from '../../components/VehicleForm';
@@ -36,7 +37,7 @@ export function SpotVehiclePage() {
         <p className="text-sm">{t('dashboard.spotNotFound')}</p>
         <button
           type="button"
-          className="mt-4 min-h-11 rounded-xs border border-weak bg-primary px-4 font-medium text-primary hover:bg-hover"
+          className={`mt-4 ${neutralSecondaryButtonLargeClassName}`}
           onClick={() => navigate('/')}
         >
           {t('nav.map')}

@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   parkingSpotMapGreenClass,
+  parkingSpotMapOccupiedClass,
   parkingSpotMapOrangeClass,
+  parkingSpotMapHighlightClass,
+  parkingSpotMapSelectedClass,
 } from '../constants/parkingSpotPalette';
 import { useI18n } from '../i18n/I18nProvider';
 import { useElementSize } from '../hooks/useElementSize';
@@ -118,9 +121,9 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
 
   const getSpotColor = useCallback(
     (spot: ParkingSpotType) => {
-      if (spot.id === selectedSpotId) return 'bg-blue-500 border-blue-600';
-      if (spot.id === highlightSpotId) return 'bg-blue-400 border-blue-500';
-      if (spot.status === 'occupied') return 'bg-red-500 border-red-600';
+      if (spot.id === selectedSpotId) return parkingSpotMapSelectedClass;
+      if (spot.id === highlightSpotId) return parkingSpotMapHighlightClass;
+      if (spot.status === 'occupied') return parkingSpotMapOccupiedClass;
       if (simpleLegend) return parkingSpotMapGreenClass;
       return spot.priority === 2
         ? parkingSpotMapGreenClass
@@ -307,7 +310,7 @@ const ParkingMap: React.FC<ParkingMapProps> = ({
               </span>
             </div>
             <div className="hidden max-w-[min(100%,20rem)] items-center gap-1.5 sm:flex">
-              <div className="h-3.5 w-3.5 shrink-0 rounded-xs border-2 border-red-600 bg-red-500" />
+              <div className={`h-3.5 w-3.5 shrink-0 rounded-xs border-2 ${parkingSpotMapOccupiedClass}`} />
               <span className="text-left text-xs leading-snug tabular-nums text-secondary">
                 {legendCounts.occupied}/{legendCounts.total} ({t('map.occupied')})
               </span>

@@ -30,6 +30,9 @@
   --color-danger-hover: #b91c1c;
   --color-text-danger: #dc2626;
   --color-border-danger: #dc2626;
+  --color-border-danger-weak: rgba(220, 38, 38, 0.3);
+  --color-border-warning-weak: rgba(217, 119, 6, 0.3);
+  --color-border-success-weak: rgba(22, 163, 74, 0.3);
   --color-bg-hover: rgba(15, 23, 42, 0.04);
   --color-bg-card: #ffffff;
   /* Primary CTA fill — one step darker than tertiary so it reads on tertiary action bars */
@@ -62,10 +65,19 @@
 }
 
 @layer utilities {
+  .border-danger-weak {
+    border-color: var(--color-border-danger-weak);
+  }
+  .border-warning-weak {
+    border-color: var(--color-border-warning-weak);
+  }
+  .border-success-weak {
+    border-color: var(--color-border-success-weak);
+  }
   .c3-card {
     background-color: var(--color-bg-card);
     border: 1px solid var(--color-border-weak);
-    border-radius: 0.75rem;
+    border-radius: 0.25rem;
     padding: 1rem;
   }
 

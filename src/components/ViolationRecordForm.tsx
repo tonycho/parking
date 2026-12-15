@@ -10,7 +10,7 @@ import {
   AppFormSelect,
   AppFormStack,
   AppFormTextField,
-} from './mui/AppForm';
+} from './form/AppForm';
 import { mobileFieldClassName } from './mobile/mobileFormStyles';
 import {
   desktopDropdownItemClassName,
@@ -20,11 +20,11 @@ import {
   desktopLabelClassName,
   desktopPickerDisabledClassName,
   desktopPickerTriggerClassName,
-  destructiveOutlinedButtonClassName,
   desktopSecondaryButtonClassName,
+  neutralCtaButtonClassName,
   desktopSuggestionPanelClassName,
   slideUpSecondaryActionButtonClassName,
-  slideUpDestructiveActionButtonClassName,
+  slideUpActionButtonClassName,
 } from './form/formFieldStyles';
 
 const carManufacturers = [
@@ -82,6 +82,8 @@ interface ViolationRecordFormProps {
   formId?: string;
   /** When false, parent renders submit/cancel (e.g. sticky footer). */
   showActions?: boolean;
+  /** When false, the parent sheet renders the title (desktop). */
+  showChrome?: boolean;
 }
 
 const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
@@ -92,6 +94,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
   variant = 'default',
   formId = 'violation-record-form',
   showActions = true,
+  showChrome = true,
 }) => {
   const { t } = useI18n();
   const { isGhostClick } = useSuppressGhostClick();
@@ -283,7 +286,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
 
   return (
     <div className="bg-primary">
-      {!isMobile ? (
+      {!isMobile && showChrome ? (
         <div className="border-b border-weak bg-primary px-4 py-4 text-primary">
           <h3 className="text-lg font-semibold flex items-center">
             <AlertTriangle className="mr-2 shrink-0" size={20} aria-hidden />
@@ -382,7 +385,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                         <div className="font-medium text-primary">
                           {formatLicensePlate(suggestion.licensePlate)}
                         </div>
-                        <span className="rounded bg-tertiary px-2 py-0.5 text-xs text-secondary">
+                        <span className="rounded-xs bg-tertiary px-2 py-0.5 text-xs text-secondary">
                           {suggestion.source === 'vehicle'
                             ? t('violationForm.sourceRegistered')
                             : t('violationForm.sourceViolation')}
@@ -427,7 +430,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
                       <div className="font-medium text-primary">
                         {formatLicensePlate(suggestion.licensePlate)}
                       </div>
-                      <span className="rounded bg-tertiary px-2 py-0.5 text-xs text-secondary">
+                      <span className="rounded-xs bg-tertiary px-2 py-0.5 text-xs text-secondary">
                         {suggestion.source === 'vehicle'
                           ? t('violationForm.sourceRegistered')
                           : t('violationForm.sourceViolation')}
@@ -581,8 +584,8 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
           <div
             className={
               isMobile
-                ? 'sticky bottom-0 -mx-4 mt-6 border-t border-weak bg-primary px-4 py-3'
-                : 'mt-6 flex justify-end gap-2'
+                ? 'sticky bottom-0 -mx-4 mt-6 flex flex-col-reverse gap-2 border-t border-weak bg-primary px-4 py-3'
+                : 'mt-6 flex justify-between gap-2'
             }
           >
             <button
@@ -590,7 +593,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               onClick={onCancel}
               className={
                 isMobile
-                  ? `mb-2 w-full ${slideUpSecondaryActionButtonClassName}`
+                  ? `w-full ${slideUpSecondaryActionButtonClassName}`
                   : desktopSecondaryButtonClassName
               }
               disabled={isSubmitting}
@@ -601,15 +604,7 @@ const ViolationRecordForm: React.FC<ViolationRecordFormProps> = ({
               type="submit"
               disabled={!isFormValid || isSubmitting}
               className={
-                isMobile
-                  ? `w-full ${
-                      isFormValid && !isSubmitting
-                        ? slideUpDestructiveActionButtonClassName
-                        : 'min-h-11 cursor-not-allowed rounded-xs border border-weak bg-tertiary text-base font-medium text-secondary'
-                    }`
-                  : isFormValid && !isSubmitting
-                    ? destructiveOutlinedButtonClassName
-                    : 'cursor-not-allowed rounded-xs border border-weak bg-tertiary px-4 py-2 text-sm text-secondary'
+                isMobile ? `w-full ${slideUpActionButtonClassName}` : neutralCtaButtonClassName
               }
             >
               {isSubmitting ? t('violationForm.recording') : t('violationForm.record')}

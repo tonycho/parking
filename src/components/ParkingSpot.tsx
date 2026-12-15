@@ -1,5 +1,9 @@
 import React from 'react';
-import { parkingSpotMapGreenClass } from '../constants/parkingSpotPalette';
+import {
+  parkingSpotMapGreenClass,
+  parkingSpotMapOccupiedClass,
+  parkingSpotMapSelectedClass,
+} from '../constants/parkingSpotPalette';
 import { ParkingSpot } from '../types';
 
 interface ParkingSpotProps {
@@ -12,9 +16,9 @@ interface ParkingSpotProps {
 const ParkingSpotComponent: React.FC<ParkingSpotProps> = ({ spot, onClick, isSelected, driverName }) => {
   // Determine the color based on status
   const getStatusColor = () => {
-    if (isSelected) return 'bg-blue-500 border-blue-600';
+    if (isSelected) return parkingSpotMapSelectedClass;
     if (spot.status === 'available') return parkingSpotMapGreenClass;
-    return 'bg-red-500 border-red-600';
+    return parkingSpotMapOccupiedClass;
   };
 
   // Style based on position, size, and rotation

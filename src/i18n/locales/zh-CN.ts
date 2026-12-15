@@ -297,6 +297,7 @@ export const zhCN: TranslationTree = {
     violationNum: '违规 #{{num}}',
     vehicleLabel: '车辆：{{make}} {{model}}',
     notesLabel: '备注：{{notes}}',
+    deleteTitle: '删除违规纪录',
     deleteConfirm: '确定要删除此违规纪录吗？',
   },
   usersPage: {
@@ -425,6 +426,7 @@ export const zhCN: TranslationTree = {
     sortBy: '排序：{{field}}',
   },
   violationForm: {
+    licensePlate: '车牌',
     title: '登记上下客区违规',
     subtitle: '记录在上下客区的违规停车',
     licensePlatePlaceholder: '输入车牌',

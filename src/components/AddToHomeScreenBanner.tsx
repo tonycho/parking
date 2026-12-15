@@ -39,7 +39,7 @@ export function AddToHomeScreenBanner() {
       <div className="flex flex-wrap gap-2 px-4 pb-3">
         <button
           type="button"
-          className="rounded-xs bg-white px-4 py-2 text-sm font-medium text-[#0f172a] transition-colors hover:bg-slate-100"
+          className="rounded-xs bg-white px-4 py-2 text-sm font-medium text-[var(--color-tertiary-inverse)] transition-colors hover:bg-white/90"
           onClick={() => void install()}
         >
           {t('a2hs.add')}

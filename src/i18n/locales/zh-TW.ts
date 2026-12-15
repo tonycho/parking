@@ -297,6 +297,7 @@ export const zhTW: TranslationTree = {
     violationNum: '違規 #{{num}}',
     vehicleLabel: '車輛：{{make}} {{model}}',
     notesLabel: '備註：{{notes}}',
+    deleteTitle: '刪除違規紀錄',
     deleteConfirm: '確定要刪除此違規紀錄嗎？',
   },
   usersPage: {
@@ -425,6 +426,7 @@ export const zhTW: TranslationTree = {
     sortBy: '排序：{{field}}',
   },
   violationForm: {
+    licensePlate: '車牌',
     title: '登記上下客區違規',
     subtitle: '記錄在上下客區的違規停車',
     licensePlatePlaceholder: '輸入車牌',

@@ -4,7 +4,6 @@ import {
   Bell,
   Calendar,
   CheckCircle2,
-  Clock,
   Loader2,
   RefreshCw,
   Send,
@@ -22,12 +21,18 @@ import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MobileInlineAccordion } from '../components/mobile/MobileInlineAccordion';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n/I18nProvider';
+import type { AppFormSelectChangeEvent } from '../components/form/AppForm';
+import { EmptyState } from '../components/EmptyState';
 import {
-  desktopFieldClassName,
+  AppFormMenuItem,
+  AppFormSelect,
+  AppFormStack,
+  AppFormTextField,
+} from '../components/form/AppForm';
+import {
   chipSelectedClassName,
   chipUnselectedClassName,
   desktopSecondaryButtonClassName,
-  desktopSelectClassName,
   neutralCtaButtonClassName,
   destructiveOutlinedButtonClassName,
 } from '../components/form/formFieldStyles';
@@ -468,16 +473,16 @@ function NotificationSettings() {
               {t('notificationsPage.validateConnection')}
             </button>
           </div>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-            <div className="w-full min-w-0 sm:w-auto">
-              <label className="mb-1 block text-xs font-medium text-secondary">
-                {t('notificationsPage.testPhone')}
-              </label>
-              <input
-                className={`w-full max-w-xs sm:w-44 ${desktopFieldClassName}`}
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="w-full min-w-0 sm:w-56">
+              <AppFormTextField
+                fullWidth
+                type="tel"
+                label={t('notificationsPage.testPhone')}
                 value={testPhone}
                 onChange={(e) => setTestPhone(e.target.value)}
                 placeholder={t('notificationsPage.testPhonePlaceholder')}
+                slotProps={{ htmlInput: { inputMode: 'tel' } }}
               />
             </div>
             <button
@@ -515,43 +520,30 @@ function NotificationSettings() {
             <span className="text-sm font-medium text-primary">{t('notificationsPage.enableJob')}</span>
           </label>
 
-          <div>
-            <label className="mb-1 block text-sm font-medium text-primary">{t('notificationsPage.spotPrefix')}</label>
-            <input
-              className={`w-full max-w-xs ${desktopFieldClassName}`}
+          <AppFormStack className="max-w-xl">
+            <AppFormTextField
+              label={t('notificationsPage.spotPrefix')}
               value={form.spot_prefix}
               onChange={(e) => setForm((f) => ({ ...f, spot_prefix: e.target.value }))}
-              maxLength={8}
+              slotProps={{ htmlInput: { maxLength: 8 } }}
             />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-primary">
-              {t('notificationsPage.messageTemplate')}
-            </label>
-            <textarea
-              className={`w-full min-h-[100px] ${desktopFieldClassName}`}
+            <AppFormTextField
+              label={t('notificationsPage.messageTemplate')}
+              multiline
+              minRows={4}
               value={form.message_template}
               onChange={(e) => setForm((f) => ({ ...f, message_template: e.target.value }))}
+              helperText={t('notificationsPage.templatePlaceholders')}
             />
-            <p className="mt-1 text-xs text-secondary">{t('notificationsPage.templatePlaceholders')}</p>
-          </div>
-
-          <div>
-            <label className="mb-1 flex items-center gap-1 text-sm font-medium text-primary">
-              <Clock className="h-4 w-4 text-secondary" />
-              {t('notificationsPage.sendTimePacific')}
-            </label>
-            <input
+            <AppFormTextField
               type="time"
-              className={`w-full max-w-xs ${desktopFieldClassName}`}
+              label={t('notificationsPage.sendTimePacific')}
               value={timeValue}
               onChange={(e) => setForm((f) => ({ ...f, send_time: toSendTime(e.target.value) }))}
+              helperText={t('notificationsPage.sendTimePacificHint', { tz: CHURCH_NOTIFICATION_TIMEZONE })}
+              slotProps={{ inputLabel: { shrink: true } }}
             />
-            <p className="mt-1 text-xs text-secondary">
-              {t('notificationsPage.sendTimePacificHint', { tz: CHURCH_NOTIFICATION_TIMEZONE })}
-            </p>
-          </div>
+          </AppFormStack>
 
           <div>
             <span className="mb-2 flex items-center gap-1 text-sm font-medium text-primary">
@@ -574,38 +566,29 @@ function NotificationSettings() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-primary">
-                {t('notificationsPage.recurrence')}
-              </label>
-              <select
-                className={`w-full ${desktopSelectClassName}`}
-                value={form.recurrence_type}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, recurrence_type: e.target.value as RecurrenceType }))
-                }
-              >
-                <option value="weekly">{t('notificationsPage.weekly')}</option>
-                <option value="daily">{t('notificationsPage.daily')}</option>
-                <option value="cron">{t('notificationsPage.cron')}</option>
-              </select>
-            </div>
-          </div>
-
-          {form.recurrence_type === 'cron' && (
-            <div>
-              <label className="mb-1 block text-sm font-medium text-primary">
-                {t('notificationsPage.cronExpression')}
-              </label>
-              <input
-                className={`w-full font-mono ${desktopFieldClassName}`}
+          <AppFormStack className="max-w-xl">
+            <AppFormSelect
+              id="notification-recurrence"
+              label={t('notificationsPage.recurrence')}
+              value={form.recurrence_type}
+              onChange={(e: AppFormSelectChangeEvent) =>
+                setForm((f) => ({ ...f, recurrence_type: e.target.value as RecurrenceType }))
+              }
+            >
+              <AppFormMenuItem value="weekly">{t('notificationsPage.weekly')}</AppFormMenuItem>
+              <AppFormMenuItem value="daily">{t('notificationsPage.daily')}</AppFormMenuItem>
+              <AppFormMenuItem value="cron">{t('notificationsPage.cron')}</AppFormMenuItem>
+            </AppFormSelect>
+            {form.recurrence_type === 'cron' && (
+              <AppFormTextField
+                label={t('notificationsPage.cronExpression')}
                 value={form.cron_expression || ''}
                 onChange={(e) => setForm((f) => ({ ...f, cron_expression: e.target.value || null }))}
                 placeholder={t('notificationsPage.cronPlaceholder')}
+                slotProps={{ htmlInput: { className: 'font-mono' } }}
               />
-            </div>
-          )}
+            )}
+          </AppFormStack>
 
           <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap sm:gap-3">
             <button
@@ -654,7 +637,7 @@ function NotificationSettings() {
 
         <MobileInlineAccordion title={t('notificationsPage.logsTitle')} description={t('notificationsPage.logsDescription')}>
           {logs.length === 0 ? (
-            <div className="py-8 text-center text-sm text-secondary">{t('notificationsPage.noLogs')}</div>
+            <EmptyState className="!py-8" message={t('notificationsPage.noLogs')} />
           ) : (
             <>
               <div className="divide-y divide-border-weak text-sm lg:hidden">

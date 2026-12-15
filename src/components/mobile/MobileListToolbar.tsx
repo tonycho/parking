@@ -32,7 +32,7 @@ export function MobileListToolbar({
       <button
         type="button"
         onClick={onSortPress}
-        className="flex min-h-10 w-full items-center gap-2 rounded-lg px-1 text-left text-[15px] font-medium text-primary active:opacity-70 lg:hidden"
+        className="flex min-h-10 w-full items-center gap-2 rounded-xs px-1 text-left text-list font-medium text-primary active:opacity-70 lg:hidden"
       >
         <ArrowDownUp className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
         <span className="truncate font-medium">{t('mobile.sortBy', { field: sortLabel })}</span>
