@@ -21,14 +21,14 @@ import { KonstaTabScreen } from '../components/konsta/KonstaTabScreen';
 import { MobileInlineAccordion } from '../components/mobile/MobileInlineAccordion';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n/I18nProvider';
-import type { SelectChangeEvent } from '@mui/material/Select';
+import type { AppFormSelectChangeEvent } from '../components/form/AppForm';
 import { EmptyState } from '../components/EmptyState';
 import {
   AppFormMenuItem,
   AppFormSelect,
   AppFormStack,
   AppFormTextField,
-} from '../components/mui/AppForm';
+} from '../components/form/AppForm';
 import {
   chipSelectedClassName,
   chipUnselectedClassName,
@@ -571,7 +571,7 @@ function NotificationSettings() {
               id="notification-recurrence"
               label={t('notificationsPage.recurrence')}
               value={form.recurrence_type}
-              onChange={(e: SelectChangeEvent<string>) =>
+              onChange={(e: AppFormSelectChangeEvent) =>
                 setForm((f) => ({ ...f, recurrence_type: e.target.value as RecurrenceType }))
               }
             >

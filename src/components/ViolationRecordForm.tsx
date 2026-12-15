@@ -10,7 +10,7 @@ import {
   AppFormSelect,
   AppFormStack,
   AppFormTextField,
-} from './mui/AppForm';
+} from './form/AppForm';
 import { mobileFieldClassName } from './mobile/mobileFormStyles';
 import {
   desktopDropdownItemClassName,
