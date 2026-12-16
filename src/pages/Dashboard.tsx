@@ -73,7 +73,7 @@ function Dashboard() {
     : t('dashboard.parkingLot');
 
   const mapReferenceImage =
-    activeMapLot?.name === 'Overflow Parking' ? '/c-lot.jpg' : '/image.jpg';
+    `${import.meta.env.BASE_URL}${activeMapLot?.name === 'Overflow Parking' ? 'c-lot.jpg' : 'image.jpg'}`;
 
   useEffect(() => {
     const handleEscapeKey = (event: KeyboardEvent) => {

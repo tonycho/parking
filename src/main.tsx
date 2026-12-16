@@ -21,7 +21,8 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* React Router 7+ wraps navigations in startTransition, so a lazy page keeps the
         current page on screen until its chunk is ready (no skeleton flash). */}
-    <BrowserRouter>
+    {/* BASE_URL is '/' in a normal build; a dev server under a sub-path (such as a C3 Code preview) sets it. */}
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <I18nProvider>
         <ParkingProvider>
           <KonstaRoot>

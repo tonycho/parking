@@ -595,10 +595,32 @@
   }
 }
 
+/*
+ * Phone type scale: one step larger than Tailwind's defaults so body text is
+ * comfortable to read on small screens. Every text-xs/sm/base/lg/xl utility
+ * (ours and Konsta's Material theme) reads these tokens, so this scales text
+ * without changing spacing or layout. Desktop keeps the default scale.
+ */
+@media screen and (max-width: 640px) {
+  :root {
+    --text-xs: 0.8125rem; /* 12px -> 13px */
+    --text-xs--line-height: calc(1.125 / 0.8125);
+    --text-sm: 0.9375rem; /* 14px -> 15px */
+    --text-sm--line-height: calc(1.375 / 0.9375);
+    --text-base: 1.0625rem; /* 16px -> 17px */
+    --text-base--line-height: calc(1.5 / 1.0625);
+    --text-lg: 1.1875rem; /* 18px -> 19px */
+    --text-lg--line-height: calc(1.75 / 1.1875);
+    --text-xl: 1.3125rem; /* 20px -> 21px */
+    --text-xl--line-height: calc(1.875 / 1.3125);
+    --text-list: 1.0625rem; /* 15px -> 17px */
+  }
+}
+
 @media screen and (max-width: 640px) {
   textarea,
   select,
   input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']):not([type='reset']):not([type='range']):not([type='hidden']) {
-    font-size: 16px !important;
+    font-size: 17px !important; /* matches phone text-base; >=16px also stops iOS zoom-on-focus */
   }
 }
